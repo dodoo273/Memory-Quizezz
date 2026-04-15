@@ -7,7 +7,7 @@ deploy_proyek:
     - nodejs
   script:
     - echo "🚀 Deploy bersih sebagai user www..."
-    - npm ci --prefer-offline
+    - npm install --prefer-offline
     - npm run build
     
     # 1. Kirim file
