@@ -18,6 +18,9 @@ import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { Share2, MessageCircle, Send, Users as UsersIcon } from "lucide-react"
 
 function LobbyPageContent() {
   const params = useParams()
@@ -32,6 +35,7 @@ function LobbyPageContent() {
   const [copiedLink, setCopiedLink] = useState(false)
   const [showQRModal, setShowQRModal] = useState(false)
   const [qrSize, setQrSize] = useState(800)
+  1
 
   const [currentPage, setCurrentPage] = useState(0)
   const [showLeaveDialog, setShowLeaveDialog] = useState(false)
@@ -458,17 +462,17 @@ function LobbyPageContent() {
             // Use multiple channels to ensure players in both rooms receive it
             const countdownChannel = new BroadcastChannel(`countdown-${roomCode}`)
             const roomChannel = new BroadcastChannel(`room-${roomCode}`)
-            
+
             const message = {
               type: 'countdown-started',
               room: updatedRoom,
               countdownStartTime: countdownStartTime,
               countdownDuration: 10
             }
-            
+
             countdownChannel.postMessage(message)
             roomChannel.postMessage(message)
-            
+
             // Allow a small window for browser to send it before closing
             setTimeout(() => {
               countdownChannel.close()
@@ -643,25 +647,12 @@ function LobbyPageContent() {
               </div>
             </div>
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 -mt-2">
-              <img
-                draggable={false}
-                src="/images/memoryquizv4.webp"
-                alt="Memory Quiz"
-                className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain"
-                style={{
-                  filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-                }}
-              />
+              <MemoryQuizLogo />
             </div>
           </div>
 
           <div className="shrink-0 -mt-2 sm:-mt-12">
-            <img
-              draggable={false}
-              src="/images/gameforsmartlogo.webp"
-              alt="GameForSmart Logo"
-              className={`h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain drop-shadow-lg ${showQRModal ? 'blur-sm' : ''}`}
-            />
+            <GameForSmartLogo />
           </div>
         </div>
       </div>

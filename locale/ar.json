@@ -52,7 +52,17 @@
             "quiz": "اختبار",
             "myQuiz": "اختباري",
             "favorite": "مفضل"
+        },
+        "dialog": {
+            "questions": "الأسئلة",
+            "favorites": "المفضلة",
+            "language": "اللغة",
+            "played": "تم اللعب"
         }
+    },
+    "common": {
+        "close": "إغلاق",
+        "startQuiz": "بدء الاختبار"
     },
     "quizSettings": {
         "title": "الإعدادات",
@@ -173,5 +183,8 @@
         "installPrompt": "تثبيت MemoryQuiz الآن!",
         "install": "تثبيت",
         "later": "لاحقاً"
+    },
+    "join": {
+        "playingAs": "يلعب كـ"
     }
 }

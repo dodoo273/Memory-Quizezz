@@ -23,6 +23,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 function MonitorPageContent() {
   const params = useParams()
@@ -113,13 +115,13 @@ function MonitorPageContent() {
       // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
       const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
       const gameEndChannel = client.channel(`game-end-${roomCode}`)
-      
+
       gameEndChannel.subscribe((status) => {
         if (status === 'SUBSCRIBED') {
-          gameEndChannel.send({ 
-            type: 'broadcast', 
-            event: 'game-ended', 
-            payload: { roomCode, timestamp: Date.now() } 
+          gameEndChannel.send({
+            type: 'broadcast',
+            event: 'game-ended',
+            payload: { roomCode, timestamp: Date.now() }
           }).finally(() => client.removeChannel(gameEndChannel))
         }
       })
@@ -344,13 +346,13 @@ function MonitorPageContent() {
           // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
           const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
           const gameEndChannel = client.channel(`game-end-${roomCode}`)
-          
+
           gameEndChannel.subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              gameEndChannel.send({ 
-                type: 'broadcast', 
-                event: 'game-ended', 
-                payload: { roomCode, timestamp: Date.now() } 
+              gameEndChannel.send({
+                type: 'broadcast',
+                event: 'game-ended',
+                payload: { roomCode, timestamp: Date.now() }
               }).finally(() => client.removeChannel(gameEndChannel))
             }
           })
@@ -553,13 +555,13 @@ function MonitorPageContent() {
             // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
             const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
             const gameEndChannel = client.channel(`game-end-${roomCode}`)
-            
+
             gameEndChannel.subscribe((status) => {
               if (status === 'SUBSCRIBED') {
-                gameEndChannel.send({ 
-                  type: 'broadcast', 
-                  event: 'game-ended', 
-                  payload: { roomCode, timestamp: Date.now() } 
+                gameEndChannel.send({
+                  type: 'broadcast',
+                  event: 'game-ended',
+                  payload: { roomCode, timestamp: Date.now() }
                 }).finally(() => client.removeChannel(gameEndChannel))
               }
             })
@@ -636,13 +638,13 @@ function MonitorPageContent() {
         // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
         const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
         const gameEndChannel = client.channel(`game-end-${roomCode}`)
-        
+
         gameEndChannel.subscribe((status) => {
           if (status === 'SUBSCRIBED') {
-            gameEndChannel.send({ 
-              type: 'broadcast', 
-              event: 'game-ended', 
-              payload: { roomCode, timestamp: Date.now() } 
+            gameEndChannel.send({
+              type: 'broadcast',
+              event: 'game-ended',
+              payload: { roomCode, timestamp: Date.now() }
             }).finally(() => client.removeChannel(gameEndChannel))
           }
         })
@@ -770,17 +772,8 @@ function MonitorPageContent() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
               <div>
                 <div className="flex flex-row sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <img
-                    src="/images/memoryquizv4.webp"
-                    alt="MEMORY QUIZ"
-                    className="h-12 w-auto sm:h-16 md:h-20 object-contain"
-                    draggable={false}
-                  />
-                  <img
-                    src="/images/gameforsmartlogo.webp"
-                    alt="GameForSmart Logo"
-                    className="h-12 w-auto sm:h-16 md:h-20 object-contain"
-                  />
+                  <MemoryQuizLogo />
+                  <GameForSmartLogo />
                   <div className="flex flex-row sm:flex-row gap-2">
                     <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2">
                       <span className="text-blue-400 font-bold text-xs sm:text-sm">{players.length} {t('monitor.players')}</span>

@@ -51,7 +51,17 @@
       "quiz": "测验",
       "myQuiz": "我的测验",
       "favorite": "收藏"
+    },
+    "dialog": {
+      "questions": "问题",
+      "favorites": "收藏",
+      "language": "语言",
+      "played": "已玩"
     }
+  },
+  "common": {
+    "close": "关闭",
+    "startQuiz": "开始测验"
   },
   "quizSettings": {
     "title": "设置",
@@ -167,5 +177,8 @@
     "installPrompt": "立即安装 MemoryQuiz！",
     "install": "安装",
     "later": "稍后"
+  },
+  "join": {
+    "playingAs": "扮演"
   }
 }

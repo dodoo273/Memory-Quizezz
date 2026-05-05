@@ -51,7 +51,17 @@
       "quiz": "Kuis",
       "myQuiz": "Kuis Saya",
       "favorite": "Favorit"
+    },
+    "dialog": {
+      "questions": "SOAL",
+      "favorites": "FAVORIT",
+      "language": "BAHASA",
+      "played": "DIMAINKAN"
     }
+  },
+  "common": {
+    "close": "TUTUP",
+    "startQuiz": "MULAI KUIS"
   },
   "quizSettings": {
     "title": "PENGATURAN",
@@ -172,5 +182,8 @@
     "installPrompt": "Pasang MemoryQuiz sekarang!",
     "install": "Pasang",
     "later": "Nanti"
+  },
+  "join": {
+    "playingAs": "BERMAIN SEBAGAI"
   }
 }

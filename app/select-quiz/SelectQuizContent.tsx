@@ -3,7 +3,12 @@
 import { useState, useMemo, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, Search, Check, ChevronUp, ChevronDown, Heart, User, Clock, Book, BookOpen, Beaker, Calculator, Globe, Languages, Laptop, Dumbbell, Film, Briefcase, ChevronLeft, ChevronRight, Loader2, Users, RefreshCw, Ghost, Play, HelpCircle } from "lucide-react"
+import {
+  ArrowLeft, Search, Check, ChevronUp, ChevronDown, Heart, User,
+  Clock, Book, BookOpen, Beaker, Calculator, Globe, Languages,
+  Laptop, Dumbbell, Film, Briefcase, ChevronLeft, ChevronRight,
+  Loader2, Users, RefreshCw, Ghost, Play, HelpCircle, Star
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuizzes, useQuizzesPaginated, preloadCategoryImages } from "@/hooks/use-quiz"
@@ -16,8 +21,18 @@ import {
 import { useTranslation } from "react-i18next"
 import { supabase, quizApi, Quiz } from "@/lib/supabase"
 import { CachedImage } from "@/components/cached-image"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Separator } from "@/components/ui/separator"
 
-// Categories and background images mapping (Moved from page.tsx)
+// Categories and background images mapping
 const categories = [
   {
     value: "all",
@@ -93,10 +108,10 @@ interface SelectQuizContentProps {
   initialTotalPages?: number
 }
 
-export default function SelectQuizContent({ 
-  initialQuizzes = [], 
-  initialTotalCount = 0, 
-  initialTotalPages = 1 
+export default function SelectQuizContent({
+  initialQuizzes = [],
+  initialTotalCount = 0,
+  initialTotalPages = 1
 }: SelectQuizContentProps) {
   const router = useRouter()
   const { t } = useTranslation()
@@ -105,12 +120,16 @@ export default function SelectQuizContent({
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 10 
+  const itemsPerPage = 10
   const [favoriteQuizIds, setFavoriteQuizIds] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState<"quiz" | "my-quiz" | "favorite">("quiz")
   const [currentUserProfileId, setCurrentUserProfileId] = useState<string | null>(null)
   const [myQuizzes, setMyQuizzes] = useState<any[]>([])
   const [loadingMyQuizzes, setLoadingMyQuizzes] = useState(false)
+
+  // Dialog states
+  const [selectedQuiz, setSelectedQuiz] = useState<any>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
 
   // Fetch quizzes with server-side pagination support
   const {
@@ -124,12 +143,12 @@ export default function SelectQuizContent({
     limit: itemsPerPage,
     category: categoryFilter !== 'all' ? categoryFilter : undefined,
     searchQuery: searchTerm || undefined,
-    enabled: activeTab === "quiz" 
+    enabled: activeTab === "quiz"
   })
 
   // Use initial quizzes if it's the first load and we don't have fresh data yet
-  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && paginatedQuizzes.length === 0) 
-    ? initialQuizzes 
+  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && paginatedQuizzes.length === 0)
+    ? initialQuizzes
     : paginatedQuizzes
 
   const { quizzes: allQuizzes, loading: allQuizzesLoading } = useQuizzes()
@@ -166,9 +185,9 @@ export default function SelectQuizContent({
 
   const getQuizBackgroundImage = (quiz: any): string => {
     if (!quiz) return getCategoryBgImage('general');
-    const img = quiz.image_url || quiz.imageUrl || quiz.cover_image || quiz.coverImage || 
-                quiz.banner_image || quiz.bannerImage || quiz.thumbnail || quiz.thumbnailUrl ||
-                quiz.metadata?.image_url || quiz.metadata?.cover_image;
+    const img = quiz.image_url || quiz.imageUrl || quiz.cover_image || quiz.coverImage ||
+      quiz.banner_image || quiz.bannerImage || quiz.thumbnail || quiz.thumbnailUrl ||
+      quiz.metadata?.image_url || quiz.metadata?.cover_image;
     return img || getCategoryBgImage(quiz.category || 'General');
   };
 
@@ -288,9 +307,19 @@ export default function SelectQuizContent({
   const handleNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages))
   const handlePageClick = (pageNumber: number) => setCurrentPage(pageNumber)
 
-  const handleQuizSelect = (quizId: string) => {
-    localStorage.setItem("selectedQuizId", quizId)
-    router.push("/quiz-settings")
+  // Handler ketika card quiz diklik - buka dialog
+  const handleQuizClick = (quiz: any) => {
+    setSelectedQuiz(quiz)
+    setDialogOpen(true)
+  }
+
+  // Handler ketika start quiz
+  const handleStartQuiz = () => {
+    if (selectedQuiz) {
+      localStorage.setItem("selectedQuizId", selectedQuiz.id)
+      setDialogOpen(false)
+      router.push("/quiz-settings")
+    }
   }
 
   const toggleFavorite = async (quizId: string, e: React.MouseEvent) => {
@@ -320,20 +349,26 @@ export default function SelectQuizContent({
               </div>
             </Link>
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 ">
-              <img draggable={false} src="/images/memoryquizv4.webp" alt="Memory Quiz" className="h-6 sm:h-8 md:h-10 lg:h-12 xl:h-16 w-auto -mt-2 filter-drop-shadow" />
+              <MemoryQuizLogo />
             </div>
           </div>
           <div className="flex-shrink-0 -mt-1 sm:-mt-6">
-            <img draggable={false} src="/images/gameforsmartlogo.webp" alt="GameForSmart Logo" className="h-7 sm:h-9 md:h-11 lg:h-13 xl:h-16 w-auto filter-drop-shadow" />
+            <GameForSmartLogo />
           </div>
         </div>
 
         <div className="max-w-5xl mx-auto mt-[-5px] sm:mt-[-10px]">
           <div className="mb-4 sm:mb-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 lg:gap-4">
-            {/* Search and Category Row (Now on the Left) */}
+            {/* Search and Category Row */}
             <div className="flex flex-1 items-center gap-2 sm:gap-3 order-2 lg:order-1">
               <div className="relative flex-1 group">
-                <Input placeholder={t('selectQuiz.searchPlaceholder')} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} onKeyDown={handleSearch} className="pl-10 sm:pl-12 h-10 bg-white border-2 border-black rounded-none shadow-lg text-black placeholder:text-gray-500 placeholder:text-[9px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 w-full" />
+                <Input
+                  placeholder={t('selectQuiz.searchPlaceholder')}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={handleSearch}
+                  className="pl-10 sm:pl-12 h-10 bg-white border-2 border-black rounded-none shadow-lg text-black placeholder:text-gray-500 placeholder:text-[9px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 w-full"
+                />
                 <Button onClick={executeSearch} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 bg-blue-500 hover:bg-blue-600 text-white font-bold border-2 border-black opacity-0 invisible group-focus-within:opacity-100 group-focus-within:visible">
                   <span className="hidden sm:inline pixel-font text-[10px]">Search</span>
                   <Search className="sm:hidden h-3 w-3 text-white" />
@@ -361,17 +396,19 @@ export default function SelectQuizContent({
               </div>
             </div>
 
-            {/* Tabs Section (Toggleable) */}
+            {/* Tabs Section */}
             <div className="flex gap-2 shrink-0 order-1 lg:order-2">
-              <TabButton 
-                active={activeTab === "my-quiz"} 
-                onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")} 
-                icon={<User className="h-4 w-4 sm:hidden" />} label={t('selectQuiz.tabs.myQuiz')} 
+              <TabButton
+                active={activeTab === "my-quiz"}
+                onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
+                icon={<User className="h-4 w-4 sm:hidden" />}
+                label={t('selectQuiz.tabs.myQuiz')}
               />
-              <TabButton 
-                active={activeTab === "favorite"} 
-                onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")} 
-                icon={<Heart className="h-4 w-4 text-pink-500" fill={activeTab === "favorite" ? "currentColor" : "none"} />} label={t('selectQuiz.tabs.favorite')} 
+              <TabButton
+                active={activeTab === "favorite"}
+                onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")}
+                icon={<Heart className="h-4 w-4 text-pink-500" fill={activeTab === "favorite" ? "currentColor" : "none"} />}
+                label={t('selectQuiz.tabs.favorite')}
               />
             </div>
           </div>
@@ -387,49 +424,33 @@ export default function SelectQuizContent({
               <div className="flex flex-col items-center">
                 <div className="relative mb-14">
                   <div className="absolute inset-0 bg-cyan-400/10 blur-3xl rounded-full scale-150 animate-pulse"></div>
-                  
-                  {/* Scattered Empty Cards Background */}
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    {/* Card 1 - Back left */}
                     <div className="absolute -translate-x-20 -translate-y-8 -rotate-12 w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float shadow-inner"></div>
-                    {/* Card 2 - Top right */}
                     <div className="absolute translate-x-16 -translate-y-16 rotate-12 w-14 h-20 border-2 border-dashed border-blue-500/20 rounded-lg bg-blue-500/5 animate-float-delayed shadow-inner"></div>
-                    {/* Card 3 - Bottom left */}
                     <div className="absolute -translate-x-16 translate-y-12 rotate-[-45deg] w-12 h-18 border-2 border-dashed border-indigo-500/20 rounded-lg bg-indigo-500/5 animate-float shadow-inner"></div>
-                    {/* Card 4 - Right bottom */}
                     <div className="absolute translate-x-20 translate-y-10 rotate-[15deg] w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float-delayed shadow-inner"></div>
                   </div>
-
                   <div className="relative w-40 h-40 flex items-center justify-center">
-                    {/* Floating rings */}
                     <div className="absolute inset-2 border-2 border-dashed border-cyan-500/30 rounded-full animate-spin-slow"></div>
                     <div className="absolute inset-8 border-2 border-dashed border-blue-500/20 rounded-full animate-spin-reverse-slow"></div>
-                    
-                    {/* Ghost Icon */}
                     <div className="relative bg-black/60 backdrop-blur-xl rounded-full w-28 h-28 border-4 border-black flex items-center justify-center shadow-[0_0_50px_rgba(34,211,238,0.3)] animate-float-slow outline outline-2 outline-cyan-500/40">
                       <Ghost className="h-14 w-14 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
-                      
-                      {/* Pixel particles */}
                       <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-4 h-4 bg-cyan-400 rotate-45 animate-bounce opacity-50"></div>
                       <div className="absolute top-1/4 -right-1.5 w-2 h-2 bg-blue-400 animate-float-delayed opacity-70"></div>
                       <div className="absolute bottom-1/4 -left-1.5 w-3 h-3 bg-indigo-400 animate-float opacity-60"></div>
                     </div>
-                    
-                    {/* Badge */}
                     <div className="absolute top-2 -right-1 w-10 h-10 bg-red-600 border-4 border-black text-white rounded-lg flex items-center justify-center font-black text-lg shadow-[6px_6px_0px_rgba(0,0,0,1)] animate-pulse rotate-12">
                       ?
                     </div>
                   </div>
                 </div>
-
                 <div className="px-4">
                   <h3 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 mb-8 tracking-normal uppercase pixel-font">
                     QUIZ NOT FOUND!
                   </h3>
                 </div>
-
-                <Button 
-                  onClick={() => {setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz")}}
+                <Button
+                  onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz") }}
                   className="group/btn h-12 px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
                 >
                   <span className="flex items-center gap-2 pixel-font text-[10px]">
@@ -443,7 +464,15 @@ export default function SelectQuizContent({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
                 {currentQuizzes.map((quiz) => (
-                  <QuizCard key={quiz.id} quiz={quiz} isFavorite={favoriteQuizIds.includes(quiz.id)} onToggleFavorite={toggleFavorite} onSelect={handleQuizSelect} getCategoryColor={getCategoryColor} getQuizBackgroundImage={getQuizBackgroundImage} />
+                  <QuizCard
+                    key={quiz.id}
+                    quiz={quiz}
+                    isFavorite={favoriteQuizIds.includes(quiz.id)}
+                    onToggleFavorite={toggleFavorite}
+                    onQuizClick={handleQuizClick}
+                    getCategoryColor={getCategoryColor}
+                    getQuizBackgroundImage={getQuizBackgroundImage}
+                  />
                 ))}
               </div>
 
@@ -453,7 +482,7 @@ export default function SelectQuizContent({
                   <div className="flex gap-1 sm:gap-2">
                     {generatePageNumbers().map((page, i) => (
                       page === '...' ? <span key={`ellipsis-${i}`} className="px-2 py-2 text-white">...</span> :
-                      <button key={`page-${page}`} onClick={() => handlePageClick(Number(page))} className={`w-8 h-8 sm:w-10 sm:h-10 border-2 border-black font-bold text-[10px] sm:text-xs transition-all pixel-font ${currentPage === page ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>{page}</button>
+                        <button key={`page-${page}`} onClick={() => handlePageClick(Number(page))} className={`w-8 h-8 sm:w-10 sm:h-10 border-2 border-black font-bold text-[10px] sm:text-xs transition-all pixel-font ${currentPage === page ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>{page}</button>
                     ))}
                   </div>
                   <PaginationButton onClick={handleNextPage} disabled={currentPage === totalPages} icon={<ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />} />
@@ -463,7 +492,148 @@ export default function SelectQuizContent({
           )}
         </div>
       </div>
+
+      {/* Quiz Detail Dialog */}
+      <QuizDetailDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        quiz={selectedQuiz}
+        onStart={handleStartQuiz}
+        getCategoryColor={getCategoryColor}
+      />
     </div>
+  )
+}
+
+// Quiz Detail Dialog Component
+function QuizDetailDialog({
+  open,
+  onOpenChange,
+  quiz,
+  onStart,
+  getCategoryColor
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  quiz: any;
+  onStart: () => void;
+  getCategoryColor: (category: string) => string;
+}) {
+  const { t } = useTranslation()
+  if (!quiz) return null
+
+  const totalQuestions = quiz.questions?.length || 0
+  const timesPlayed = quiz.played || quiz.times_played || 0
+  const language = quiz.language || "Indonesia"
+  const description = quiz.description || "No description available for this quiz."
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden">
+        {/* Header with category color bar */}
+        <div className={`h-2 ${getCategoryColor(quiz.category)}`}></div>
+
+        <div className="p-6 pt-1">
+          {/* Category Badge - Top Left */}
+          <div className="mb-4 ">
+            <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz.category)} text-white uppercase`}>
+              <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz.category)}`}>
+                {quiz.category || 'General'}
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              {/* Title */}
+              <div>
+                <h3 className="text-white text-3xl font-bold pixel-font wrap-break-word uppercase">
+                  {quiz.title}
+                </h3>
+              </div>
+
+              {/* Description */}
+              <div >
+                <p className="text-white/70 text-sm pixel-font-sm  leading-relaxed">
+                  {description}
+                </p>
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-2">
+              {/* Stats Row 1 - Questions & Favorites */}
+              <div className="grid grid-cols-2 gap-1">
+                {/* Questions */}
+                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <HelpCircle className="h-4 w-4 text-white" />
+                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                      {t('selectQuiz.dialog.questions')}
+                    </span>
+                  </div>
+                  <p className="text-white text-3xl font-bold pixel-font">{totalQuestions}</p>
+                </div>
+
+                {/* Favorites */}
+                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Star className="h-4 w-4 text-yellow-400" />
+                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                      {t('selectQuiz.dialog.favorites')}
+                    </span>
+                  </div>
+                  <p className="text-white text-3xl font-bold pixel-font">0</p>
+                </div>
+              </div>
+
+              {/* Stats Row 2 - Language & Played */}
+              <div className="grid grid-cols-2 gap-1">
+                {/* Language */}
+                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Languages className="h-4 w-4 text-white" />
+                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                      {t('selectQuiz.dialog.language')}
+                    </span>
+                  </div>
+                  <p className="text-white text-base font-bold pixel-font">{language}</p>
+                </div>
+
+                {/* Played */}
+                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <Play className="h-4 w-4 text-white" />
+                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                      {t('selectQuiz.dialog.played')}
+                    </span>
+                  </div>
+                  <p className="text-white text-3xl font-bold pixel-font">{timesPlayed}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Buttons */}
+          <div className="flex gap-3 mt-6">
+            <Button
+              onClick={() => onOpenChange(false)}
+              className="flex-1 bg-black/20 hover:bg-black/30 border border-gray-600 rounded-lg p-3 text-white font-bold pixel-font-sm py-2 px-4"
+            // className="bg-black/20 border border-white/30 rounded-lg p-3"
+            >
+              {t('common.close')}
+            </Button>
+            <Button
+              onClick={onStart}
+              className={`flex-1 hover:brightness-110 border-2 rounded-lg p-3 text-white font-bold pixel-font-sm py-2 px-4 ${getCategoryColor(quiz.category)}`}
+            >
+              {t('common.startQuiz')}
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog >
   )
 }
 
@@ -475,29 +645,44 @@ function TabButton({ active, onClick, icon, label }: any) {
   )
 }
 
-function QuizCard({ quiz, isFavorite, onToggleFavorite, onSelect, getCategoryColor, getQuizBackgroundImage }: any) {
+function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategoryColor, getQuizBackgroundImage }: any) {
   return (
-    <div onClick={() => onSelect(quiz.id)} className="group relative bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]">
-      <div className="absolute inset-0"><CachedImage src={getQuizBackgroundImage(quiz)} alt={quiz.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 grayscale-[0.2] group-hover:grayscale-0" /></div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-      <div className="absolute top-1.5 left-1.5 flex flex-col gap-1.5">
-        <div className={`px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-white/20 backdrop-blur-md ${getCategoryColor(quiz.category)}`}><div className="w-0.5 h-0.5 rounded-full bg-white animate-pulse"></div><span className="text-[5.5px] font-bold text-white uppercase tracking-wider pixel-font leading-none">{quiz.category || 'General'}</span></div>
+    <div
+      onClick={() => onQuizClick(quiz)}
+      className="group relative bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+    >
+      <div className="absolute inset-0">
+        <CachedImage
+          src={getQuizBackgroundImage(quiz)}
+          alt={quiz.title}
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110 grayscale-[0.2] group-hover:grayscale-0"
+        />
       </div>
+      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+
+      <div className="absolute top-1.5 left-1.5 flex flex-col gap-1.5">
+        <div className={`px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-white/20 backdrop-blur-md ${getCategoryColor(quiz.category)}`}>
+          <div className="w-0.5 h-0.5 rounded-full bg-white animate-pulse"></div>
+          <span className="text-[5.5px] font-bold text-white uppercase tracking-wider pixel-font leading-none">{quiz.category || 'General'}</span>
+        </div>
+      </div>
+
       <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors z-10 shadow-lg group/heart">
-        <Heart 
-          className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`} 
-          fill={isFavorite ? "currentColor" : "none"} 
+        <Heart
+          className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
+          fill={isFavorite ? "currentColor" : "none"}
           strokeWidth={2.5}
         />
       </div>
+
       <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 text-white">
         <TooltipProvider delayDuration={300}>
           <Tooltip>
             <TooltipTrigger asChild>
               <h3 className="text-sm sm:text-base font-bold leading-tight mb-2 group-hover:text-blue-300 transition-colors line-clamp-2 cursor-help">{quiz.title}</h3>
             </TooltipTrigger>
-            <TooltipContent 
-              side="top" 
+            <TooltipContent
+              side="top"
               className="bg-slate-950 text-white border-2 border-white rounded-none shadow-[6px_6px_0px_rgba(0,0,0,1)] max-w-[280px] text-[10px] pixel-font p-3 animate-in zoom-in-90 duration-200"
             >
               <div className="relative">
@@ -509,8 +694,14 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onSelect, getCategoryCol
         </TooltipProvider>
 
         <div className="flex items-center justify-between gap-1 mt-1">
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 transition-colors bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase"><HelpCircle className="h-2.5 w-2.5" /><span>{quiz.questions?.length || 0}</span></div>
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase"><Play className="h-2.5 w-2.5 fill-current" /><span>{quiz.played || 0}</span></div>
+          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 transition-colors bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <HelpCircle className="h-2.5 w-2.5" />
+            <span>{quiz.questions?.length || 0}</span>
+          </div>
+          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <Play className="h-2.5 w-2.5 fill-current" />
+            <span>{quiz.played || 0}</span>
+          </div>
         </div>
       </div>
     </div>

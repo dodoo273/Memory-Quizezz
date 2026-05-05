@@ -51,7 +51,17 @@
       "quiz": "Quiz",
       "myQuiz": "My Quiz",
       "favorite": "Favorite"
+    },
+    "dialog": {
+      "questions": "QUESTIONS",
+      "favorites": "FAVORITES",
+      "language": "LANGUAGE",
+      "played": "PLAYED"
     }
+  },
+  "common": {
+    "close": "CLOSE",
+    "startQuiz": "START QUIZ"
   },
   "quizSettings": {
     "title": "SETTINGS",
@@ -172,5 +182,8 @@
     "installPrompt": "Install MemoryQuiz now!",
     "install": "Install",
     "later": "Later"
+  },
+  "join": {
+    "playingAs": "PLAYING AS"
   }
 }

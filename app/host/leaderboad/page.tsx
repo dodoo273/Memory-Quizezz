@@ -9,6 +9,8 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 interface Player {
   id: string
@@ -483,20 +485,11 @@ function LeaderboardHostPageContent() {
 
       {/* Top-left Memory Quiz Logo */}
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20">
-        <img
-          draggable={false}
-          src="/images/memoryquizv4.webp"
-          alt="Memory Quiz"
-          className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain drop-shadow-lg"
-        />
+        <MemoryQuizLogo />
       </div>
       {/* Top-right GameForSmart Logo */}
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20">
-        <img
-          src="/images/gameforsmartlogo.webp"
-          alt="GameForSmart Logo"
-          className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain drop-shadow-lg"
-        />
+        <GameForSmartLogo />
       </div>
       <div className="relative z-10 container mx-auto px-4 py-8 mt-16 sm:mt-20 md:mt-24 lg:mt-28">
         <div className="text-center mb-6 hidden md:block">

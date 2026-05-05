@@ -13,6 +13,8 @@ import { useToast } from "@/hooks/use-toast"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
 import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 export default function HomePage() {
   const router = useRouter()
@@ -195,18 +197,7 @@ export default function HomePage() {
 
       {/* Logo GameForSmart - Top Left */}
       <div className="absolute top-4 left-4 z-50">
-
-        <Image
-          draggable={false}
-          src="/images/gameforsmartlogo.webp"
-          alt="GameForSmart Logo"
-          width={150}
-          height={60}
-          className="h-auto w-auto max-w-[150px] sm:max-w-[200px] hover:opacity-80 transition-opacity duration-300"
-          priority
-
-        />
-
+        <GameForSmartLogo />
       </div>
 
       {/* Top Right Menu */}

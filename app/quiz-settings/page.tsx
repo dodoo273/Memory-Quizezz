@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 function QuizSettingsPageContent() {
 
@@ -262,28 +264,12 @@ function QuizSettingsPageContent() {
         {/* Pixel Header */}
         <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <img
-              draggable={false}
-              src="/images/memoryquizv4.webp"
-              alt="Memory Quiz"
-              className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain"
-              style={{
-                filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-              }}
-            />
+            <MemoryQuizLogo />
           </div>
         </div>
 
         <div className="flex-shrink-0 -mt-2 sm:-mt-2 absolute top-4 sm:top-2 right-4">
-          <img
-            draggable={false}
-            src="/images/gameforsmartlogo.webp"
-            alt="GameForSmart Logo"
-            className="h-10 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain "
-            style={{
-              filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6)) drop-shadow(0 0 16px rgba(255,165,0,0.4))',
-            }}
-          />
+          <GameForSmartLogo />
         </div>
 
         {/* Quiz Settings */}

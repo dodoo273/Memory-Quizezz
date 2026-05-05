@@ -7,6 +7,8 @@ import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 interface Player {
   id: string
@@ -91,8 +93,8 @@ function ResultPageContent() {
             return bTotal - aTotal
           })
 
-          const playerIndex = sortedPlayers.findIndex(p => 
-            p.id === player.id || 
+          const playerIndex = sortedPlayers.findIndex(p =>
+            p.id === player.id ||
             (p.nickname && player.nickname && p.nickname.trim().toLowerCase() === player.nickname.trim().toLowerCase())
           )
           if (playerIndex !== -1) {
