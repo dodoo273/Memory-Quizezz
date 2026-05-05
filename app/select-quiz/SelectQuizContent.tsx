@@ -183,6 +183,29 @@ export default function SelectQuizContent({
     }
   };
 
+  const [totalFavorites, setTotalFavorites] = useState<Record<string, number>>({})
+
+  const fetchTotalFavorites = async (quizId: string) => {
+    console.log('🔍 Fetching favorites for quiz:', quizId)
+    try {
+      // 💡 Gunakan cs (contains) dengan format array JSONB
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('favorite_quiz')
+        .filter('favorite_quiz->favorites', 'cs', `["${quizId}"]`)  // <-- Ganti kurung kurawal dengan kurung siku
+
+      if (error) {
+        console.error('❌ Error:', error)
+        return
+      }
+
+      console.log(`📊 Jumlah profil yang memfavoritkan quiz ini: ${data?.length || 0}`)
+      setTotalFavorites(prev => ({ ...prev, [quizId]: data?.length || 0 }))
+    } catch (err) {
+      console.error('❌ Error in fetchTotalFavorites:', err)
+    }
+  }
+
   const getQuizBackgroundImage = (quiz: any): string => {
     if (!quiz) return getCategoryBgImage('general');
     const img = quiz.image_url || quiz.imageUrl || quiz.cover_image || quiz.coverImage ||
@@ -309,11 +332,13 @@ export default function SelectQuizContent({
 
   // Handler ketika card quiz diklik - buka dialog
   const handleQuizClick = (quiz: any) => {
+    console.log('🖱️ Quiz clicked:', quiz.id)
     setSelectedQuiz(quiz)
     setDialogOpen(true)
+    fetchTotalFavorites(quiz.id)  // Panggil fungsi biasa, bukan hook
   }
 
-  // Handler ketika start quiz
+  // Handler ketika start quiz23212
   const handleStartQuiz = () => {
     if (selectedQuiz) {
       localStorage.setItem("selectedQuizId", selectedQuiz.id)
@@ -500,6 +525,7 @@ export default function SelectQuizContent({
         quiz={selectedQuiz}
         onStart={handleStartQuiz}
         getCategoryColor={getCategoryColor}
+        favoriteCount={selectedQuiz ? totalFavorites[selectedQuiz.id] || 0 : 0}
       />
     </div>
   )
@@ -511,13 +537,15 @@ function QuizDetailDialog({
   onOpenChange,
   quiz,
   onStart,
-  getCategoryColor
+  getCategoryColor,
+  favoriteCount = 0
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   quiz: any;
   onStart: () => void;
   getCategoryColor: (category: string) => string;
+  favoriteCount?: number;
 }) {
   const { t } = useTranslation()
   if (!quiz) return null
@@ -584,7 +612,7 @@ function QuizDetailDialog({
                       {t('selectQuiz.dialog.favorites')}
                     </span>
                   </div>
-                  <p className="text-white text-3xl font-bold pixel-font">0</p>
+                  <p className="text-white text-3xl font-bold pixel-font">{favoriteCount}</p>
                 </div>
               </div>
 
