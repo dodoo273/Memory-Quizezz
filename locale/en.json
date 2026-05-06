@@ -15,6 +15,12 @@
     "id": "Bahasa Indonesia",
     "zh": "中文"
   },
+  "pwa": {
+    "installApp": "INSTALL APP",
+    "installPrompt": "Install MemoryQuiz now!",
+    "install": "Install",
+    "later": "Later"
+  },
   "selectQuiz": {
     "title": "SELECT QUIZ",
     "searchLabel": "SEARCH",
@@ -61,7 +67,57 @@
   },
   "common": {
     "close": "CLOSE",
-    "startQuiz": "START QUIZ"
+    "startQuiz": "START QUIZ",
+    "loading": "LOADING...",
+    "fullscreen": "FULLSCREEN",
+    "exitFullscreen": "EXIT FULLSCREEN",
+    "howToPlay": "HOW TO PLAY",
+    "next": "NEXT",
+    "back": "BACK",
+    "deleting": "DELETING...",
+    "cancel": "CANCEL"
+  },
+  "howToPlay": {
+    "title": "HOW TO PLAY",
+    "subtitle": "Learn how to play Memory Quiz game",
+    "slide1": {
+      "title": "GAME OVERVIEW",
+      "desc": "Memory Quiz is a multiplayer quiz game where you compete with friends!",
+      "flowTitle": "Game Flow:",
+      "step1": "Host creates room & shares code/QR",
+      "step2": "Players join using room code",
+      "step3": "10-second countdown begins",
+      "step4": "Quiz starts with timer",
+      "step5": "Every 3 correct answers → Memory Card Game",
+      "step6": "Game ends → Leaderboard & Results"
+    },
+    "slide2": {
+      "title": "QUIZ MODE",
+      "desc": "Answer questions correctly to earn points!",
+      "rulesTitle": "Rules:",
+      "rule1": "Each question has time limit",
+      "rule2": "Correct answer = +10 points",
+      "rule3": "Wrong answer = 0 points",
+      "rule4": "Every 3 correct answers = Bonus Memory Game!"
+    },
+    "slide3": {
+      "title": "MEMORY CARD GAME",
+      "desc": "Match pairs of cards using your memory!",
+      "rulesTitle": "Rules:",
+      "rule1": "Cards are face down initially",
+      "rule2": "Click to flip and reveal the image",
+      "rule3": "Find matching pairs to win",
+      "rule4": "Each 3 wrong matches = Cards reshuffled!",
+      "rule5": "Complete all pairs to continue quiz"
+    },
+    "slide4": {
+      "title": "PRO TIPS",
+      "tipsTitle": "Tips to Win:",
+      "tip1": "Answer quickly for more time in memory game",
+      "tip2": "Memorize card positions during Memory Game",
+      "tip3": "3 wrong matches reshuffle cards - be careful!",
+      "tip4": "Invite friends for more fun"
+    }
   },
   "quizSettings": {
     "title": "SETTINGS",
@@ -74,7 +130,10 @@
     "questionsShort": "Question's",
     "back": "BACK",
     "createRoom": "CREATE ROOM",
-    "creating": "CREATING..."
+    "creating": "CREATING...",
+    "deleteSessionTitle": "LEAVE SETTINGS?",
+    "deleteSessionDesc": "This will permanently delete this session.",
+    "delete": "DELETE"
   },
   "monitor": {
     "title": "MEMORY QUIZ",
@@ -177,13 +236,37 @@
     "gameResults": "GAME RESULTS",
     "champion": "CHAMPION"
   },
-  "pwa": {
-    "installApp": "Install App",
-    "installPrompt": "Install MemoryQuiz now!",
-    "install": "Install",
-    "later": "Later"
+  "groups": {
+    "inviteGroups": "INVITE GROUPS",
+    "inviteDesc": "Invite your groups to join this game",
+    "loading": "Loading groups...",
+    "noGroups": "No groups found",
+    "joinGroupsHint": "Join or create groups to invite them!",
+    "invite": "INVITE",
+    "invited": "INVITED",
+    "cannotInvite": "MEMBER ONLY",
+    "inviteSuccess": "Group Invited!",
+    "invitedTo": "Invitation sent to",
+    "inviteError": "Failed to invite group",
+    "fetchError": "Failed to load groups",
+    "owner": "OWNER",
+    "admin": "ADMIN",
+    "member": "MEMBER",
+    "members": "members",
+    "noDescription": "No description",
+    "inviteNote": "Only OWNER and ADMIN can invite groups to this game"
   },
-  "join": {
-    "playingAs": "PLAYING AS"
+  "friends": {
+    "inviteFriends": "INVITE FRIENDS",
+    "inviteDesc": "Invite your friends to join this game",
+    "loading": "Loading friends...",
+    "noFriends": "No friends found",
+    "addFriendsHint": "Add friends to invite them!",
+    "invite": "INVITE",
+    "invited": "INVITED",
+    "inviteSuccess": "Friend Invited!",
+    "invitedTo": "Invitation sent to",
+    "inviteError": "Failed to invite friend",
+    "fetchError": "Failed to load friends list"
   }
 }

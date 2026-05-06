@@ -557,13 +557,15 @@ function QuizDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden">
+      <DialogContent
+        className="bg-linear-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden [&>button:last-child]:hidden"
+      >
         {/* Header with category color bar */}
         <div className={`h-2 ${getCategoryColor(quiz.category)}`}></div>
 
         <div className="p-6 pt-1">
           {/* Category Badge - Top Left */}
-          <div className="mb-4 ">
+          <div className="mb-4">
             <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz.category)} text-white uppercase`}>
               <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz.category)}`}>
                 {quiz.category || 'General'}
@@ -581,14 +583,14 @@ function QuizDetailDialog({
               </div>
 
               {/* Description */}
-              <div >
-                <p className="text-white/70 text-sm pixel-font-sm  leading-relaxed">
+              <div>
+                <p className="text-white/70 text-sm pixel-font-sm leading-relaxed">
                   {description}
                 </p>
               </div>
             </div>
 
-            <Separator />
+            <Separator className="bg-white/30" />
 
             <div className="space-y-2">
               {/* Stats Row 1 - Questions & Favorites */}
@@ -643,25 +645,24 @@ function QuizDetailDialog({
             </div>
           </div>
 
-          {/* Buttons */}
+          {/* Buttons - Hanya CLOSE dan START QUIZ */}
           <div className="flex gap-3 mt-6">
             <Button
               onClick={() => onOpenChange(false)}
-              className="flex-1 bg-black/20 hover:bg-black/30 border border-gray-600 rounded-lg p-3 text-white font-bold pixel-font-sm py-2 px-4"
-            // className="bg-black/20 border border-white/30 rounded-lg p-3"
+              className="flex-1 bg-gray-600 hover:bg-gray-700 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105"
             >
               {t('common.close')}
             </Button>
             <Button
               onClick={onStart}
-              className={`flex-1 hover:brightness-110 border-2 rounded-lg p-3 text-white font-bold pixel-font-sm py-2 px-4 ${getCategoryColor(quiz.category)}`}
+              className={`flex-1 hover:brightness-110 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105 ${getCategoryColor(quiz.category)}`}
             >
               {t('common.startQuiz')}
             </Button>
           </div>
         </div>
       </DialogContent>
-    </Dialog >
+    </Dialog>
   )
 }
 

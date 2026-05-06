@@ -61,7 +61,57 @@
   },
   "common": {
     "close": "TUTUP",
-    "startQuiz": "MULAI KUIS"
+    "startQuiz": "MULAI KUIS",
+    "loading": "MEMUAT...",
+    "fullscreen": "LAYAR PENUH",
+    "exitFullscreen": "KELUAR LAYAR PENUH",
+    "howToPlay": "CARA BERMAIN",
+    "next": "BERIKUTNYA",
+    "back": "SEBELUMNYA",
+    "cancel": "BATAL",
+    "deleting": "MENGHAPUS..."
+  },
+  "howToPlay": {
+    "title": "CARA BERMAIN",
+    "subtitle": "Pelajari cara bermain Memory Quiz",
+    "slide1": {
+      "title": "IKHTISAR GAME",
+      "desc": "Memory Quiz adalah game kuis multiplayer di mana kamu bersaing dengan teman!",
+      "flowTitle": "Alur Game:",
+      "step1": "Host buat room & bagikan kode/QR",
+      "step2": "Player bergabung menggunakan kode room",
+      "step3": "Countdown 10 detik dimulai",
+      "step4": "Kuis dimulai dengan timer",
+      "step5": "Setiap 3 jawaban benar → Memory Card Game",
+      "step6": "Game selesai → Papan Peringkat & Hasil"
+    },
+    "slide2": {
+      "title": "MODE KUIS",
+      "desc": "Jawab pertanyaan dengan benar untuk mendapatkan poin!",
+      "rulesTitle": "Aturan:",
+      "rule1": "Setiap pertanyaan memiliki batas waktu",
+      "rule2": "Jawaban benar = +10 poin",
+      "rule3": "Jawaban salah = 0 poin",
+      "rule4": "Setiap 3 jawaban benar = Bonus Memory Game!"
+    },
+    "slide3": {
+      "title": "PERMAINAN KARTU MEMORI",
+      "desc": "Pasangkan kartu menggunakan ingatanmu!",
+      "rulesTitle": "Aturan:",
+      "rule1": "Kartu tertutup di awal",
+      "rule2": "Klik untuk membuka dan melihat gambar",
+      "rule3": "Temukan pasangan yang cocok untuk menang",
+      "rule4": "Setiap 3 kesalahan = Kartu diacak ulang!",
+      "rule5": "Selesaikan semua pasangan untuk melanjutkan kuis"
+    },
+    "slide4": {
+      "title": "TIPS PRO",
+      "tipsTitle": "Tips Menang:",
+      "tip1": "Jawab cepat untuk lebih banyak waktu di memory game",
+      "tip2": "Hafalkan posisi kartu selama Memory Game",
+      "tip3": "3 kesalahan akan mengacak kartu - hati-hati!",
+      "tip4": "Ajak teman untuk lebih seru"
+    }
   },
   "quizSettings": {
     "title": "PENGATURAN",
@@ -74,7 +124,10 @@
     "questionsShort": "SOAL",
     "back": "KEMBALI",
     "createRoom": "BUAT ROOM",
-    "creating": "MEMBUAT..."
+    "creating": "MEMBUAT...",
+    "deleteSessionTitle": "TINGGALKAN PENGATURAN?",
+    "deleteSessionDesc": "Ini akan menghapus sesi ini secara permanen.",
+    "delete": "HAPUS"
   },
   "monitor": {
     "title": "KUIS MEMORI",
@@ -185,5 +238,38 @@
   },
   "join": {
     "playingAs": "BERMAIN SEBAGAI"
+  },
+  "groups": {
+    "inviteGroups": "UNDANG GRUP",
+    "inviteDesc": "Undang grup Anda untuk bergabung ke game ini",
+    "loading": "Memuat grup...",
+    "noGroups": "Tidak ada grup ditemukan",
+    "joinGroupsHint": "Bergabung atau buat grup untuk mengundang!",
+    "invite": "UNDANG",
+    "invited": "TERUNDANG",
+    "cannotInvite": "HANYA MEMBER",
+    "inviteSuccess": "Grup Diundang!",
+    "invitedTo": "Undangan dikirim ke",
+    "inviteError": "Gagal mengundang grup",
+    "fetchError": "Gagal memuat grup",
+    "owner": "PEMILIK",
+    "admin": "ADMIN",
+    "member": "MEMBER",
+    "members": "anggota",
+    "noDescription": "Tidak ada deskripsi",
+    "inviteNote": "Hanya PEMILIK dan ADMIN yang dapat mengundang grup ke game ini"
+  },
+  "friends": {
+    "inviteFriends": "UNDANG TEMAN",
+    "inviteDesc": "Undang teman Anda untuk bergabung ke game ini",
+    "loading": "Memuat teman...",
+    "noFriends": "Tidak ada teman ditemukan",
+    "addFriendsHint": "Tambahkan teman untuk mengundang mereka!",
+    "invite": "UNDANG",
+    "invited": "TERUNDANG",
+    "inviteSuccess": "Teman Diundang!",
+    "invitedTo": "Undangan dikirim ke",
+    "inviteError": "Gagal mengundang teman",
+    "fetchError": "Gagal memuat daftar teman"
   }
 }
