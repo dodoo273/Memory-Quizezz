@@ -13,6 +13,8 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 export default function WaitingRoomPage() {
   const params = useParams()
@@ -591,26 +593,13 @@ export default function WaitingRoomPage() {
           <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
             <div className="flex items-center gap-1 sm:gap-2 min-w-0">
               {/* Memory Quiz Logo with glow effect */}
-              <img
-                draggable={false}
-                src="/images/memoryquizv4.webp"
-                alt="Memory Quiz"
-                className="h-8 sm:h-10 md:h-12 lg:h-16 xl:h-20 2xl:h-24 w-auto object-contain max-w-[45%] sm:max-w-none"
-                style={{
-                  filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-                }}
-              />
+              <MemoryQuizLogo />
             </div>
           </div>
 
           {/* Right side - GameForSmart Logo */}
           <div className="shrink-0">
-            <img
-              draggable={false}
-              src="/images/gameforsmartlogo.webp"
-              alt="GameForSmart Logo"
-              className="h-8 sm:h-10 md:h-12 lg:h-16 xl:h-20 2xl:h-24 w-auto object-contain drop-shadow-lg max-w-[45%] sm:max-w-none"
-            />
+            <GameForSmartLogo />
           </div>
         </div>
       </div>

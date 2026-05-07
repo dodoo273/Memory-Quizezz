@@ -7,6 +7,8 @@ import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 interface Player {
   id: string
@@ -91,8 +93,8 @@ function ResultPageContent() {
             return bTotal - aTotal
           })
 
-          const playerIndex = sortedPlayers.findIndex(p => 
-            p.id === player.id || 
+          const playerIndex = sortedPlayers.findIndex(p =>
+            p.id === player.id ||
             (p.nickname && player.nickname && p.nickname.trim().toLowerCase() === player.nickname.trim().toLowerCase())
           )
           if (playerIndex !== -1) {
@@ -304,25 +306,6 @@ function ResultPageContent() {
             {/* Card Inner Glow */}
             <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
 
-            {/* MEMORYQUIZ Identity - Top Left Corner */}
-            <div className="absolute top-4 left-4 flex items-center p-2">
-              <img
-                src="/images/memoryquizv4.webp"
-                alt="Memory Quiz"
-                className="h-12 w-auto object-contain drop-shadow-lg"
-                draggable={false}
-              />
-            </div>
-
-            {/* GameForSmart Logo - Top Right Corner */}
-            <div className="absolute top-4 right-4 flex items-center w-32 h-12 opacity-80 hover:opacity-100 transition-opacity duration-300">
-              <img
-                src="/images/gameforsmartlogo.webp"
-                alt="GameForSmart Logo"
-                className="w-full h-full object-contain"
-                draggable={false}
-              />
-            </div>
             {/* Player Avatar with Glow */}
             <div className="w-24 h-24 rounded-full border-3 border-slate-300/50 overflow-hidden mx-auto mb-6 relative shadow-lg">
               <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/25 to-blue-400/25 rounded-full blur-lg"></div>

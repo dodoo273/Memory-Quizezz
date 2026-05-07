@@ -3,12 +3,9 @@
 import { useState, useEffect, useRef, Suspense } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Label } from "@/components/ui/label"
-import { ArrowLeft, Users, Copy, QrCode, Share, Play, Maximize2, ChevronLeft, ChevronRight, AlertTriangle, X, Check } from "lucide-react"
+import { ArrowLeft, Users, Copy, QrCode, Share, Play, Maximize2, Minimize2, ChevronLeft, ChevronRight, AlertTriangle, X, Check, UserPlus, Search } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import Link from "next/link"
 import { roomManager, type Room } from "@/lib/room-manager"
@@ -18,6 +15,10 @@ import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { supabase } from "@/lib/supabase"
+import { UsersIcon, Crown, Shield, User, Send, CheckCircle } from "lucide-react"
 
 function LobbyPageContent() {
   const params = useParams()
@@ -33,6 +34,30 @@ function LobbyPageContent() {
   const [showQRModal, setShowQRModal] = useState(false)
   const [qrSize, setQrSize] = useState(800)
 
+  // Invite Groups states
+  const [inviteGroupsOpen, setInviteGroupsOpen] = useState(false)
+  const [userGroups, setUserGroups] = useState<any[]>([])
+  const [loadingGroups, setLoadingGroups] = useState(false)
+  const [invitedGroups, setInvitedGroups] = useState<string[]>([])
+  const [currentUserProfile, setCurrentUserProfile] = useState<any>(null)
+
+  // Invite Friends states
+  const [inviteFriendsOpen, setInviteFriendsOpen] = useState(false)
+  const [friendsList, setFriendsList] = useState<any[]>([])
+  const [loadingFriends, setLoadingFriends] = useState(false)
+  const [invitedFriends, setInvitedFriends] = useState<string[]>([])
+
+  // Search terms
+  const [friendSearchTerm, setFriendSearchTerm] = useState("")
+  const [groupSearchTerm, setGroupSearchTerm] = useState("")
+
+  // Potong Nama Group Jika Terlalu Panjang
+  const truncateText = (text: string, maxLength: number = 20) => {
+    if (!text) return ''
+    if (text.length <= maxLength) return text
+    return text.substring(0, maxLength) + '...'
+  }
+
   const [currentPage, setCurrentPage] = useState(0)
   const [showLeaveDialog, setShowLeaveDialog] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
@@ -44,21 +69,399 @@ function LobbyPageContent() {
   const { toast } = useToast()
   const { room, setRoom, loading } = useRoom(roomCode || "")
 
+  // Tambahkan state untuk fullscreen
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  // Toggle fullscreen function
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+
+      if (!isFullscreenActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+        setIsFullscreen(true)
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+        setIsFullscreen(false)
+      }
+    } catch (error) {
+      console.error('Error toggling fullscreen:', error)
+    }
+  }
+
+  // Check fullscreen status on mount
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isFullscreenActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
   const currentRoom = room
 
-  const quizSettings = currentRoom ? {
-    timeLimit: currentRoom.settings.totalTimeLimit,
-    questionCount: currentRoom.settings.questionCount,
-  } : {
-    timeLimit: 30,
-    questionCount: 10,
+  // Fetch current user profile
+  const fetchCurrentUserProfile = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return null
+
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('id, username, nickname, fullname, avatar_url')  // ← SELECT semua field yang dibutuhkan
+        .eq('auth_user_id', user.id)
+        .single()
+
+      if (error) {
+        console.error('Error fetching profile:', error)
+        return null
+      }
+
+      return profile
+    } catch (error) {
+      console.error('Error fetching profile:', error)
+      return null
+    }
+  }
+
+  // Fetch friends from database (table: friendships)
+  const fetchFriends = async () => {
+    try {
+      setLoadingFriends(true)
+
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('auth_user_id', user.id)
+        .single()
+
+      if (!profile) return
+
+      const { data: friendshipsAsRequester, error: error1 } = await supabase
+        .from('friendships')
+        .select(`
+          friend:addressee_id (
+            id,
+            username,
+            nickname,
+            fullname,
+            avatar_url
+          )
+        `)
+        .eq('requester_id', profile.id)
+        .eq('status', 'accepted')
+
+      if (error1 && error1.code !== 'PGRST116') throw error1
+
+      const { data: friendshipsAsAddressee, error: error2 } = await supabase
+        .from('friendships')
+        .select(`
+          friend:requester_id (
+            id,
+            username,
+            nickname,
+            fullname,
+            avatar_url
+          )
+        `)
+        .eq('addressee_id', profile.id)
+        .eq('status', 'accepted')
+
+      if (error2 && error2.code !== 'PGRST116') throw error2
+
+      const friendsFromRequester = friendshipsAsRequester?.map((f: any) => f.friend).filter(Boolean) || []
+      const friendsFromAddressee = friendshipsAsAddressee?.map((f: any) => f.friend).filter(Boolean) || []
+
+      const allFriends = [...friendsFromRequester, ...friendsFromAddressee]
+      const uniqueFriends = allFriends.filter((friend, index, self) =>
+        index === self.findIndex((f: any) => f.id === friend.id)
+      )
+
+      setFriendsList(uniqueFriends)
+      console.log('Friends found:', uniqueFriends.length)
+
+    } catch (error) {
+      console.error('Error fetching friends:', error)
+      toast({
+        title: t('common.error'),
+        description: t('friends.fetchError'),
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingFriends(false)
+    }
+  }
+
+  // Invite friend to room - FIXED
+  // Di dalam inviteFriend, buat game_session terlebih dahulu
+  const inviteFriend = async (friend: any) => {
+    if (invitedFriends.includes(friend.id)) return
+
+    try {
+      const profile = await fetchCurrentUserProfile()
+      if (!profile || !roomCode) {
+        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        return
+      }
+
+      // Cek apakah sudah ada game_session untuk room ini
+      let { data: existingSession } = await supabase
+        .from('game_sessions')
+        .select('id')
+        .eq('room_code', roomCode)
+        .single()
+
+      let entityId = null
+
+      if (!existingSession) {
+        // Buat game_session baru
+        const { data: newSession, error: sessionError } = await supabase
+          .from('game_sessions')
+          .insert({
+            room_code: roomCode,
+            status: 'waiting',
+            created_at: new Date().toISOString()
+          })
+          .select('id')
+          .single()
+
+        if (!sessionError && newSession) {
+          entityId = newSession.id
+        }
+      } else {
+        entityId = existingSession.id
+      }
+
+      const inviterName = profile?.username || profile?.nickname || profile?.fullname || 'Host'
+      const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
+
+      const { error } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: friend.id,
+          actor_id: profile.id,
+          type: 'sessionInvite',
+          entity_type: 'session',
+          entity_id: entityId,  // ← pakai entityId yang valid
+          content: {
+            message: `${inviterName} invited you to join a game!`,
+            roomCode: roomCode,
+            inviterName: inviterName
+          },
+          created_at: new Date().toISOString()
+        })
+
+      if (error) throw error
+
+      setInvitedFriends(prev => [...prev, friend.id])
+      toast({ title: 'Invite Sent! 🎉', description: `Invitation sent to ${friendName}`, duration: 3000 })
+
+    } catch (error) {
+      console.error(error)
+      toast({ title: 'Error', description: 'Failed to invite friend', variant: "destructive" })
+    }
+  }
+
+  // Fetch groups where user is member (with role)
+  const fetchUserGroups = async () => {
+    try {
+      setLoadingGroups(true)
+      const profile = await fetchCurrentUserProfile()
+      if (!profile) return
+
+      setCurrentUserProfile(profile)
+
+      const { data: groups, error } = await supabase
+        .from('groups')
+        .select('*')
+        .is('deleted_at', null)
+
+      if (error) throw error
+
+      const userGroupsWithRole = groups.filter(group => {
+        const members = group.members || []
+        return members.some((m: any) => m.user_id === profile.id)
+      }).map(group => {
+        const members = group.members || []
+        const userMember = members.find((m: any) => m.user_id === profile.id)
+        const userRole = userMember?.role || 'member'
+
+        return {
+          ...group,
+          userRole: userRole,
+          members_count: members.length
+        }
+      })
+
+      setUserGroups(userGroupsWithRole)
+
+    } catch (error) {
+      console.error('Error fetching groups:', error)
+      toast({
+        title: t('common.error'),
+        description: t('groups.fetchError'),
+        variant: "destructive",
+      })
+    } finally {
+      setLoadingGroups(false)
+    }
+  }
+
+  // Invite group to room - FIXED (entity_id = null) - HANYA SATU DEFINISI
+  const inviteGroup = async (group: any) => {
+    console.log('[DEBUG] inviteGroup called for:', group.id, group.name)
+
+    if (invitedGroups.includes(group.id)) {
+      console.log('[DEBUG] Already invited')
+      return
+    }
+
+    try {
+      const profile = await fetchCurrentUserProfile()
+      console.log('[DEBUG] Profile:', profile?.id)
+
+      if (!profile || !roomCode) {
+        console.error('[DEBUG] Missing data:', { profile: !!profile, roomCode })
+        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        return
+      }
+
+      const members = group.members || []
+      const otherMembers = members.filter((m: any) => m.user_id !== profile.id)
+
+      if (otherMembers.length === 0) {
+        toast({ title: 'Info', description: 'No other members to invite', duration: 2000 })
+        return
+      }
+
+      const inviterMember = members.find((m: any) => m.user_id === profile.id)
+      const inviterName = inviterMember?.fullname || inviterMember?.username || profile?.username || 'Host'
+
+      // Pastikan entity_id untuk invite groups mengarah ke game_sessions milik room ini
+      // (supaya user penerima bisa memproses undangan dengan benar)
+      let entityId: string | null = null
+
+      const { data: existingSession } = await supabase
+        .from('game_sessions')
+        .select('id')
+        .eq('room_code', roomCode)
+        .maybeSingle()
+
+      if (existingSession?.id) {
+        entityId = existingSession.id
+      } else {
+        const { data: newSession, error: sessionError } = await supabase
+          .from('game_sessions')
+          .insert({
+            room_code: roomCode,
+            status: 'waiting',
+            created_at: new Date().toISOString()
+          })
+          .select('id')
+          .maybeSingle()
+
+        if (sessionError || !newSession?.id) {
+          console.error('[DEBUG] Failed to create game_session for group invite:', sessionError)
+          toast({ title: 'Error', description: 'Failed to prepare session for group invite', variant: 'destructive' })
+          return
+        }
+
+        entityId = newSession.id
+      }
+
+      const notifications = otherMembers.map((member: any) => ({
+        user_id: member.user_id,
+        actor_id: profile.id,
+        type: 'sessionGroup',
+        entity_type: 'session',
+        entity_id: entityId,
+        content: {
+          message: `${inviterName} mengundang group ${group.name} untuk bergabung ke game!`,
+          roomCode: roomCode,
+          groupName: group.name,
+          inviterName: inviterName
+        },
+        from_group_id: group.id,
+        created_at: new Date().toISOString()
+      }))
+
+      console.log('[DEBUG] Inserting', notifications.length, 'notifications')
+
+      const { data, error } = await supabase
+        .from('notifications')
+        .insert(notifications)
+        .select()
+
+      if (error) {
+        console.error('[DEBUG] Supabase error:', error)
+        toast({ title: 'Error', description: error.message, variant: "destructive" })
+        return
+      }
+
+      console.log('[DEBUG] Success:', data?.length, 'notifications created')
+      setInvitedGroups(prev => [...prev, group.id])
+
+      toast({
+        title: 'Group Invited! 🎉',
+        description: `${notifications.length} invitations sent to ${group.name}`,
+        duration: 3000,
+      })
+
+    } catch (error) {
+      console.error('[DEBUG] Catch error:', error)
+      toast({
+        title: 'Error',
+        description: 'Failed to invite group',
+        variant: "destructive",
+      })
+    }
   }
 
   const playersPerPage = 20
   const totalPages = currentRoom?.players ? Math.ceil(currentRoom.players.length / playersPerPage) : 0
   const startIndex = currentPage * playersPerPage
-  const endIndex = startIndex + playersPerPage
-  const currentPlayers = currentRoom?.players?.slice(startIndex, endIndex) || []
+  const currentPlayers = currentRoom?.players?.slice(startIndex, startIndex + playersPerPage) || []
 
   const goToNextPage = () => {
     if (currentPage < totalPages - 1) {
@@ -103,10 +506,8 @@ function LobbyPageContent() {
   }
 
   const confirmLeave = async () => {
-    // Delete the room when host leaves - this will kick all players
     if (roomCode && hostId) {
       try {
-        // Broadcast to all players that host is leaving
         if (typeof window !== 'undefined') {
           const hostLeftChannel = new BroadcastChannel(`host-left-${roomCode}`)
           hostLeftChannel.postMessage({
@@ -116,7 +517,6 @@ function LobbyPageContent() {
           hostLeftChannel.close()
         }
 
-        // Delete the room from database
         await roomManager.deleteRoom(roomCode, hostId)
         console.log(`[Host Lobby] Room ${roomCode} deleted successfully`)
       } catch (error) {
@@ -124,14 +524,12 @@ function LobbyPageContent() {
       }
     }
 
-    // Clear host session
     try {
       await sessionManager.clearSession()
     } catch (error) {
       console.error('[Host Lobby] Error clearing session:', error)
     }
 
-    // Clear localStorage
     if (typeof window !== 'undefined') {
       localStorage.removeItem("currentHost")
     }
@@ -139,7 +537,6 @@ function LobbyPageContent() {
     setShowLeaveDialog(false)
     setPendingNavigation(null)
 
-    // Navigate to the pending destination
     if (pendingNavigation === "browser-back") {
       router.push("/select-quiz")
     } else if (pendingNavigation) {
@@ -178,8 +575,6 @@ function LobbyPageContent() {
           description: `👢 ${playerToKick.nickname} ${t('lobby.playerKickedDesc')}`,
           duration: 3000,
         })
-
-
 
         if (typeof window !== 'undefined') {
           const broadcastChannel = new BroadcastChannel(`kick-${roomCode}`)
@@ -237,7 +632,6 @@ function LobbyPageContent() {
 
   useEffect(() => {
     if (!roomCode) return
-    // useRoom hook handles subscription and updates
   }, [roomCode])
 
   useEffect(() => {
@@ -245,7 +639,6 @@ function LobbyPageContent() {
 
     const initializeHostSession = async () => {
       try {
-        // 1. Check Supabase Session
         const sessionId = sessionManager.getSessionIdFromStorage()
         if (sessionId) {
           const sessionData = await sessionManager.getSessionData(sessionId).catch(() => null)
@@ -256,7 +649,6 @@ function LobbyPageContent() {
               setQuizId(storedQuizId)
               setRoomCode(storedRoomCode)
 
-              // Load room data
               try {
                 await roomManager.getRoom(storedRoomCode)
               } catch (error) { }
@@ -267,19 +659,17 @@ function LobbyPageContent() {
           }
         }
 
-        // 2. Check LocalStorage
         if (typeof window !== 'undefined') {
           const hostData = localStorage.getItem("currentHost")
           if (hostData) {
             try {
               const { hostId: storedHostId, roomCode: storedRoomCode, quizId: storedQuizId } = JSON.parse(hostData)
 
-              // VERIFY that the stored code matches the URL code
               if (storedRoomCode === paramCode) {
                 setHostId(storedHostId)
                 setQuizId(storedQuizId)
                 setRoomCode(storedRoomCode)
-                return // VALID HOST
+                return
               }
             } catch (error) {
               console.error("Error parsing host data", error)
@@ -287,10 +677,9 @@ function LobbyPageContent() {
           }
         }
 
-        // 3. UNAUTHORIZED / NO MATCH
         console.warn(`[Lobby] Access denied for room ${paramCode} - No matching host credentials`)
         if (paramCode) {
-          router.replace(`/join/${paramCode}`) // Redirect to join as player
+          router.replace(`/join/${paramCode}`)
         } else {
           router.push("/select-quiz")
         }
@@ -308,9 +697,7 @@ function LobbyPageContent() {
     initializeHostSession()
   }, [params, router])
 
-  // Update local gameStarted state when server room status changes
   useEffect(() => {
-    // If room is in countdown or quiz status, it means game has officially started
     if (currentRoom?.gameStarted || currentRoom?.status === "countdown" || currentRoom?.status === "quiz") {
       setGameStarted(true)
     }
@@ -346,7 +733,7 @@ function LobbyPageContent() {
 
   const copyRoomCode = async () => {
     if (!roomCode) return;
-    const textToCopy = roomCode; // Only copy the room code, not the full URL
+    const textToCopy = roomCode;
 
     try {
       await navigator.clipboard.writeText(textToCopy);
@@ -358,11 +745,10 @@ function LobbyPageContent() {
       setTimeout(() => setCopiedCode(false), 1500);
     } catch (err) {
       console.error("Failed to copy with navigator.clipboard: ", err);
-      // Fallback to execCommand
       try {
         const textArea = document.createElement("textarea");
         textArea.value = textToCopy;
-        textArea.style.position = "fixed"; // Prevent scrolling to bottom of page in MS Edge.
+        textArea.style.position = "fixed";
         textArea.style.left = "-9999px";
         document.body.appendChild(textArea);
         textArea.focus();
@@ -400,7 +786,6 @@ function LobbyPageContent() {
       setTimeout(() => setCopiedLink(false), 1500);
     } catch (err) {
       console.error("Failed to copy with navigator.clipboard: ", err);
-      // Fallback to execCommand
       try {
         const textArea = document.createElement("textarea");
         textArea.value = shareUrl;
@@ -439,7 +824,7 @@ function LobbyPageContent() {
 
       if (countdownSuccess) {
         const countdownStartTime = new Date().toISOString()
-        setGameStarted(true) // Immediate feedback for host
+        setGameStarted(true)
 
         const updatedRoom = {
           ...currentRoom,
@@ -448,28 +833,23 @@ function LobbyPageContent() {
           countdownDuration: 10
         }
 
-        // 🔧 SYNC FIX: Update local room state immediately to show CountdownTimer
-        // This avoids 1-2 second delay from Supabase polling
         setRoom(updatedRoom)
-
 
         if (typeof window !== 'undefined') {
           try {
-            // Use multiple channels to ensure players in both rooms receive it
             const countdownChannel = new BroadcastChannel(`countdown-${roomCode}`)
             const roomChannel = new BroadcastChannel(`room-${roomCode}`)
-            
+
             const message = {
               type: 'countdown-started',
               room: updatedRoom,
               countdownStartTime: countdownStartTime,
               countdownDuration: 10
             }
-            
+
             countdownChannel.postMessage(message)
             roomChannel.postMessage(message)
-            
-            // Allow a small window for browser to send it before closing
+
             setTimeout(() => {
               countdownChannel.close()
               roomChannel.close()
@@ -496,7 +876,6 @@ function LobbyPageContent() {
     }
   }
 
-  // 🚀 FIX: Check for countdown using both status and countdownStartTime
   if (currentRoom && (currentRoom.status === "countdown" || (currentRoom.countdownStartTime && !currentRoom.gameStarted))) {
     return (
       <CountdownTimer
@@ -525,9 +904,6 @@ function LobbyPageContent() {
         </div>
       </div>
     )
-  }
-
-  if (currentRoom) {
   }
 
   if (loading && !currentRoom) {
@@ -643,25 +1019,12 @@ function LobbyPageContent() {
               </div>
             </div>
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 -mt-2">
-              <img
-                draggable={false}
-                src="/images/memoryquizv4.webp"
-                alt="Memory Quiz"
-                className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain"
-                style={{
-                  filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-                }}
-              />
+              <MemoryQuizLogo />
             </div>
           </div>
 
           <div className="shrink-0 -mt-2 sm:-mt-12">
-            <img
-              draggable={false}
-              src="/images/gameforsmartlogo.webp"
-              alt="GameForSmart Logo"
-              className={`h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain drop-shadow-lg ${showQRModal ? 'blur-sm' : ''}`}
-            />
+            <GameForSmartLogo />
           </div>
         </div>
       </div>
@@ -672,8 +1035,7 @@ function LobbyPageContent() {
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-lobby-card">
               <div className="p-4 sm:p-6 space-y-2">
-
-                <div className="flex flex-row sm:flex-row justify-center gap-2 sm:gap-4 mb-4">
+                <div className="flex flex-row justify-center gap-2 sm:gap-4 mb-4">
                   <div className="bg-blue-100 border border-blue-300 rounded-full px-3 sm:px-4 py-2 flex items-center gap-2 shadow-sm">
                     <div className="w-4 h-4 sm:w-5 sm:h-5 bg-blue-500 rounded-full flex items-center justify-center">
                       <span className="text-white text-xs">⏱️</span>
@@ -693,15 +1055,13 @@ function LobbyPageContent() {
                   </div>
                 </div>
 
-                <div className="bg-white border-2 border-black rounded py-2 px-2 pixel-room-code relative flex items-center justify-center min-h-[100px] sm:min-h-[120px] overflow-hidden">
+                <div className="bg-white border-2 border-black rounded py-2 px-2 relative flex items-center justify-center min-h-[100px] sm:min-h-[120px] overflow-hidden">
                   <button
                     onClick={copyRoomCode}
-                    aria-label="Copy room code"
                     className={`absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
                   >
                     {copiedCode ? <span className="font-bold text-sm sm:text-base md:text-xl">✓</span> : <Copy className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />}
                   </button>
-
                   <div className="text-center w-full pr-12 sm:pr-14 pl-2">
                     <div className="pixel-font text-black font-bold !text-[30px] sm:!text-[50px] md:!text-[60px] lg:!text-[70px] xl:!text-[75px] leading-none whitespace-nowrap tracking-tighter">
                       {roomCode}
@@ -710,13 +1070,12 @@ function LobbyPageContent() {
                 </div>
 
                 {joinUrl && (
-                  <div className="bg-white border-2 border-black rounded p-2 sm:p-3 md:p-4 pixel-qr-card">
+                  <div className="bg-white border-2 border-black rounded p-2 sm:p-3 md:p-4">
                     <div className="relative inline-block w-full max-w-full">
                       <div className="bg-white text-black rounded-lg py-2 sm:py-3 px-3 sm:px-4 w-full flex flex-col justify-center items-center relative">
                         <button
                           onClick={() => setShowQRModal(true)}
                           className="hidden sm:block absolute top-1 right-1 p-1.5 hover:bg-gray-100 rounded transition-colors z-10 border-2 border-black"
-                          title="Click to enlarge QR code"
                         >
                           <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
                         </button>
@@ -736,13 +1095,8 @@ function LobbyPageContent() {
                             <button
                               onClick={copyShareLink}
                               className="p-2 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center"
-                              title="Copy join link"
                             >
-                              {copiedLink ? (
-                                <Check className="w-4 h-4 text-green-600" />
-                              ) : (
-                                <Copy className="w-4 h-4 text-gray-600" />
-                              )}
+                              {copiedLink ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-600" />}
                             </button>
                           </div>
                         </div>
@@ -752,35 +1106,12 @@ function LobbyPageContent() {
                 )}
 
                 <Dialog open={showQRModal} onOpenChange={setShowQRModal}>
-                  <DialogContent
-                    className="max-w-fit! w-auto! h-auto! z-50 backdrop-blur-sm bg-white border-8 border-black shadow-2xl p-4! overflow-hidden!"
-                    showCloseButton={true}
-                  >
+                  <DialogContent className="max-w-fit w-auto h-auto z-50 backdrop-blur-sm bg-white border-8 border-black shadow-2xl p-4 overflow-hidden">
                     <DialogTitle className="sr-only">QR Code</DialogTitle>
                     <div className="flex justify-center items-center h-full w-full min-w-0 min-h-0 box-border overflow-hidden">
                       {joinUrl && (
-                        <div
-                          className="flex items-center justify-center min-w-0 min-h-0 box-border overflow-hidden"
-                          style={{
-                            maxWidth: 'calc(100% - 32px)',
-                            maxHeight: 'calc(100% - 32px)',
-                            width: `${qrSize}px`,
-                            height: `${qrSize}px`
-                          }}
-                        >
-                          <QRCodeSVG
-                            value={joinUrl}
-                            size={qrSize}
-                            style={{
-                              display: 'block',
-                              width: `${qrSize}px`,
-                              height: `${qrSize}px`,
-                              maxWidth: '100%',
-                              maxHeight: '100%',
-                              boxSizing: 'border-box',
-                              flexShrink: 0
-                            }}
-                          />
+                        <div className="flex items-center justify-center min-w-0 min-h-0 box-border overflow-hidden" style={{ maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)', width: `${qrSize}px`, height: `${qrSize}px` }}>
+                          <QRCodeSVG value={joinUrl} size={qrSize} style={{ display: 'block', width: `${qrSize}px`, height: `${qrSize}px`, maxWidth: '100%', maxHeight: '100%', boxSizing: 'border-box', flexShrink: 0 }} />
                         </div>
                       )}
                     </div>
@@ -795,35 +1126,67 @@ function LobbyPageContent() {
             <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-lobby-card">
               <div className="p-4 sm:p-6">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
-                  <div className="flex items-center gap-2">
-                    <div className={`inline-block bg-white border border-black rounded px-2 py-1 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' :
-                      playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''
-                      }`}>
-                      <span className="text-black font-bold text-[10px] pixel-font">
-                        {playerCountChanged ? '🎉 ' : playerLeft ? '👋 ' : ''}{t('lobby.players')} ({currentRoom?.players.length || 0})
+                  {/* Kiri: Player Counter + Tombol Invite */}
+                  <div className="flex flex-row items-center gap-2 flex-wrap">
+                    <div className={`inline-block bg-white border-2 border-black rounded-lg px-3 py-2 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
+                      <span className="text-black font-bold text-xs pixel-font flex items-center gap-1.5">
+                        {playerCountChanged ? '🎉' : playerLeft ? '👋' : ''}
+                        <Users className="h-3.5 w-3.5" />
+                        <span>{currentRoom?.players.length || 0}</span>
                       </span>
                     </div>
+
+                    {currentRoom && !gameStarted && (
+                      <>
+                        <div className="relative pixel-button-container">
+                          <div className="absolute inset-0 bg-linear-to-br from-pink-600 to-rose-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                          <button
+                            onClick={() => {
+                              fetchFriends()
+                              setInviteFriendsOpen(true)
+                            }}
+                            className="relative bg-linear-to-br from-pink-500 to-rose-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-pink-400 hover:to-rose-500 transform hover:scale-105 transition-all duration-200 font-bold w-10 h-10 flex items-center justify-center"
+                            title={t('friends.inviteFriends')}
+                          >
+                            <UserPlus className="h-4 w-4" />
+                          </button>
+                        </div>
+
+                        <div className="relative pixel-button-container">
+                          <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                          <button
+                            onClick={() => {
+                              fetchUserGroups()
+                              setInviteGroupsOpen(true)
+                            }}
+                            className="relative bg-linear-to-br from-blue-500 to-cyan-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-blue-400 hover:to-cyan-500 transform hover:scale-105 transition-all duration-200 font-bold w-10 h-10 flex items-center justify-center"
+                            title={t('groups.inviteGroups')}
+                          >
+                            <UsersIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </>
+                    )}
                   </div>
+
+                  {/* Kanan: Tombol START GAME */}
                   {currentRoom && !gameStarted && (
-                    <div className="w-full sm:w-auto">
-                      <div className="relative pixel-button-container">
-                        <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                        <button
-                          onClick={() => {
-                            startGame()
-                          }}
-                          disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
-                          className="relative w-full sm:w-auto bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-4 sm:px-6 py-2 sm:py-3 flex items-center justify-center gap-2 sm:gap-3 text-sm sm:text-lg tracking-wide disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none min-h-[44px]"
-                        >
-                          <Play className="h-3 w-3 sm:h-4 sm:w-4" />
-                          <span className="pixel-font text-xs sm:text-sm">{t('lobby.startGame')}</span>
-                        </button>
-                      </div>
+                    <div className="relative pixel-button-container">
+                      <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                      <button
+                        onClick={() => startGame()}
+                        disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
+                        className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-4 py-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Play className="h-4 w-4" />
+                        <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
+                      </button>
                     </div>
                   )}
+
                   {gameStarted && (
-                    <div className="bg-yellow-400 border-2 border-black rounded px-3 py-1">
-                      <span className="text-black font-bold text-[10px] pixel-font">{t('lobby.gameStarted')}</span>
+                    <div className="bg-yellow-400 border-2 border-black rounded px-3 py-2">
+                      <span className="text-black font-bold text-xs pixel-font">{t('lobby.gameStarted')}</span>
                     </div>
                   )}
                 </div>
@@ -840,45 +1203,17 @@ function LobbyPageContent() {
                   </div>
                 ) : (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 lobby-players">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {currentPlayers.map((player: any) => (
-                        <div key={player.id} className="bg-white border-2 border-black rounded p-2 pixel-player-card relative overflow-visible">
+                        <div key={player.id} className="bg-white border-2 border-black rounded p-2 relative">
                           {hostId && (
-                            <button
-                              onClick={() => handleKickPlayer(player)}
-                              className="absolute -top-1 -right-1 w-1.5 h-1.5 sm:w-5 sm:h-5 bg-red-500 border border-black rounded-full flex items-center justify-center hover:bg-red-600 transition-colors z-10"
-                              title={`Kick ${player.nickname}`}
-                            >
-                              <X className="h-3 w-3 sm:h-2.5 sm:w-2.5 text-white" />
+                            <button onClick={() => { setPlayerToKick(player); setShowKickDialog(true) }} className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 border border-black rounded-full flex items-center justify-center hover:bg-red-600 z-10">
+                              <X className="h-3 w-3 text-white" />
                             </button>
                           )}
-                          <div className="flex flex-col items-center gap-1 sm:gap-2">
-                            <div className="w-8 h-8 sm:w-12 sm:h-12 flex items-center justify-center overflow-hidden">
-                              <RobustGoogleAvatar
-                                avatarUrl={player.avatar}
-                                alt={`${player.nickname} avatar`}
-                                className="w-full h-full"
-                                width={48}
-                                height={48}
-                              />
-                            </div>
-                            {/* Name with Tooltip */}
-                            <div className="text-center w-full relative group">
-                              <div
-                                className="font-bold text-black pixel-font text-[8px] sm:text-[9px] leading-tight player-username truncate max-w-full px-1 cursor-pointer group-hover:text-purple-600 transition-colors"
-                              >
-                                {player.nickname.toUpperCase()}
-                              </div>
-                              {/* Custom Styled Tooltip - appears above */}
-                              <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-300 z-[100] pointer-events-none">
-                                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">
-                                  {player.nickname}
-                                  {/* Arrow pointing down */}
-                                  <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
-                                  <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-blue-600"></div>
-                                </div>
-                              </div>
-                            </div>
+                          <div className="flex flex-col items-center gap-1">
+                            <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full" />
+                            <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1">{player.nickname.toUpperCase()}</div>
                           </div>
                         </div>
                       ))}
@@ -886,35 +1221,13 @@ function LobbyPageContent() {
 
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between">
-                        <div className="relative pixel-button-container">
-                          <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                          <Button
-                            onClick={goToPreviousPage}
-                            disabled={currentPage === 0}
-                            className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] px-3 sm:px-4"
-                          >
-                            <ChevronLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1" />
-                            <span className="pixel-font-sm text-xs sm:text-sm">PREV</span>
-                          </Button>
-                        </div>
-
-                        <div className="bg-white border-2 border-black rounded px-2 sm:px-3 py-1">
-                          <span className="text-black font-bold text-[10px] pixel-font">
-                            {currentPage + 1} / {totalPages}
-                          </span>
-                        </div>
-
-                        <div className="relative pixel-button-container">
-                          <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                          <Button
-                            onClick={goToNextPage}
-                            disabled={currentPage === totalPages - 1}
-                            className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px] px-3 sm:px-4"
-                          >
-                            <span className="pixel-font text-[10px]">NEXT</span>
-                            <ChevronRight className="h-3 w-3 sm:h-4 sm:w-4 ml-1" />
-                          </Button>
-                        </div>
+                        <Button onClick={goToPreviousPage} disabled={currentPage === 0} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
+                          <ChevronLeft className="h-3 w-3" /> PREV
+                        </Button>
+                        <span className="text-white text-xs pixel-font">{currentPage + 1} / {totalPages}</span>
+                        <Button onClick={goToNextPage} disabled={currentPage === totalPages - 1} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
+                          NEXT <ChevronRight className="h-3 w-3" />
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -925,87 +1238,173 @@ function LobbyPageContent() {
         </div>
       </div>
 
+      {/* Invite Friends Dialog */}
+      <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+          <div className="relative bg-linear-to-br from-pink-500 to-rose-600 rounded-lg border-4 border-black shadow-2xl p-6">
+            <div className="text-center mb-4">
+              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
+                <UserPlus className="h-8 w-8 text-pink-600" />
+              </div>
+              <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('friends.inviteFriends')}</DialogTitle>
+              <p className="text-white/80 text-xs pixel-font-sm">{t('friends.inviteDesc')}</p>
+            </div>
+
+            {/* Search Input */}
+            <div className="mb-3">
+              <div className="relative">
+                <Input
+                  type="text"
+                  placeholder="Search friends..."
+                  value={friendSearchTerm}
+                  onChange={(e) => setFriendSearchTerm(e.target.value)}
+                  className="w-full bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white text-sm pixel-font-sm placeholder:text-white/40 focus:outline-none focus:border-white/60"
+                />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+              </div>
+            </div>
+
+            <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
+              {loadingFriends ? (
+                <div className="text-center py-8"><div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div><p className="text-white/70 text-xs mt-2">{t('friends.loading')}</p></div>
+              ) : friendsList.filter(f => {
+                const name = f.nickname || f.username || f.fullname || 'Friend'
+                return name.toLowerCase().includes(friendSearchTerm.toLowerCase())
+              }).length === 0 ? (
+                <div className="text-center py-8">
+                  <UserPlus className="h-12 w-12 text-white/40 mx-auto mb-2" />
+                  <p className="text-white/60 text-xs">{friendSearchTerm ? "No friends match your search" : t('friends.noFriends')}</p>
+                </div>
+              ) : (
+                friendsList.filter(f => {
+                  const name = f.nickname || f.username || f.fullname || 'Friend'
+                  return name.toLowerCase().includes(friendSearchTerm.toLowerCase())
+                }).map((friend) => {
+                  const isInvited = invitedFriends.includes(friend.id)
+                  const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
+                  return (
+                    <div key={friend.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-rose-400 flex items-center justify-center overflow-hidden shrink-0">
+                        {friend.avatar_url ? <RobustGoogleAvatar avatarUrl={friend.avatar_url} alt={friendName} width={40} height={40} className="w-full h-full object-cover" /> : <span className="text-white font-bold">{friendName.charAt(0).toUpperCase()}</span>}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-white font-bold text-sm pixel-font truncate">{friendName}</p>
+                        <p className="text-white/60 text-[9px] truncate">{friend.username || 'Online'}</p>
+                      </div>
+                      <button onClick={() => inviteFriend(friend)} disabled={isInvited} className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}>
+                        {isInvited ? <span className="flex items-center gap-1"><CheckCircle className="h-3 w-3" /> INVITED</span> : 'INVITE'}
+                      </button>
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            <button onClick={() => { setInviteFriendsOpen(false); setFriendSearchTerm("") }} className="w-full mt-3 bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white font-bold py-2">CLOSE</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Invite Groups Dialog */}
+      <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
+            <div className="text-center mb-4">
+              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
+                <UsersIcon className="h-8 w-8 text-blue-600" />
+              </div>
+              <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('groups.inviteGroups')}</DialogTitle>
+              <p className="text-white/80 text-xs pixel-font-sm">{t('groups.inviteDesc')}</p>
+            </div>
+
+            {/* Search Input */}
+            <div className="mb-3">
+              <div className="relative">
+                <Input
+                  type="text"
+                  placeholder="Search groups..."
+                  value={groupSearchTerm}
+                  onChange={(e) => setGroupSearchTerm(e.target.value)}
+                  className="w-full bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white text-sm pixel-font-sm placeholder:text-white/40 focus:outline-none focus:border-white/60"
+                />
+                <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+              </div>
+            </div>
+
+            <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
+              {loadingGroups ? (
+                <div className="text-center py-8"><div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div><p className="text-white/70 text-xs mt-2">{t('groups.loading')}</p></div>
+              ) : userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).length === 0 ? (
+                <div className="text-center py-8">
+                  <UsersIcon className="h-12 w-12 text-white/40 mx-auto mb-2" />
+                  <p className="text-white/60 text-xs">{groupSearchTerm ? "No groups match your search" : t('groups.noGroups')}</p>
+                </div>
+              ) : (
+                userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).map((group) => {
+                  const isInvited = invitedGroups.includes(group.id)
+                  const canInvite = group.userRole === 'owner' || group.userRole === 'admin'
+                  return (
+                    <div key={group.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center justify-between">
+                      <div className="flex-1">
+                        <p className="text-white font-bold text-sm pixel-font">{truncateText(group.name, 25)}</p>
+                        <p className="text-white/60 text-[10px]">{group.members_count} members</p>
+                      </div>
+                      {canInvite ? (
+                        <button onClick={() => inviteGroup(group)} disabled={isInvited} className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}>
+                          {isInvited ? <span className="flex items-center gap-1"><CheckCircle className="h-3 w-3" /> INVITED</span> : 'INVITE'}
+                        </button>
+                      ) : (
+                        <span className="text-gray-400 text-[10px]">MEMBER</span>
+                      )}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg">
+              <p className="text-white/60 text-[8px] text-center">💡 {t('groups.inviteNote')}</p>
+            </div>
+
+            <button onClick={() => { setInviteGroupsOpen(false); setGroupSearchTerm("") }} className="w-full mt-3 bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white font-bold py-2">CLOSE</button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Leave Dialog */}
       <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
-          <div className="relative pixel-dialog-container">
-            <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6">
-              <div className="text-center mb-6">
-                <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
-                  <AlertTriangle className="h-8 w-8 text-red-600" />
-                </div>
-                <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('lobby.leaveWarning')}</DialogTitle>
-                <p className="text-white/90 text-sm pixel-font-sm leading-relaxed">
-                  {t('lobby.leaveWarningDesc')}<br />
-                </p>
-              </div>
-
-              <div className="flex gap-4 justify-center">
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={cancelLeave}
-                    className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2"
-                  >
-                    <span className="pixel-font-sm">{t('lobby.cancel')}</span>
-                  </Button>
-                </div>
-
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={confirmLeave}
-                    className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2"
-                  >
-                    <span className="pixel-font-sm">{t('lobby.leave')}</span>
-                  </Button>
-                </div>
-              </div>
+        <DialogContent className="max-w-md bg-transparent border-none p-0">
+          <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
+            <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
+            <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.leaveWarning')}</DialogTitle>
+            <p className="text-white/80 text-sm mb-6">{t('lobby.leaveWarningDesc')}</p>
+            <div className="flex gap-4 justify-center">
+              <button onClick={cancelLeave} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">CANCEL</button>
+              <button onClick={confirmLeave} className="bg-red-500 hover:bg-red-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">LEAVE</button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
 
+      {/* Kick Dialog */}
       <Dialog open={showKickDialog} onOpenChange={setShowKickDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
-          <div className="relative pixel-dialog-container">
-            <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6">
-              <div className="text-center mb-6">
-
-                <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('lobby.kickPlayer')}?</DialogTitle>
-                <p className="text-white/90 text-sm pixel-font-sm leading-relaxed">
-                  {t('lobby.confirmKick')}<br />
-                  <span className="font-bold text-red-400 text-lg">{playerToKick?.nickname?.toUpperCase()}</span><br />
-
-                </p>
-              </div>
-
-              <div className="flex gap-4 justify-center">
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={cancelKickPlayer}
-                    className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2"
-                  >
-                    <span className="pixel-font-sm">{t('lobby.cancel')}</span>
-                  </Button>
-                </div>
-
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={confirmKickPlayer}
-                    className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2"
-                  >
-                    <span className="pixel-font-sm">{t('lobby.kickPlayer')}</span>
-                  </Button>
-                </div>
-              </div>
+        <DialogContent className="max-w-md bg-transparent border-none p-0">
+          <div className="relative bg-linear-to-br from-red-500 to-red-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
+            <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
+            <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.kickPlayer')}</DialogTitle>
+            <p className="text-white/80 text-sm mb-6">{t('lobby.confirmKick')} {playerToKick?.nickname?.toUpperCase()}?</p>
+            <div className="flex gap-4 justify-center">
+              <button onClick={() => setShowKickDialog(false)} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">CANCEL</button>
+              <button onClick={confirmKickPlayer} className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">KICK</button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Fullscreen Button */}
+      <button onClick={toggleFullscreen} className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group">
+        {isFullscreen ? <Minimize2 className="w-5 h-5 text-white" /> : <Maximize2 className="w-5 h-5 text-white" />}
+      </button>
     </div>
   )
 }
@@ -1027,30 +1426,12 @@ function PixelBackgroundElements() {
   return (
     <>
       {pixels.map((pixel) => (
-        <div
-          key={pixel.id}
-          className={`absolute ${pixel.color} ${pixel.size} pixel-float`}
-          style={{
-            left: pixel.x,
-            top: pixel.y,
-            animationDelay: pixel.delay,
-            animationDuration: pixel.duration,
-          }}
-        />
+        <div key={pixel.id} className={`absolute ${pixel.color} ${pixel.size} pixel-float`} style={{ left: pixel.x, top: pixel.y, animationDelay: pixel.delay, animationDuration: pixel.duration }} />
       ))}
-
-      <div className="absolute top-20 left-10 w-16 h-16 bg-linear-to-br from-blue-400 to-purple-400 opacity-30 pixel-block-float">
-        <div className="w-full h-full border-2 border-white/50"></div>
-      </div>
-      <div className="absolute top-40 right-20 w-12 h-12 bg-linear-to-br from-green-400 to-cyan-400 opacity-40 pixel-block-float-delayed">
-        <div className="w-full h-full border-2 border-white/50"></div>
-      </div>
-      <div className="absolute bottom-32 left-1/4 w-20 h-20 bg-linear-to-br from-red-400 to-pink-400 opacity-35 pixel-block-float-slow">
-        <div className="w-full h-full border-2 border-white/50"></div>
-      </div>
-      <div className="absolute bottom-20 right-1/3 w-14 h-14 bg-linear-to-br from-yellow-400 to-orange-400 opacity-45 pixel-block-float-delayed-slow">
-        <div className="w-full h-full border-2 border-white/50"></div>
-      </div>
+      <div className="absolute top-20 left-10 w-16 h-16 bg-linear-to-br from-blue-400 to-purple-400 opacity-30 pixel-block-float"><div className="w-full h-full border-2 border-white/50"></div></div>
+      <div className="absolute top-40 right-20 w-12 h-12 bg-linear-to-br from-green-400 to-cyan-400 opacity-40 pixel-block-float-delayed"><div className="w-full h-full border-2 border-white/50"></div></div>
+      <div className="absolute bottom-32 left-1/4 w-20 h-20 bg-linear-to-br from-red-400 to-pink-400 opacity-35 pixel-block-float-slow"><div className="w-full h-full border-2 border-white/50"></div></div>
+      <div className="absolute bottom-20 right-1/3 w-14 h-14 bg-linear-to-br from-yellow-400 to-orange-400 opacity-45 pixel-block-float-delayed-slow"><div className="w-full h-full border-2 border-white/50"></div></div>
     </>
   )
 }
@@ -1077,5 +1458,3 @@ export default function LobbyPage() {
     </Suspense>
   )
 }
-
-

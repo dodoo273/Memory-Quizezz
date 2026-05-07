@@ -3,7 +3,7 @@
 import { Users, Play, Lightbulb, HelpCircle, Server, Menu, LogIn, Languages, X, Maximize2, Minimize2, Download } from "lucide-react"
 import Link from "next/link"
 import Image from "next/image"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, } from "react"
 import { usePathname, useRouter } from "next/navigation"
 import { UserProfileComponent } from "@/components/user-profile"
 import { LogoutConfirmationDialog } from "@/components/logout-confirmation-dialog"
@@ -13,6 +13,25 @@ import { useToast } from "@/hooks/use-toast"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
 import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { ChevronLeft, ChevronRight } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  type CarouselApi,
+} from "@/components/ui/carousel"
 
 export default function HomePage() {
   const router = useRouter()
@@ -27,6 +46,23 @@ export default function HomePage() {
   const { toast } = useToast()
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+
+  const [howToPlayOpen, setHowToPlayOpen] = useState(false)
+  const [current, setCurrent] = useState(1)
+  const [count, setCount] = useState(4)
+
+  const [api, setApi] = useState<CarouselApi>()
+
+
+  // Update carousel slide count
+  useEffect(() => {
+    if (!api) return
+    setCount(api.scrollSnapList().length)
+    setCurrent(api.selectedScrollSnap() + 1)
+    api.on("select", () => {
+      setCurrent(api.selectedScrollSnap() + 1)
+    })
+  }, [api])
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -47,7 +83,6 @@ export default function HomePage() {
         variant: "destructive",
         duration: 5000,
       })
-      // Clear URL to avoid repeated toasts
       window.history.replaceState({}, '', '/')
     } else if (message === 'host-left') {
       toast({
@@ -59,8 +94,6 @@ export default function HomePage() {
       window.history.replaceState({}, '', '/')
     }
   }, [searchParams, toast, t])
-
-
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -144,24 +177,17 @@ export default function HomePage() {
     }
   }
 
-
-
   // Show loading screen while checking auth
   if (loading) {
     return (
       <div className="min-h-screen relative overflow-hidden flex flex-col items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        {/* Pixel Grid Background */}
         <div className="absolute inset-0 opacity-20">
           <div className="pixel-grid"></div>
         </div>
-
-        {/* Loading Spinner */}
         <div className="relative z-10 flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
           <p className="text-white text-xl font-bold tracking-widest animate-pulse">LOADING...</p>
         </div>
-
-        {/* Floating Pixel Elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <PixelBackgroundElements />
         </div>
@@ -195,18 +221,7 @@ export default function HomePage() {
 
       {/* Logo GameForSmart - Top Left */}
       <div className="absolute top-4 left-4 z-50">
-
-        <Image
-          draggable={false}
-          src="/images/gameforsmartlogo.webp"
-          alt="GameForSmart Logo"
-          width={150}
-          height={60}
-          className="h-auto w-auto max-w-[150px] sm:max-w-[200px] hover:opacity-80 transition-opacity duration-300"
-          priority
-
-        />
-
+        <GameForSmartLogo />
       </div>
 
       {/* Top Right Menu */}
@@ -256,7 +271,6 @@ export default function HomePage() {
                     <Download className="w-4 h-4 text-white" />
                     <span className="text-white font-bold text-[10px] pixel-font">{t('pwa.installApp')}</span>
                   </button>
-
                   <div className="border-t border-purple-500/40 my-1"></div>
                 </>
               )}
@@ -275,8 +289,23 @@ export default function HomePage() {
                   <Maximize2 className="w-4 h-4 text-white" />
                 )}
                 <span className="text-white font-bold text-[10px] pixel-font">
-                  {isFullscreen ? t('Exit Fullscreen') || 'Exit Fullscreen' : t('Fullscreen') || 'Fullscreen'}
+                  {isFullscreen ? (t('common.exitFullscreen') || 'Exit Fullscreen') : (t('common.fullscreen') || 'Fullscreen')}
                 </span>
+              </button>
+
+              {/* Divider */}
+              <div className="border-t border-purple-500/40 my-1"></div>
+
+              {/* How to Play */}
+              <button
+                onClick={() => {
+                  setHowToPlayOpen(true)
+                  setIsMenuOpen(false)
+                }}
+                className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
+              >
+                <HelpCircle className="w-4 h-4 text-white" />
+                <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay') || 'HOW TO PLAY'}</span>
               </button>
 
               {/* Divider */}
@@ -313,9 +342,7 @@ export default function HomePage() {
 
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
-        {/* Pixel Elements */}
         <PixelBackgroundElements />
-        {/* Floating Brain Elements */}
         <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float">
           <div className="w-full h-full rounded-full bg-linear-to-r from-blue-400 to-purple-400 blur-xl"></div>
         </div>
@@ -374,7 +401,6 @@ export default function HomePage() {
                 className="h-auto w-auto object-contain animate-smooth-bounce"
                 style={{
                   filter: 'contrast(1.2) brightness(1.1) drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-                  // slightly smaller on very small screens to avoid overflow
                   width: 'min(85vw, 500px)',
                   maxWidth: '500px',
                   imageRendering: 'crisp-edges',
@@ -441,12 +467,25 @@ export default function HomePage() {
         userName={profile?.nickname || profile?.fullname || profile?.username || user?.email}
       />
 
+      {/* Fullscreen Button - Bottom Right */}
+      <button
+        onClick={toggleFullscreen}
+        className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group"
+        aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+      >
+        {isFullscreen ? (
+          <Minimize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+        ) : (
+          <Maximize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+        )}
+      </button>
+
+      {/* PWA Banner - Bottom Left */}
       {showPrompt && pathname === "/" && (
-        <div className="fixed bottom-4 right-4 z-50 w-full max-w-xs rounded-2xl border border-purple-400/40 bg-purple-900/90 p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur">
+        <div className="fixed bottom-4 left-4 z-50 w-full max-w-xs rounded-2xl border border-purple-400/40 bg-purple-900/90 p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-white font-bold text-base leading-tight">{t('pwa.installPrompt')}</p>
-
             </div>
             <button
               onClick={dismissPrompt}
@@ -473,6 +512,190 @@ export default function HomePage() {
           </div>
         </div>
       )}
+
+      {/* How to Play Dialog */}
+      <Dialog open={howToPlayOpen} onOpenChange={setHowToPlayOpen}>
+        <DialogContent className="max-w-2xl bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl p-0 overflow-hidden [&>button:last-child]:hidden">
+          <div className="h-2 bg-gradient-to-r from-yellow-400 to-orange-500"></div>
+
+          <div className="p-4 sm:p-6">
+            <DialogHeader className="text-center mb-4">
+              <div className="inline-block bg-white border-2 border-black rounded px-4 py-2 mx-auto">
+                <DialogTitle className="text-black font-bold text-xl pixel-font">
+                  {t('howToPlay.title')}
+                </DialogTitle>
+              </div>
+              <DialogDescription className="text-white/80 text-xs pixel-font-sm mt-2">
+                {t('howToPlay.subtitle')}
+              </DialogDescription>
+            </DialogHeader>
+
+            {/* Current Slide Content */}
+            <div className="bg-black/20 border border-white/30 rounded-lg p-4 sm:p-5 min-h-[420px] sm:min-h-[400px] flex flex-col">
+              {/* Slide 1 - Game Overview */}
+              {current === 1 && (
+                <>
+                  <div className="text-center mb-4">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-yellow-500 border-2 border-black rounded-full flex items-center justify-center mb-2">
+                      <Play className="h-6 w-6 sm:h-8 sm:w-8 text-black" />
+                    </div>
+                    <h3 className="text-white text-base sm:text-lg font-bold pixel-font">{t('howToPlay.slide1.title')}</h3>
+                  </div>
+                  <div className="space-y-3 text-white text-xs sm:text-sm pixel-font-sm flex-1">
+                    <p>{t('howToPlay.slide1.desc')}</p>
+                    <div className="bg-white/10 border border-white/20 rounded p-3">
+                      <p className="font-bold flex items-center gap-2">
+                        <Play className="h-3 w-3" />
+                        {t('howToPlay.slide1.flowTitle')}
+                      </p>
+                      <ol className="list-decimal list-inside mt-2 space-y-1 text-[10px] sm:text-xs">
+                        <li>{t('howToPlay.slide1.step1')}</li>
+                        <li>{t('howToPlay.slide1.step2')}</li>
+                        <li>{t('howToPlay.slide1.step3')}</li>
+                        <li>{t('howToPlay.slide1.step4')}</li>
+                        <li>{t('howToPlay.slide1.step5')}</li>
+                        <li>{t('howToPlay.slide1.step6')}</li>
+                      </ol>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Slide 2 - Quiz Mode */}
+              {current === 2 && (
+                <>
+                  <div className="text-center mb-4">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-green-500 border-2 border-black rounded-full flex items-center justify-center mb-2">
+                      <HelpCircle className="h-6 w-6 sm:h-8 sm:w-8 text-black" />
+                    </div>
+                    <h3 className="text-white text-base sm:text-lg font-bold pixel-font">{t('howToPlay.slide2.title')}</h3>
+                  </div>
+                  <div className="space-y-3 text-white text-xs sm:text-sm pixel-font-sm flex-1">
+                    <p>{t('howToPlay.slide2.desc')}</p>
+                    <div className="bg-white/10 border border-white/20 rounded p-3">
+                      <p className="font-bold flex items-center gap-2">
+                        <HelpCircle className="h-3 w-3" />
+                        {t('howToPlay.slide2.rulesTitle')}
+                      </p>
+                      <ul className="list-disc list-inside mt-2 space-y-1 text-[10px] sm:text-xs">
+                        <li>{t('howToPlay.slide2.rule1')}</li>
+                        <li>{t('howToPlay.slide2.rule2')}</li>
+                        <li>{t('howToPlay.slide2.rule3')}</li>
+                        <li>{t('howToPlay.slide2.rule4')}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Slide 3 - Memory Card Game */}
+              {current === 3 && (
+                <>
+                  <div className="text-center mb-4">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-purple-500 border-2 border-black rounded-full flex items-center justify-center mb-2">
+                      <div className="flex gap-1">
+                        <div className="w-4 h-5 sm:w-5 sm:h-6 bg-white border border-black rounded-sm"></div>
+                        <div className="w-4 h-5 sm:w-5 sm:h-6 bg-white border border-black rounded-sm"></div>
+                      </div>
+                    </div>
+                    <h3 className="text-white text-base sm:text-lg font-bold pixel-font">{t('howToPlay.slide3.title')}</h3>
+                  </div>
+                  <div className="space-y-3 text-white text-xs sm:text-sm pixel-font-sm flex-1">
+                    <p>{t('howToPlay.slide3.desc')}</p>
+                    <div className="bg-white/10 border border-white/20 rounded p-3">
+                      <p className="font-bold flex items-center gap-2">
+                        <div className="flex gap-0.5">
+                          <div className="w-3 h-4 bg-white border border-black rounded-sm"></div>
+                          <div className="w-3 h-4 bg-white border border-black rounded-sm"></div>
+                        </div>
+                        {t('howToPlay.slide3.rulesTitle')}
+                      </p>
+                      <ul className="list-disc list-inside mt-2 space-y-1 text-[10px] sm:text-xs">
+                        <li>{t('howToPlay.slide3.rule1')}</li>
+                        <li>{t('howToPlay.slide3.rule2')}</li>
+                        <li>{t('howToPlay.slide3.rule3')}</li>
+                        <li className="text-yellow-300">{t('howToPlay.slide3.rule4')}</li>
+                        <li>{t('howToPlay.slide3.rule5')}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Slide 4 - Tips */}
+              {current === 4 && (
+                <>
+                  <div className="text-center mb-4">
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto bg-cyan-500 border-2 border-black rounded-full flex items-center justify-center mb-2">
+                      <Lightbulb className="h-6 w-6 sm:h-8 sm:w-8 text-black" />
+                    </div>
+                    <h3 className="text-white text-base sm:text-lg font-bold pixel-font">{t('howToPlay.slide4.title')}</h3>
+                  </div>
+                  <div className="space-y-3 text-white text-xs sm:text-sm pixel-font-sm flex-1">
+                    <div className="bg-white/10 border border-white/20 rounded p-3">
+                      <p className="font-bold flex items-center gap-2">
+                        <Lightbulb className="h-3 w-3 text-yellow-400" />
+                        {t('howToPlay.slide4.tipsTitle')}
+                      </p>
+                      <ul className="list-disc list-inside mt-2 space-y-1 text-[10px] sm:text-xs">
+                        <li>{t('howToPlay.slide4.tip1')}</li>
+                        <li>{t('howToPlay.slide4.tip2')}</li>
+                        <li>{t('howToPlay.slide4.tip3')}</li>
+                        <li>{t('howToPlay.slide4.tip4')}</li>
+                      </ul>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {/* Navigation Buttons */}
+            <div className="flex items-center justify-between mt-4 gap-3">
+              <Button
+                onClick={() => {
+                  if (current > 1) {
+                    setCurrent(current - 1)
+                    api?.scrollTo(current - 2)
+                  }
+                }}
+                disabled={current === 1}
+                className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                {t('common.back') || 'BACK'}
+              </Button>
+
+              <div className="text-white text-xs pixel-font-sm bg-black/30 px-3 py-1 rounded-full">
+                {current} / {count}
+              </div>
+
+              <Button
+                onClick={() => {
+                  if (current < count) {
+                    setCurrent(current + 1)
+                    api?.scrollTo(current)
+                  }
+                }}
+                disabled={current === count}
+                className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {t('common.next') || 'NEXT'}
+                <ChevronRight className="h-4 w-4 ml-1" />
+              </Button>
+            </div>
+
+            {/* Close Button */}
+            <div className="mt-5">
+              <Button
+                onClick={() => setHowToPlayOpen(false)}
+                className="w-full bg-gray-600 hover:bg-gray-700 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2"
+              >
+                {t('common.close')}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
     </div>
   )
@@ -507,7 +730,6 @@ function PixelBackgroundElements() {
         />
       ))}
 
-      {/* Floating Pixel Blocks */}
       <div className="absolute top-20 left-10 w-16 h-16 bg-linear-to-br from-blue-400 to-purple-400 opacity-30 pixel-block-float">
         <div className="w-full h-full border-2 border-white/50"></div>
       </div>
@@ -562,7 +784,6 @@ function FallingPixelCards() {
     const els = Array.from(container.querySelectorAll('.playing-card')) as HTMLDivElement[]
 
     els.forEach((el, i) => {
-      // initially falling; left set by CSS variable --x
       el.style.top = '-20vh'
 
       let startX = 0, startY = 0, origX = 0, origY = 0
@@ -575,7 +796,6 @@ function FallingPixelCards() {
         origY = rect.top - (container.getBoundingClientRect().top)
         el.style.transition = 'none'
           ; (el as HTMLElement).style.zIndex = '20'
-        // stop falling when grabbed
         el.classList.remove('falling')
         el.style.animation = 'none'
       }
@@ -602,7 +822,7 @@ function FallingPixelCards() {
         el.replaceWith(el.cloneNode(true))
       })
     }
-  }, [isMobile]) // Re-run when isMobile changes to attach listeners to new elements
+  }, [isMobile])
 
   const visibleStream = isMobile ? stream.filter((_, i) => i % 2 === 0) : stream
 
@@ -625,6 +845,8 @@ function FallingPixelCards() {
           </div>
         </div>
       ))}
+
+
     </div>
   )
 }

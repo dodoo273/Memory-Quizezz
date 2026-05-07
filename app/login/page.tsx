@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import Image from "next/image"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 export default function LoginPage() {
   const router = useRouter()
@@ -182,16 +184,7 @@ export default function LoginPage() {
         {/* Header */}
         <div className="absolute top-4 right-4 z-50">
 
-          <Image
-            draggable={false}
-            src="/images/gameforsmartlogo.webp"
-            alt="GameForSmart Logo"
-            width={150}
-            height={60}
-            className="h-auto w-auto max-w-[150px] sm:max-w-[200px] hover:opacity-80 transition-opacity duration-300"
-            priority
-
-          />
+          <GameForSmartLogo />
 
         </div>
 
@@ -201,11 +194,7 @@ export default function LoginPage() {
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6 sm:p-8">
               <div className="flex justify-center mb-4">
-                <img
-                  src="/images/memoryquizv4.webp"
-                  alt="Memory Quiz"
-                  className="h-12 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto"
-                />
+                <MemoryQuizLogo />
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">

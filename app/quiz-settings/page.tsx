@@ -3,8 +3,9 @@
 import { useState, useEffect, Suspense } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Settings } from "lucide-react"
+import { ArrowLeft, Settings, AlertTriangle } from "lucide-react"
 import Link from "next/link"
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { roomManager } from "@/lib/room-manager"
 import { getQuizById } from "@/lib/quiz-data"
 import { quizApi, supabase } from "@/lib/supabase"
@@ -13,6 +14,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 function QuizSettingsPageContent() {
 
@@ -25,6 +28,10 @@ function QuizSettingsPageContent() {
   const [quiz, setQuiz] = useState<any>(null)
   const [isCreatingRoom, setIsCreatingRoom] = useState(false)
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(true)
+
+  // State untuk dialog konfirmasi back
+  const [showBackDialog, setShowBackDialog] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // Get authenticated user's Profile ID
   useEffect(() => {
@@ -72,8 +79,6 @@ function QuizSettingsPageContent() {
       const fetchQuizData = async () => {
         setIsLoadingQuiz(true)
         try {
-
-
           const quizData = await quizApi.getQuizById(quizId)
           if (quizData) {
             setQuiz(quizData)
@@ -82,12 +87,11 @@ function QuizSettingsPageContent() {
             return
           }
         } catch (error) {
-
+          console.error("[QuizSettings] Error fetching quiz:", error)
         }
 
         // Fallback to local data (for short IDs like "math-basic")
         const localQuizData = getQuizById(quizId)
-
 
         if (localQuizData) {
           setQuiz(localQuizData)
@@ -116,6 +120,44 @@ function QuizSettingsPageContent() {
       router.push("/select-quiz")
     }
   }, [router])
+
+  // Handle back button with confirmation
+  const handleBackClick = () => {
+    setShowBackDialog(true)
+  }
+
+  // Confirm delete session and go back
+  const confirmBack = async () => {
+    setIsDeleting(true)
+
+    try {
+      // Delete session from Supabase (if exists)
+      const sessionId = sessionManager.getSessionIdFromStorage()
+      if (sessionId) {
+        await sessionManager.deleteSession(sessionId)
+        console.log("[QuizSettings] Session deleted:", sessionId)
+      }
+
+      // Clear localStorage
+      localStorage.removeItem("selectedQuizId")
+      localStorage.removeItem("currentHost")
+
+      // Navigate back to select quiz
+      router.push("/select-quiz")
+    } catch (error) {
+      console.error("[QuizSettings] Error deleting session:", error)
+      // Still navigate even if session delete fails
+      router.push("/select-quiz")
+    } finally {
+      setIsDeleting(false)
+      setShowBackDialog(false)
+    }
+  }
+
+  // Cancel back
+  const cancelBack = () => {
+    setShowBackDialog(false)
+  }
 
   const handleSettingsComplete = async () => {
     if (!selectedQuiz || isCreatingRoom || !hostId) {
@@ -151,8 +193,6 @@ function QuizSettingsPageContent() {
         setIsCreatingRoom(false)
         return
       }
-
-
 
       // Store host info in session manager
       try {
@@ -192,8 +232,6 @@ function QuizSettingsPageContent() {
           },
         }),
       )
-
-
 
       // Navigate to lobby with a small delay to ensure data is stored
       setTimeout(() => {
@@ -262,28 +300,12 @@ function QuizSettingsPageContent() {
         {/* Pixel Header */}
         <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <img
-              draggable={false}
-              src="/images/memoryquizv4.webp"
-              alt="Memory Quiz"
-              className="h-8 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain"
-              style={{
-                filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6))',
-              }}
-            />
+            <MemoryQuizLogo />
           </div>
         </div>
 
         <div className="flex-shrink-0 -mt-2 sm:-mt-2 absolute top-4 sm:top-2 right-4">
-          <img
-            draggable={false}
-            src="/images/gameforsmartlogo.webp"
-            alt="GameForSmart Logo"
-            className="h-10 sm:h-12 md:h-16 lg:h-20 xl:h-24 w-auto object-contain "
-            style={{
-              filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.5)) drop-shadow(0 4px 12px rgba(0,0,0,0.6)) drop-shadow(0 0 16px rgba(255,165,0,0.4))',
-            }}
-          />
+          <GameForSmartLogo />
         </div>
 
         {/* Quiz Settings */}
@@ -390,10 +412,10 @@ function QuizSettingsPageContent() {
                   <div className="flex-1 relative pixel-button-container">
                     <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-rose-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                     <Button
-                      onClick={() => router.push("/select-quiz")}
+                      onClick={handleBackClick}
                       className="relative w-full bg-gradient-to-br from-red-500 to-rose-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-red-400 hover:to-rose-400 transform hover:scale-105 transition-all duration-200 font-bold min-h-[44px]"
                     >
-
+                      <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
                       <span className="pixel-font text-xs sm:text-sm">{t('quizSettings.back')}</span>
                     </Button>
                   </div>
@@ -413,6 +435,53 @@ function QuizSettingsPageContent() {
           </div>
         </div>
       </div>
+
+      {/* Confirm Back Dialog */}
+      <Dialog open={showBackDialog} onOpenChange={setShowBackDialog}>
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+          <div className="relative pixel-dialog-container">
+            <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+            <div className="relative bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6">
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
+                  <AlertTriangle className="h-8 w-8 text-red-600" />
+                </div>
+                <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">
+                  {t('quizSettings.deleteSessionTitle')}
+                </DialogTitle>
+                <DialogDescription className="text-white/90 text-sm pixel-font-sm leading-relaxed">
+                  {t('quizSettings.deleteSessionDesc')}
+                </DialogDescription>
+              </div>
+
+              <div className="flex gap-4 justify-center">
+                <div className="relative pixel-button-container">
+                  <div className="absolute inset-0 bg-gradient-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                  <Button
+                    onClick={cancelBack}
+                    className="relative bg-gradient-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-gradient-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2"
+                  >
+                    <span className="pixel-font-sm">{t('common.cancel')}</span>
+                  </Button>
+                </div>
+
+                <div className="relative pixel-button-container">
+                  <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                  <Button
+                    onClick={confirmBack}
+                    disabled={isDeleting}
+                    className="relative bg-gradient-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-gradient-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <span className="pixel-font-sm">
+                      {isDeleting ? t('common.deleting') : t('quizSettings.delete')}
+                    </span>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

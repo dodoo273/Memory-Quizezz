@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
+import { Users, Trophy, Clock, TrendingUp, TrendingDown, Minimize2, Maximize2 } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
 import { getTimerDisplayText } from "@/lib/timer-utils"
@@ -23,6 +23,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 function MonitorPageContent() {
   const params = useParams()
@@ -39,6 +41,7 @@ function MonitorPageContent() {
   const [isHostDetected, setIsHostDetected] = useState(false)
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
   const { room, loading } = useRoom(roomCode || "")
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   // 🚀 CRITICAL: Timing constants
   const HOST_COMPLETION_DELAY = 5000
@@ -99,6 +102,68 @@ function MonitorPageContent() {
     questionCount: 10,
   }
 
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+
+      if (!isFullscreenActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+        setIsFullscreen(true)
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+        setIsFullscreen(false)
+      }
+    } catch (error) {
+      console.error('Error toggling fullscreen:', error)
+    }
+  }
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isFullscreenActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
   const handleTimeUp = useCallback(async () => {
     if (timeUpHandled || !roomCode) return
     setTimeUpHandled(true)
@@ -113,13 +178,13 @@ function MonitorPageContent() {
       // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
       const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
       const gameEndChannel = client.channel(`game-end-${roomCode}`)
-      
+
       gameEndChannel.subscribe((status) => {
         if (status === 'SUBSCRIBED') {
-          gameEndChannel.send({ 
-            type: 'broadcast', 
-            event: 'game-ended', 
-            payload: { roomCode, timestamp: Date.now() } 
+          gameEndChannel.send({
+            type: 'broadcast',
+            event: 'game-ended',
+            payload: { roomCode, timestamp: Date.now() }
           }).finally(() => client.removeChannel(gameEndChannel))
         }
       })
@@ -344,13 +409,13 @@ function MonitorPageContent() {
           // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
           const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
           const gameEndChannel = client.channel(`game-end-${roomCode}`)
-          
+
           gameEndChannel.subscribe((status) => {
             if (status === 'SUBSCRIBED') {
-              gameEndChannel.send({ 
-                type: 'broadcast', 
-                event: 'game-ended', 
-                payload: { roomCode, timestamp: Date.now() } 
+              gameEndChannel.send({
+                type: 'broadcast',
+                event: 'game-ended',
+                payload: { roomCode, timestamp: Date.now() }
               }).finally(() => client.removeChannel(gameEndChannel))
             }
           })
@@ -553,13 +618,13 @@ function MonitorPageContent() {
             // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
             const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
             const gameEndChannel = client.channel(`game-end-${roomCode}`)
-            
+
             gameEndChannel.subscribe((status) => {
               if (status === 'SUBSCRIBED') {
-                gameEndChannel.send({ 
-                  type: 'broadcast', 
-                  event: 'game-ended', 
-                  payload: { roomCode, timestamp: Date.now() } 
+                gameEndChannel.send({
+                  type: 'broadcast',
+                  event: 'game-ended',
+                  payload: { roomCode, timestamp: Date.now() }
                 }).finally(() => client.removeChannel(gameEndChannel))
               }
             })
@@ -636,13 +701,13 @@ function MonitorPageContent() {
         // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
         const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
         const gameEndChannel = client.channel(`game-end-${roomCode}`)
-        
+
         gameEndChannel.subscribe((status) => {
           if (status === 'SUBSCRIBED') {
-            gameEndChannel.send({ 
-              type: 'broadcast', 
-              event: 'game-ended', 
-              payload: { roomCode, timestamp: Date.now() } 
+            gameEndChannel.send({
+              type: 'broadcast',
+              event: 'game-ended',
+              payload: { roomCode, timestamp: Date.now() }
             }).finally(() => client.removeChannel(gameEndChannel))
           }
         })
@@ -770,17 +835,8 @@ function MonitorPageContent() {
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
               <div>
                 <div className="flex flex-row sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                  <img
-                    src="/images/memoryquizv4.webp"
-                    alt="MEMORY QUIZ"
-                    className="h-12 w-auto sm:h-16 md:h-20 object-contain"
-                    draggable={false}
-                  />
-                  <img
-                    src="/images/gameforsmartlogo.webp"
-                    alt="GameForSmart Logo"
-                    className="h-12 w-auto sm:h-16 md:h-20 object-contain"
-                  />
+                  <MemoryQuizLogo />
+                  <GameForSmartLogo />
                   <div className="flex flex-row sm:flex-row gap-2">
                     <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2">
                       <span className="text-blue-400 font-bold text-xs sm:text-sm">{players.length} {t('monitor.players')}</span>
@@ -952,6 +1008,19 @@ function MonitorPageContent() {
         </div>
 
       </div>
+
+      {/* Fullscreen Button - Bottom Right */}
+      <button
+        onClick={toggleFullscreen}
+        className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group"
+        aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+      >
+        {isFullscreen ? (
+          <Minimize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+        ) : (
+          <Maximize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
+        )}
+      </button>
     </div>
   )
 }

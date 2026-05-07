@@ -8,6 +8,8 @@ import { roomManager } from "@/lib/room-manager"
 import { useRoom } from "@/hooks/use-room"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { useTranslation } from "react-i18next"
+import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
 interface MemoryChallengePageProps {
   params: {
@@ -478,20 +480,12 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
       {/* Fixed Corner Logos */}
       {/* Top-left Memory Quiz Logo */}
       <div className="fixed top-4 left-4 z-20">
-        <img
-          src="/images/memoryquizv4.webp"
-          alt="Memory Quiz"
-          className="h-12 sm:h-16 md:h-20 lg:h-24 w-auto object-contain drop-shadow-lg"
-        />
+        <MemoryQuizLogo />
       </div>
 
       {/* Top-right GameForSmart Logo */}
       <div className="fixed top-4 right-4 z-20">
-        <img
-          src="/images/gameforsmartlogo.webp"
-          alt="GameForSmart Logo"
-          className="h-12 sm:h-16 md:h-20 lg:h-24 w-auto object-contain drop-shadow-lg"
-        />
+        <GameForSmartLogo />
       </div>
 
       <div className="relative z-10 container mx-auto px-4 py-8 pt-24 sm:pt-28 md:pt-32">
