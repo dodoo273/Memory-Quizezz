@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
-import { Maximize2, Minimize2 } from "lucide-react"
+import { FullscreenButton } from "@/components/FullscreenButton"
 
 interface Player {
   id: string
@@ -68,71 +68,6 @@ function LeaderboardHostPageContent() {
   const [showRestartTooltip, setShowRestartTooltip] = useState(false)
   const searchParams = useSearchParams()
   const router = useRouter()
-
-  const [isFullscreen, setIsFullscreen] = useState(false)
-  const [showFullscreenTooltip, setShowFullscreenTooltip] = useState(false)
-
-  const toggleFullscreen = async () => {
-    try {
-      const doc = document.documentElement as any
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        doc.webkitFullscreenElement ||
-        doc.mozFullScreenElement ||
-        doc.msFullscreenElement
-      )
-
-      if (!isFullscreenActive) {
-        if (doc.requestFullscreen) {
-          await doc.requestFullscreen()
-        } else if (doc.webkitRequestFullscreen) {
-          doc.webkitRequestFullscreen()
-        } else if (doc.mozRequestFullScreen) {
-          doc.mozRequestFullScreen()
-        } else if (doc.msRequestFullscreen) {
-          doc.msRequestFullscreen()
-        }
-        setIsFullscreen(true)
-      } else {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen()
-        } else if ((document as any).webkitExitFullscreen) {
-          (document as any).webkitExitFullscreen()
-        } else if ((document as any).mozCancelFullScreen) {
-          (document as any).mozCancelFullScreen()
-        } else if ((document as any).msExitFullscreen) {
-          (document as any).msExitFullscreen()
-        }
-        setIsFullscreen(false)
-      }
-    } catch (error) {
-      console.error('Error toggling fullscreen:', error)
-    }
-  }
-
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).mozFullScreenElement ||
-        (document as any).msFullscreenElement
-      )
-      setIsFullscreen(isFullscreenActive)
-    }
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange)
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange)
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
-    }
-  }, [])
 
   const roomCodeFromQuery = searchParams.get("roomCode")
   const [roomCode, setRoomCode] = useState<string | null>(roomCodeFromQuery)
@@ -196,8 +131,34 @@ function LeaderboardHostPageContent() {
           const hostData = localStorage.getItem("currentHost")
           if (hostData) {
             const parsed = JSON.parse(hostData)
-            if (parsed?.roomCode === roomCodeFromQuery && (parsed.isHost || true)) {
+            if (parsed?.roomCode === roomCodeFromQuery) {
               verified = true
+
+              // 🔥 FIX: Gunakan kolom 'game_pin' bukan 'room_code'
+              try {
+                console.log("[Leaderboard] Looking for session with game_pin:", roomCodeFromQuery)
+
+                const { data, error } = await supabase
+                  .from('game_sessions')
+                  .select('id')
+                  .eq('game_pin', roomCodeFromQuery)  // ← GAME_PIN, bukan ROOM_CODE
+                  .order('created_at', { ascending: false })
+                  .limit(1)
+                  .maybeSingle()
+
+                console.log("[Leaderboard] Query result:", data, "error:", error)
+
+                if (data?.id) {
+                  setSessionId(data.id)
+                  // Simpan ke localStorage untuk下次 akses lebih cepat
+                  localStorage.setItem(`session_${roomCodeFromQuery}`, data.id)
+                  console.log("[Leaderboard] ✅ Found session ID:", data.id)
+                } else {
+                  console.warn("[Leaderboard] ❌ No session found for game_pin:", roomCodeFromQuery)
+                }
+              } catch (err) {
+                console.error("[Leaderboard] Supabase error:", err)
+              }
             }
           }
         }
@@ -368,11 +329,44 @@ function LeaderboardHostPageContent() {
     }
   }
 
-  const openStatistics = () => {
+  const openStatistics = async () => {
+    console.log("[Stats] Current sessionId:", sessionId)
+    console.log("[Stats] Current roomCode:", roomCode)
+
+    // Jika sessionId sudah ada, langsung buka
     if (sessionId) {
       window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+      return
+    }
+
+    // Jika belum, coba cari sekali lagi dengan game_pin
+    if (roomCode) {
+      try {
+        console.log("[Stats] Trying to find session with game_pin:", roomCode)
+        const { data, error } = await supabase
+          .from('game_sessions')
+          .select('id')
+          .eq('game_pin', roomCode)
+          .maybeSingle()
+
+        if (error) {
+          console.error("[Stats] Supabase error:", error)
+        }
+
+        if (data?.id) {
+          console.log("[Stats] Found session ID:", data.id)
+          setSessionId(data.id)
+          window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
+        } else {
+          console.error("[Stats] No session found for game_pin:", roomCode)
+          alert(`No session found for game PIN: ${roomCode}`)
+        }
+      } catch (err) {
+        console.error("[Stats] Error:", err)
+        alert("Failed to fetch session information")
+      }
     } else {
-      window.open(`https://app.gameforsmart.com/stat/${roomCode}`, '_blank')
+      alert("No room code available")
     }
   }
 
@@ -406,14 +400,13 @@ function LeaderboardHostPageContent() {
               <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
                 <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
                   {t('common.home') || 'HOME'}
-                  {/* Panah mengarah ke KIRI (menunjuk ke button Home) */}
                   <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Restart Button (di bawah Home) */}
+          {/* Restart Button */}
           <div className="relative group">
             <button
               onClick={handleRestart}
@@ -435,7 +428,6 @@ function LeaderboardHostPageContent() {
               <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
                 <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
                   {t('common.restart') || 'RESTART'}
-                  {/* Panah mengarah ke KIRI (menunjuk ke button) */}
                   <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
                 </div>
               </div>
@@ -445,7 +437,7 @@ function LeaderboardHostPageContent() {
         document.body
       )}
 
-      {/* ==================== STATISTICS BUTTON (RIGHT SIDE ONLY) ==================== */}
+      {/* ==================== STATISTICS BUTTON (RIGHT SIDE - CENTER) ==================== */}
       {typeof window !== 'undefined' && createPortal(
         <div className="fixed right-6 top-1/2 -translate-y-1/2 z-[99999] hidden md:block">
           <div className="relative group">
@@ -462,7 +454,7 @@ function LeaderboardHostPageContent() {
                 imageRendering: 'pixelated',
               }}
             >
-              <BarChart3 className="w-6 h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+              <BarChart3 className="w-6 h-6 text-white" />
             </button>
             {showStatTooltip && (
               <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
@@ -501,7 +493,7 @@ function LeaderboardHostPageContent() {
         {/* Title */}
         <div className="text-center mb-6 hidden md:block">
           <div className="relative inline-block mb-4">
-            <div className="flex items-center justify-center gap-6">
+            <div className="flex items-center justifyContent-center gap-6">
               <div className="relative">
                 <div className="absolute inset-0 bg-yellow-400/50 blur-lg animate-pulse"></div>
                 <div className="relative w-16 h-16 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
@@ -697,30 +689,8 @@ function LeaderboardHostPageContent() {
         </div>
       </div>
 
-      {/* Floating Fullscreen Button - Bottom Right */}
-      <div className="fixed bottom-4 right-4 z-50">
-        <div className="relative group">
-          <button
-            onClick={toggleFullscreen}
-            className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl hover:scale-110"
-            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-          >
-            {isFullscreen ? (
-              <Minimize2 className="w-5 h-5 text-white" />
-            ) : (
-              <Maximize2 className="w-5 h-5 text-white" />
-            )}
-          </button>
-          {showFullscreenTooltip && (
-            <div className="absolute bottom-full right-0 mb-2 whitespace-nowrap">
-              <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
-                {isFullscreen ? (t('common.exitFullscreen') || 'EXIT FULLSCREEN') : (t('common.fullscreen') || 'FULLSCREEN')}
-                <div className="absolute -bottom-2 right-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      {/* Fullscreen Button Component - Bottom Right */}
+      <FullscreenButton position="bottom-right" offsetX={24} offsetY={24} />
     </div>
   )
 }

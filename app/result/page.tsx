@@ -2,11 +2,12 @@
 
 import { useState, useEffect, Suspense } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Medal } from "lucide-react"
+import { Trophy, Users, Home, Star, Medal, BarChart3 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
+import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 
@@ -45,6 +46,7 @@ function ResultPageContent() {
   } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
+  const [sessionId, setSessionId] = useState<string | null>(null)
   const searchParams = useSearchParams()
   const router = useRouter()
   const roomCode = searchParams.get("roomCode")
@@ -64,12 +66,20 @@ function ResultPageContent() {
 
         // Find current player
         let player = null
-        const sessionId = sessionManager.getSessionIdFromStorage()
-        if (sessionId) {
+        const storedSessionId = sessionManager.getSessionIdFromStorage()
+        if (storedSessionId) {
           try {
-            const sessionData = await sessionManager.getSessionData(sessionId)
+            const sessionData = await sessionManager.getSessionData(storedSessionId)
+            console.log("[ResultPage] sessionData:", sessionData)
+            console.log("[ResultPage] sessionData.id (ULID):", sessionData?.id)
+
             if (sessionData && sessionData.user_type === 'player') {
               player = sessionData.user_data
+              // 🔥 KRUSIAL: Pakai sessionData.id (ULID), BUKAN storedSessionId
+              if (sessionData.id) {
+                setSessionId(sessionData.id)
+                console.log("[ResultPage] Set sessionId to ULID:", sessionData.id)
+              }
             }
           } catch (error) {
             console.warn("Error getting session data:", error)
@@ -99,7 +109,7 @@ function ResultPageContent() {
           )
           if (playerIndex !== -1) {
             const playerObj = sortedPlayers[playerIndex]
-            setError(null) // Clear any persistent error if found
+            setError(null)
             // Use the avatar from session data (player) instead of room data
             const playerWithCorrectAvatar = {
               ...playerObj,
@@ -134,7 +144,6 @@ function ResultPageContent() {
     } catch (error) {
       console.error("Error fetching room:", error)
       if (attempt < maxAttempts) {
-
         setTimeout(() => fetchRoom(attempt + 1), 1000 * attempt)
       } else {
         setError("Failed to load results. Please try again.")
@@ -154,6 +163,52 @@ function ResultPageContent() {
 
     fetchRoom()
   }, [roomCode, router, retryCount])
+
+  // ✅ Fungsi untuk membuka statistik player - VERSION FIX
+  const openPlayerStatistics = async () => {
+    console.log("[ResultPage] Opening statistics")
+    console.log("[ResultPage] roomCode (PIN):", roomCode)
+
+    // 🔥 PRIORITAS 1: Kalau sessionId sudah ada, langsung pakai
+    if (sessionId) {
+      window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+      return
+    }
+
+    // 🔥 PRIORITAS 2: Query langsung ke database pakai game_pin
+    if (roomCode) {
+      try {
+        console.log("[ResultPage] Querying game_sessions with game_pin:", roomCode)
+
+        const { data, error } = await supabase
+          .from('game_sessions')
+          .select('id')
+          .eq('game_pin', roomCode)
+          .maybeSingle()
+
+        if (error) {
+          console.error("[ResultPage] Supabase error:", error)
+          alert(`Database error: ${error.message}`)
+          return
+        }
+
+        if (data?.id) {
+          console.log("[ResultPage] ✅ Found session ID:", data.id)
+          // Simpan ke state untuk下次 akses lebih cepat
+          setSessionId(data.id)
+          window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
+        } else {
+          console.warn("[ResultPage] ❌ No session found for game_pin:", roomCode)
+          alert(`Session not found for game PIN: ${roomCode}\n\nMake sure you have completed the game and the session is saved.`)
+        }
+      } catch (err) {
+        console.error("[ResultPage] Error:", err)
+        alert(`Error: ${err}`)
+      }
+    } else {
+      alert("No room code available")
+    }
+  }
 
   // Add retry button if error
   if (error) {
@@ -243,9 +298,7 @@ function ResultPageContent() {
 
       {/* Animated Background Elements */}
       <div className="absolute inset-0 overflow-hidden">
-        {/* Pixel Elements */}
         <PixelBackgroundElements />
-        {/* Floating Brain Elements */}
         <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float">
           <div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400 to-purple-400 blur-xl"></div>
         </div>
@@ -259,7 +312,6 @@ function ResultPageContent() {
           <div className="w-full h-full rounded-full bg-gradient-to-r from-green-400 to-cyan-400 blur-xl"></div>
         </div>
 
-        {/* Neural Network Lines */}
         <svg className="absolute inset-0 w-full h-full opacity-20" viewBox="0 0 1000 1000">
           <defs>
             <linearGradient id="neuralGradient" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -287,6 +339,14 @@ function ResultPageContent() {
         </svg>
       </div>
 
+      {/* Logos */}
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20">
+        <MemoryQuizLogo />
+      </div>
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20">
+        <GameForSmartLogo />
+      </div>
+
       <div className="relative z-10 container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-8">
@@ -301,9 +361,7 @@ function ResultPageContent() {
         {/* Player Result Card */}
         <div className="max-w-md mx-auto mb-8">
           <div className={`bg-gradient-to-br from-slate-800/35 to-slate-900/45 backdrop-blur-xl border-2 border-slate-400/25 rounded-lg p-8 pixel-lobby-card text-center relative shadow-2xl`}>
-            {/* Card Glow Effect */}
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/8 to-blue-400/8 rounded-lg blur-xl -z-10"></div>
-            {/* Card Inner Glow */}
             <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
 
             {/* Player Avatar with Glow */}
@@ -347,14 +405,23 @@ function ResultPageContent() {
               <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
               <div className="text-4xl font-bold text-cyan-100 relative z-10 drop-shadow-lg">{playerRanking.totalScore}</div>
             </div>
-
           </div>
         </div>
 
-        {/* Back to Dashboard Button */}
-        <div className="text-center">
+        {/* Buttons: Statistics + Back to Dashboard */}
+        <div className="text-center flex flex-col sm:flex-row gap-4 justify-center">
+          {/* ✅ STATISTICS BUTTON */}
           <button
-            className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 border-4 border-white/30 rounded-lg px-8 py-4 text-white font-bold text-lg transition-all duration-300 hover:scale-105 pixel-button flex items-center justify-center gap-3 mx-auto"
+            onClick={openPlayerStatistics}
+            className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 border-4 border-white/30 rounded-lg px-8 py-4 text-white font-bold text-lg transition-all duration-300 hover:scale-105 pixel-button flex items-center justify-center gap-3"
+          >
+            <BarChart3 className="w-5 h-5" />
+            {t('leaderboard.statistics') || 'STATISTICS'}
+          </button>
+
+          {/* Back to Dashboard Button */}
+          <button
+            className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 border-4 border-white/30 rounded-lg px-8 py-4 text-white font-bold text-lg transition-all duration-300 hover:scale-105 pixel-button flex items-center justify-center gap-3"
             onClick={() => {
               router.push("/")
             }}
@@ -365,7 +432,6 @@ function ResultPageContent() {
         </div>
       </div>
 
-      {/* Pixel Background Elements */}
       <PixelBackgroundElements />
     </div>
   )
@@ -395,7 +461,6 @@ export default function ResultPage() {
 function PixelBackgroundElements() {
   return (
     <>
-      {/* Floating Pixel Elements */}
       <div className="absolute top-20 left-10 w-4 h-4 bg-blue-400 animate-float opacity-60"></div>
       <div className="absolute top-40 right-20 w-3 h-3 bg-purple-400 animate-float-delayed opacity-70"></div>
       <div className="absolute bottom-32 left-1/4 w-5 h-5 bg-cyan-400 animate-float-slow opacity-50"></div>
@@ -403,12 +468,10 @@ function PixelBackgroundElements() {
       <div className="absolute top-1/2 left-20 w-4 h-4 bg-green-400 animate-float opacity-40"></div>
       <div className="absolute top-1/3 right-40 w-3 h-3 bg-yellow-400 animate-float-delayed opacity-55"></div>
 
-      {/* Pixel Blocks */}
       <div className="absolute top-60 left-1/3 w-6 h-6 bg-gradient-to-r from-blue-400 to-purple-400 animate-pixel-float opacity-30"></div>
       <div className="absolute bottom-40 right-20 w-8 h-8 bg-gradient-to-r from-cyan-400 to-blue-400 animate-pixel-block-float opacity-25"></div>
       <div className="absolute top-80 right-1/2 w-4 h-4 bg-gradient-to-r from-purple-400 to-pink-400 animate-pixel-float-delayed opacity-35"></div>
 
-      {/* Falling Pixels */}
       <div className="absolute top-0 left-1/4 w-2 h-2 bg-blue-400 animate-falling opacity-40"></div>
       <div className="absolute top-0 right-1/3 w-2 h-2 bg-purple-400 animate-falling-delayed opacity-30"></div>
       <div className="absolute top-0 left-2/3 w-2 h-2 bg-cyan-400 animate-falling-slow opacity-35"></div>

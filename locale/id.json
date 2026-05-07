@@ -275,7 +275,7 @@
     "fetchError": "Gagal memuat daftar teman"
   },
   "leaderboard": {
-    "rank": "PERINGKAT",
+    "rank": "NOMER",
     "player": "PEMAIN",
     "score": "SKOR",
     "time": "WAKTU",

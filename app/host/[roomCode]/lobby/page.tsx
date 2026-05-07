@@ -19,6 +19,7 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { supabase } from "@/lib/supabase"
 import { UsersIcon, Crown, Shield, User, Send, CheckCircle } from "lucide-react"
+import { FullscreenButton } from "@/components/FullscreenButton"
 
 function LobbyPageContent() {
   const params = useParams()
@@ -69,72 +70,6 @@ function LobbyPageContent() {
   const { toast } = useToast()
   const { room, setRoom, loading } = useRoom(roomCode || "")
 
-  // Tambahkan state untuk fullscreen
-  const [isFullscreen, setIsFullscreen] = useState(false)
-
-  // Toggle fullscreen function
-  const toggleFullscreen = async () => {
-    try {
-      const doc = document.documentElement as any
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        doc.webkitFullscreenElement ||
-        doc.mozFullScreenElement ||
-        doc.msFullscreenElement
-      )
-
-      if (!isFullscreenActive) {
-        if (doc.requestFullscreen) {
-          await doc.requestFullscreen()
-        } else if (doc.webkitRequestFullscreen) {
-          doc.webkitRequestFullscreen()
-        } else if (doc.mozRequestFullScreen) {
-          doc.mozRequestFullScreen()
-        } else if (doc.msRequestFullscreen) {
-          doc.msRequestFullscreen()
-        }
-        setIsFullscreen(true)
-      } else {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen()
-        } else if ((document as any).webkitExitFullscreen) {
-          (document as any).webkitExitFullscreen()
-        } else if ((document as any).mozCancelFullScreen) {
-          (document as any).mozCancelFullScreen()
-        } else if ((document as any).msExitFullscreen) {
-          (document as any).msExitFullscreen()
-        }
-        setIsFullscreen(false)
-      }
-    } catch (error) {
-      console.error('Error toggling fullscreen:', error)
-    }
-  }
-
-  // Check fullscreen status on mount
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).mozFullScreenElement ||
-        (document as any).msFullscreenElement
-      )
-      setIsFullscreen(isFullscreenActive)
-    }
-
-    document.addEventListener('fullscreenchange', handleFullscreenChange)
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange)
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
-    }
-  }, [])
 
   const currentRoom = room
 
@@ -233,8 +168,7 @@ function LobbyPageContent() {
     }
   }
 
-  // Invite friend to room - FIXED
-  // Di dalam inviteFriend, buat game_session terlebih dahulu
+  // Invite friend to room - FIXED (pakai game_pin)
   const inviteFriend = async (friend: any) => {
     if (invitedFriends.includes(friend.id)) return
 
@@ -245,65 +179,83 @@ function LobbyPageContent() {
         return
       }
 
-      // Cek apakah sudah ada game_session untuk room ini
-      let { data: existingSession } = await supabase
+      const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
+      const inviterName = profile.nickname || profile.username || profile.fullname || 'Host'
+
+      // ✅ STEP 1: Cari atau buat game_session untuk room ini (pakai game_pin)
+      let gameSessionId = null
+
+      // Cari session yang sudah ada berdasarkan game_pin
+      const { data: existingSession } = await supabase
         .from('game_sessions')
         .select('id')
-        .eq('room_code', roomCode)
-        .single()
+        .eq('game_pin', roomCode)  // ✅ pakai game_pin
+        .maybeSingle()
 
-      let entityId = null
-
-      if (!existingSession) {
-        // Buat game_session baru
+      if (existingSession?.id) {
+        gameSessionId = existingSession.id
+      } else {
+        // Buat session baru dengan game_pin
         const { data: newSession, error: sessionError } = await supabase
           .from('game_sessions')
           .insert({
-            room_code: roomCode,
+            game_pin: roomCode,  // ✅ pakai game_pin
             status: 'waiting',
             created_at: new Date().toISOString()
           })
           .select('id')
           .single()
 
-        if (!sessionError && newSession) {
-          entityId = newSession.id
+        if (sessionError || !newSession?.id) {
+          console.error('[DEBUG] Failed to create game_session:', sessionError)
+          toast({ title: 'Error', description: 'Failed to prepare game session', variant: "destructive" })
+          return
         }
-      } else {
-        entityId = existingSession.id
+
+        gameSessionId = newSession.id
       }
 
-      const inviterName = profile?.username || profile?.nickname || profile?.fullname || 'Host'
-      const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
-
+      // ✅ STEP 2: Kirim notifikasi dengan game_session_id sebagai entity_id
       const { error } = await supabase
         .from('notifications')
         .insert({
           user_id: friend.id,
           actor_id: profile.id,
-          type: 'sessionInvite',
+          type: 'sessionFriend',
           entity_type: 'session',
-          entity_id: entityId,  // ← pakai entityId yang valid
+          entity_id: gameSessionId,
           content: {
-            message: `${inviterName} invited you to join a game!`,
-            roomCode: roomCode,
-            inviterName: inviterName
+            message: `${inviterName} invited you to join MemoryQuiz game!`,
+            game_pin: roomCode,  // ✅ simpan game_pin di content
+            gameSessionId: gameSessionId,
+            inviterName: inviterName,
+            gameType: 'MemoryQuiz',
+            joinUrl: `${window.location.origin}/join/${roomCode}`
           },
           created_at: new Date().toISOString()
         })
 
-      if (error) throw error
+      if (error) {
+        console.error('[DEBUG] Supabase error:', error)
+        toast({ title: 'Error', description: error.message, variant: "destructive" })
+        return
+      }
 
       setInvitedFriends(prev => [...prev, friend.id])
-      toast({ title: 'Invite Sent! 🎉', description: `Invitation sent to ${friendName}`, duration: 3000 })
+
+      toast({
+        title: 'Invite Sent! 🎉',
+        description: `Invitation sent to ${friendName}`,
+        duration: 3000
+      })
 
     } catch (error) {
-      console.error(error)
+      console.error('[DEBUG] Catch error:', error)
       toast({ title: 'Error', description: 'Failed to invite friend', variant: "destructive" })
     }
   }
 
-  // Fetch groups where user is member (with role)
+  // Fetch groups where user is member (with role) - REVISED support dua format
   const fetchUserGroups = async () => {
     try {
       setLoadingGroups(true)
@@ -321,20 +273,29 @@ function LobbyPageContent() {
 
       const userGroupsWithRole = groups.filter(group => {
         const members = group.members || []
-        return members.some((m: any) => m.user_id === profile.id)
+        // Support dua format: user_id (lama) atau id (baru)
+        return members.some((m: any) =>
+          m.user_id === profile.id || m.id === profile.id
+        )
       }).map(group => {
         const members = group.members || []
-        const userMember = members.find((m: any) => m.user_id === profile.id)
+        // Support dua format untuk mencari user member
+        const userMember = members.find((m: any) =>
+          m.user_id === profile.id || m.id === profile.id
+        )
         const userRole = userMember?.role || 'member'
+        const membersCount = members.length
 
         return {
           ...group,
           userRole: userRole,
-          members_count: members.length
+          members_count: membersCount,
+          members: members  // keep original members for invite logic
         }
       })
 
       setUserGroups(userGroupsWithRole)
+      console.log('[DEBUG] Groups loaded:', userGroupsWithRole.length)
 
     } catch (error) {
       console.error('Error fetching groups:', error)
@@ -347,8 +308,7 @@ function LobbyPageContent() {
       setLoadingGroups(false)
     }
   }
-
-  // Invite group to room - FIXED (entity_id = null) - HANYA SATU DEFINISI
+  // Invite group to room - REVISED (pakai game_pin, support dua format members)
   const inviteGroup = async (group: any) => {
     console.log('[DEBUG] inviteGroup called for:', group.id, group.name)
 
@@ -368,63 +328,84 @@ function LobbyPageContent() {
       }
 
       const members = group.members || []
-      const otherMembers = members.filter((m: any) => m.user_id !== profile.id)
+
+      // Filter other members (exclude pengundang) - support dua format
+      const otherMembers = members.filter((m: any) => {
+        const memberId = m.user_id || m.id  // support format lama (user_id) dan baru (id)
+        return memberId !== profile.id
+      })
 
       if (otherMembers.length === 0) {
         toast({ title: 'Info', description: 'No other members to invite', duration: 2000 })
         return
       }
 
-      const inviterMember = members.find((m: any) => m.user_id === profile.id)
-      const inviterName = inviterMember?.fullname || inviterMember?.username || profile?.username || 'Host'
+      // Cari nama pengundang dari member - support dua format
+      const inviterMember = members.find((m: any) => {
+        const memberId = m.user_id || m.id
+        return memberId === profile.id
+      })
 
-      // Pastikan entity_id untuk invite groups mengarah ke game_sessions milik room ini
-      // (supaya user penerima bisa memproses undangan dengan benar)
-      let entityId: string | null = null
+      // Ambil nama dari berbagai kemungkinan field
+      const inviterName = inviterMember?.name ||
+        inviterMember?.fullname ||
+        inviterMember?.username ||
+        profile?.nickname ||
+        profile?.username ||
+        'Host'
+
+      // STEP 1: Cari atau buat game_session untuk room ini (pakai game_pin)
+      let gameSessionId = null
 
       const { data: existingSession } = await supabase
         .from('game_sessions')
         .select('id')
-        .eq('room_code', roomCode)
+        .eq('game_pin', roomCode)  // ✅ pakai game_pin, BUKAN room_code
         .maybeSingle()
 
       if (existingSession?.id) {
-        entityId = existingSession.id
+        gameSessionId = existingSession.id
       } else {
         const { data: newSession, error: sessionError } = await supabase
           .from('game_sessions')
           .insert({
-            room_code: roomCode,
+            game_pin: roomCode,  // ✅ pakai game_pin
             status: 'waiting',
             created_at: new Date().toISOString()
           })
           .select('id')
-          .maybeSingle()
+          .single()
 
         if (sessionError || !newSession?.id) {
-          console.error('[DEBUG] Failed to create game_session for group invite:', sessionError)
-          toast({ title: 'Error', description: 'Failed to prepare session for group invite', variant: 'destructive' })
+          console.error('[DEBUG] Failed to create game_session:', sessionError)
+          toast({ title: 'Error', description: 'Failed to prepare game session', variant: "destructive" })
           return
         }
 
-        entityId = newSession.id
+        gameSessionId = newSession.id
       }
 
-      const notifications = otherMembers.map((member: any) => ({
-        user_id: member.user_id,
-        actor_id: profile.id,
-        type: 'sessionGroup',
-        entity_type: 'session',
-        entity_id: entityId,
-        content: {
-          message: `${inviterName} mengundang group ${group.name} untuk bergabung ke game!`,
-          roomCode: roomCode,
-          groupName: group.name,
-          inviterName: inviterName
-        },
-        from_group_id: group.id,
-        created_at: new Date().toISOString()
-      }))
+      // STEP 2: Buat notifikasi untuk setiap member (kecuali pengundang)
+      const notifications = otherMembers.map((member: any) => {
+        const memberId = member.user_id || member.id
+        return {
+          user_id: memberId,
+          actor_id: profile.id,
+          type: 'sessionGroup',
+          entity_type: 'session',
+          entity_id: gameSessionId,
+          content: {
+            message: `${inviterName} invited ${group.name} to join MemoryQuiz game!`,
+            game_pin: roomCode,
+            groupName: group.name,
+            inviterName: inviterName,
+            gameType: 'MemoryQuiz',
+            joinUrl: `${window.location.origin}/join/${roomCode}`
+          },
+          from_group_id: group.id,
+          created_at: new Date().toISOString()
+        }
+      })
 
       console.log('[DEBUG] Inserting', notifications.length, 'notifications')
 
@@ -442,9 +423,10 @@ function LobbyPageContent() {
       console.log('[DEBUG] Success:', data?.length, 'notifications created')
       setInvitedGroups(prev => [...prev, group.id])
 
+      // Toast dengan jumlah undangan yang terkirim
       toast({
         title: 'Group Invited! 🎉',
-        description: `${notifications.length} invitations sent to ${group.name}`,
+        description: `${notifications.length} invitation${notifications.length !== 1 ? 's' : ''} sent to ${group.name}`,
         duration: 3000,
       })
 
@@ -1401,10 +1383,7 @@ function LobbyPageContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Fullscreen Button */}
-      <button onClick={toggleFullscreen} className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group">
-        {isFullscreen ? <Minimize2 className="w-5 h-5 text-white" /> : <Maximize2 className="w-5 h-5 text-white" />}
-      </button>
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
     </div>
   )
 }
