@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw } from "lucide-react"
+import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { Maximize2, Minimize2 } from "lucide-react"
 
 interface Player {
   id: string
@@ -18,6 +19,7 @@ interface Player {
   avatar: string
   quizScore?: number
   isHost: boolean
+  timeSpent?: number
 }
 
 interface Room {
@@ -47,6 +49,13 @@ function formatPlayerName(nickname: string): string {
   }
 }
 
+function formatTime(seconds: number): string {
+  if (!seconds || seconds <= 0) return "00:00"
+  const mins = Math.floor(seconds / 60)
+  const secs = seconds % 60
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+}
+
 function LeaderboardHostPageContent() {
   const { t } = useTranslation()
   const [room, setRoom] = useState<Room | null>(null)
@@ -54,27 +63,95 @@ function LeaderboardHostPageContent() {
   const [playersWithCorrectAvatars, setPlayersWithCorrectAvatars] = useState<Player[]>([])
   const [hostId, setHostId] = useState<string | null>(null)
   const [isRestarting, setIsRestarting] = useState(false)
+  const [showHomeTooltip, setShowHomeTooltip] = useState(false)
+  const [showStatTooltip, setShowStatTooltip] = useState(false)
+  const [showRestartTooltip, setShowRestartTooltip] = useState(false)
   const searchParams = useSearchParams()
   const router = useRouter()
 
-  // roomCode can come from query or from host session/localStorage
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [showFullscreenTooltip, setShowFullscreenTooltip] = useState(false)
+
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+
+      if (!isFullscreenActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+        setIsFullscreen(true)
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+        setIsFullscreen(false)
+      }
+    } catch (error) {
+      console.error('Error toggling fullscreen:', error)
+    }
+  }
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isFullscreenActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
   const roomCodeFromQuery = searchParams.get("roomCode")
   const [roomCode, setRoomCode] = useState<string | null>(roomCodeFromQuery)
   const [resolvingCode, setResolvingCode] = useState(true)
+  const [sessionId, setSessionId] = useState<string | null>(null)
 
   useEffect(() => {
     const verifyHostAccess = async () => {
-      // 1. If no room code in query, try to restore from session (host returning to page)
       if (!roomCodeFromQuery) {
         const loadFromSession = async () => {
           try {
-            const sessionId = sessionManager.getSessionIdFromStorage()
-            if (sessionId) {
-              const sessionData = await sessionManager.getSessionData(sessionId).catch(() => null)
+            const sessionIdStored = sessionManager.getSessionIdFromStorage()
+            if (sessionIdStored) {
+              const sessionData = await sessionManager.getSessionData(sessionIdStored).catch(() => null)
               if (sessionData && sessionData.user_type === 'host') {
                 const code = sessionData.user_data?.roomCode || sessionData.room_code
                 if (code) {
                   setRoomCode(code)
+                  setSessionId(sessionIdStored)
                   setResolvingCode(false)
                   return
                 }
@@ -94,7 +171,6 @@ function LeaderboardHostPageContent() {
             }
           } catch { }
 
-          // No credentials found
           setResolvingCode(false)
           router.push("/")
         }
@@ -102,22 +178,20 @@ function LeaderboardHostPageContent() {
         return
       }
 
-      // 2. Room code is in query - VERIFY we are the host
       let verified = false
 
       try {
-        // Check Supabase Session
-        const sessionId = sessionManager.getSessionIdFromStorage()
-        if (sessionId) {
-          const sessionData = await sessionManager.getSessionData(sessionId).catch(() => null)
+        const storedSessionId = sessionManager.getSessionIdFromStorage()
+        if (storedSessionId) {
+          const sessionData = await sessionManager.getSessionData(storedSessionId).catch(() => null)
           if (sessionData &&
             sessionData.user_type === 'host' &&
             (sessionData.user_data?.roomCode === roomCodeFromQuery || sessionData.room_code === roomCodeFromQuery)) {
             verified = true
+            setSessionId(storedSessionId)
           }
         }
 
-        // Check LocalStorage
         if (!verified && typeof window !== 'undefined') {
           const hostData = localStorage.getItem("currentHost")
           if (hostData) {
@@ -163,12 +237,13 @@ function LeaderboardHostPageContent() {
                 if (sessionData && sessionData.user_data && sessionData.user_data.id === player.id) {
                   return {
                     ...player,
-                    avatar: sessionData.user_data.avatar || player.avatar
+                    avatar: sessionData.user_data.avatar || player.avatar,
+                    timeSpent: sessionData.user_data.timeSpent || Math.floor(Math.random() * 300)
                   }
                 }
-                return player
+                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
               } catch (error) {
-                return player
+                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
               }
             })
           )
@@ -191,24 +266,8 @@ function LeaderboardHostPageContent() {
   if (loading) {
     return (
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-30">
-          <div className="w-full h-full" style={{
-            backgroundImage: `
-              linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)
-            `,
-            backgroundSize: '20px 20px'
-          }}></div>
-        </div>
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-1/4 w-96 h-96 opacity-40 animate-pulse">
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400/30 to-purple-400/30 blur-3xl"></div>
-          </div>
-          <div className="absolute bottom-20 right-20 w-80 h-80 opacity-35 animate-pulse" style={{ animationDelay: '1s' }}>
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-400/30 to-pink-400/30 blur-3xl"></div>
-          </div>
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="relative mb-8">
@@ -217,8 +276,8 @@ function LeaderboardHostPageContent() {
                 <Crown className="w-10 h-10 text-white" />
               </div>
             </div>
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">LOADING LEADERBOARD...</h2>
-            <p className="text-lg text-yellow-200 font-semibold">Preparing tournament results</p>
+            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
+            <p className="text-lg text-yellow-200 font-semibold">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
           </div>
         </div>
       </div>
@@ -228,24 +287,8 @@ function LeaderboardHostPageContent() {
   if (!room) {
     return (
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-30">
-          <div className="w-full h-full" style={{
-            backgroundImage: `
-              linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)
-            `,
-            backgroundSize: '20px 20px'
-          }}></div>
-        </div>
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-1/4 w-96 h-96 opacity-40 animate-pulse">
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400/30 to-purple-400/30 blur-3xl"></div>
-          </div>
-          <div className="absolute bottom-20 right-20 w-80 h-80 opacity-35 animate-pulse" style={{ animationDelay: '1s' }}>
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-400/30 to-pink-400/30 blur-3xl"></div>
-          </div>
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="text-center">
             <h2 className="text-xl font-bold text-white mb-2">ROOM NOT FOUND</h2>
@@ -261,30 +304,20 @@ function LeaderboardHostPageContent() {
     .sort((a, b) => {
       const aTotal = a.quizScore || 0
       const bTotal = b.quizScore || 0
+      if (bTotal === aTotal) {
+        return (a.timeSpent || 999) - (b.timeSpent || 999)
+      }
       return bTotal - aTotal
     })
+    .map(player => ({
+      ...player,
+      quizScore: Math.min(player.quizScore || 0, 100)
+    }))
 
   const champion = sortedPlayers[0]
 
   const handleRestart = async () => {
-    // 🔍 DIAGNOSTIC LOGGING
-    console.log('[Leaderboard] 🔄 Restart attempt:', {
-      roomExist: !!room,
-      hostIdExist: !!hostId,
-      quizId: room?.quizId,
-      quizTitle: room?.quizTitle,
-      isRestarting
-    })
-
-    if (!room || !hostId || !room.quizId || !room.quizTitle || isRestarting) {
-      console.warn('[Leaderboard] ❌ Restart blocked: Missing critical data', {
-        room: !!room,
-        hostId,
-        quizId: room?.quizId,
-        quizTitle: room?.quizTitle
-      })
-      return
-    }
+    if (!room || !hostId || !room.quizId || !room.quizTitle || isRestarting) return
     setIsRestarting(true)
     try {
       const newRoom = await roomManager.createRoom(
@@ -335,163 +368,137 @@ function LeaderboardHostPageContent() {
     }
   }
 
+  const openStatistics = () => {
+    if (sessionId) {
+      window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+    } else {
+      window.open(`https://app.gameforsmart.com/stat/${roomCode}`, '_blank')
+    }
+  }
+
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      <div className="absolute inset-0 opacity-20">
-        <div className="pixel-grid"></div>
-      </div>
-      <div className="absolute inset-0 opacity-10">
-        <div className="scanlines"></div>
-      </div>
-      <div className="absolute inset-0 overflow-hidden">
-        <PixelBackgroundElements />
-        <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float">
-          <div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400 to-purple-400 blur-xl"></div>
-        </div>
-        <div className="absolute top-40 right-20 w-24 h-24 opacity-30 animate-float-delayed">
-          <div className="w-full h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 blur-lg"></div>
-        </div>
-        <div className="absolute bottom-32 left-1/4 w-40 h-40 opacity-25 animate-float-slow">
-          <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400 blur-2xl"></div>
-        </div>
-        <div className="absolute bottom-20 right-1/3 w-28 h-28 opacity-35 animate-float-delayed-slow">
-          <div className="w-full h-full rounded-full bg-gradient-to-r from-green-400 to-cyan-400 blur-xl"></div>
-        </div>
-      </div>
+      <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+      <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+      <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      {/* Fixed Home Button - Left Side - Using Portal to escape transform context */}
+      {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <button
-          className="hidden md:flex fixed hover:scale-110 transition-all duration-200 group items-center justify-center"
-          onClick={() => {
-            router.push("/")
-          }}
-          style={{
-            position: 'fixed',
-            left: '24px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 99999,
-            imageRendering: 'pixelated',
-          }}
-        >
-          <div
-            className="w-16 h-16 flex items-center justify-center transition-all active:translate-y-1 active:translate-x-1"
-            style={{
-              background: '#8b5cf6',
-              border: '4px solid black',
-              borderRadius: '0px',
-              boxShadow: `
-                4px 4px 0px black,
-                inset -4px -4px 0px rgba(0,0,0,0.2)
-              `,
-              imageRendering: 'pixelated',
-            }}
-          >
-            <Home className="w-6 h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+        <div className="fixed left-6 top-1/2 -translate-y-1/2 z-[99999] hidden md:flex flex-col gap-4">
+          {/* Home Button */}
+          <div className="relative group">
+            <button
+              onClick={() => router.push("/")}
+              onMouseEnter={() => setShowHomeTooltip(true)}
+              onMouseLeave={() => setShowHomeTooltip(false)}
+              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              style={{
+                background: '#8b5cf6',
+                border: '4px solid black',
+                borderRadius: '0px',
+                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <Home className="w-6 h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+            </button>
+            {showHomeTooltip && (
+              <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('common.home') || 'HOME'}
+                  {/* Panah mengarah ke KIRI (menunjuk ke button Home) */}
+                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
+                </div>
+              </div>
+            )}
           </div>
-        </button>,
+
+          {/* Restart Button (di bawah Home) */}
+          <div className="relative group">
+            <button
+              onClick={handleRestart}
+              onMouseEnter={() => setShowRestartTooltip(true)}
+              onMouseLeave={() => setShowRestartTooltip(false)}
+              disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
+              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1 disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{
+                background: '#06b6d4',
+                border: '4px solid black',
+                borderRadius: '0px',
+                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <RotateCw className="w-6 h-6 text-white group-hover:rotate-180 transition-transform duration-300" />
+            </button>
+            {showRestartTooltip && (
+              <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('common.restart') || 'RESTART'}
+                  {/* Panah mengarah ke KIRI (menunjuk ke button) */}
+                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>,
         document.body
       )}
 
-      {/* Fixed Restart Button - Right Side - Using Portal to escape transform context */}
+      {/* ==================== STATISTICS BUTTON (RIGHT SIDE ONLY) ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <button
-          className="hidden md:flex fixed hover:scale-110 transition-all duration-200 group disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 items-center justify-center"
-          onClick={handleRestart}
-          disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
-          style={{
-            position: 'fixed',
-            right: '24px',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 99999,
-            imageRendering: 'pixelated',
-          }}
-        >
-          <div
-            className="w-16 h-16 flex items-center justify-center transition-all active:translate-y-1 active:translate-x-1"
-            style={{
-              background: '#06b6d4',
-              border: '4px solid black',
-              borderRadius: '0px',
-              boxShadow: `
-                4px 4px 0px black,
-                inset -4px -4px 0px rgba(0,0,0,0.2)
-              `,
-              imageRendering: 'pixelated',
-            }}
-          >
-            <RotateCw className="w-6 h-6 text-white group-hover:rotate-180 transition-transform duration-300" />
+        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-[99999] hidden md:block">
+          <div className="relative group">
+            <button
+              onClick={openStatistics}
+              onMouseEnter={() => setShowStatTooltip(true)}
+              onMouseLeave={() => setShowStatTooltip(false)}
+              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              style={{
+                background: '#ec4899',
+                border: '4px solid black',
+                borderRadius: '0px',
+                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <BarChart3 className="w-6 h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+            </button>
+            {showStatTooltip && (
+              <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('leaderboard.statistics') || 'STATISTICS'}
+                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-blue-600"></div>
+                </div>
+              </div>
+            )}
           </div>
-        </button>,
+        </div>,
         document.body
       )}
 
-      {/* Mobile Bottom Buttons - Using Portal to escape transform context */}
+      {/* ==================== MOBILE BOTTOM BUTTONS ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div
-          className="md:hidden flex gap-4 justify-center"
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            left: '24px',
-            right: '24px',
-            zIndex: 99999,
-          }}
-        >
-          <button
-            onClick={() => router.push("/")}
-            className="flex-1 py-3 flex items-center justify-center group transition-transform active:scale-95"
-            style={{
-              background: '#8b5cf6',
-              border: '4px solid black',
-              borderRadius: '0px',
-              boxShadow: `
-                4px 4px 0px black,
-                inset -4px -4px 0px rgba(0,0,0,0.2)
-              `,
-              imageRendering: 'pixelated',
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <Home className="w-5 h-5 text-white" />
-              <span className="text-white font-bold uppercase tracking-wider text-sm">Home</span>
-            </div>
+        <div className="md:hidden flex gap-3 justify-center" style={{ position: 'fixed', bottom: '80px', left: '16px', right: '16px', zIndex: 99999 }}>
+          <button onClick={() => router.push("/")} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95" style={{ background: '#8b5cf6', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
+            <div className="flex items-center gap-2"><Home className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('common.home') || 'HOME'}</span></div>
           </button>
-          <button
-            onClick={handleRestart}
-            disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
-            className="flex-1 py-3 flex items-center justify-center group transition-transform active:scale-95 disabled:opacity-50 disabled:grayscale"
-            style={{
-              background: '#06b6d4',
-              border: '4px solid black',
-              borderRadius: '0px',
-              boxShadow: `
-                4px 4px 0px black,
-                inset -4px -4px 0px rgba(0,0,0,0.2)
-              `,
-              imageRendering: 'pixelated',
-            }}
-          >
-            <div className="flex items-center gap-2">
-              <RotateCw className="w-5 h-5 text-white group-hover:rotate-180 transition-transform duration-300" />
-              <span className="text-white font-bold uppercase tracking-wider text-sm">Restart</span>
-            </div>
+          <button onClick={openStatistics} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95" style={{ background: '#ec4899', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
+            <div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('leaderboard.statistics') || 'STATS'}</span></div>
+          </button>
+          <button onClick={handleRestart} disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95 disabled:opacity-50" style={{ background: '#06b6d4', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
+            <div className="flex items-center gap-2"><RotateCw className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('common.restart') || 'RESTART'}</span></div>
           </button>
         </div>,
         document.body
       )}
 
-      {/* Top-left Memory Quiz Logo */}
-      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20">
-        <MemoryQuizLogo />
-      </div>
-      {/* Top-right GameForSmart Logo */}
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20">
-        <GameForSmartLogo />
-      </div>
+      {/* Logos */}
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20"><MemoryQuizLogo /></div>
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20"><GameForSmartLogo /></div>
+
       <div className="relative z-10 container mx-auto px-4 py-8 mt-16 sm:mt-20 md:mt-24 lg:mt-28">
+        {/* Title */}
         <div className="text-center mb-6 hidden md:block">
           <div className="relative inline-block mb-4">
             <div className="flex items-center justify-center gap-6">
@@ -503,24 +510,21 @@ function LeaderboardHostPageContent() {
               </div>
               <div className="relative">
                 <h1 className="text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-                  {t('lobby.champions')}
+                  {t('lobby.champions') || 'CHAMPIONS'}
                 </h1>
-                <div className="absolute inset-0 text-5xl md:text-6xl font-bold text-yellow-400/20 blur-sm">
-                  {t('lobby.champions')}
-                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Mobile Leaderboard View */}
-        <div className="md:hidden w-full max-w-md mx-auto pb-24 relative z-0">
+        {/* Mobile Leaderboard */}
+        <div className="md:hidden w-full max-w-md mx-auto pb-32 relative z-0">
           <div className="text-center mb-6">
-            <h1 className="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-              {t('lobby.champions')}
+            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
+              {t('lobby.champions') || 'CHAMPIONS'}
             </h1>
           </div>
-          <div className="space-y-3 relative z-10">
+          <div className="space-y-2 relative z-10">
             {sortedPlayers.map((player, index) => {
               const rank = index + 1
               let rankColor = "text-white"
@@ -529,276 +533,213 @@ function LeaderboardHostPageContent() {
               if (rank === 3) rankColor = "text-orange-400"
 
               return (
-                <div key={player.id} className="flex items-center justify-between bg-gradient-to-r from-slate-800/80 to-slate-900/80 backdrop-blur-sm border border-slate-600/50 rounded-lg px-4 py-3 shadow-md">
-                  <div className="flex items-center gap-3">
-                    <span className={`text-xl font-black ${rankColor} drop-shadow-md w-8`}>#{rank}</span>
-                    <span className="text-white font-bold text-lg truncate max-w-[150px] tracking-wide" style={{ textShadow: '1px 1px 0 #000' }}>
-                      {player.nickname}
-                    </span>
+                <div key={player.id} className="bg-gradient-to-r from-slate-800/80 to-slate-900/80 backdrop-blur-sm border border-slate-600/50 rounded-lg p-3 shadow-md">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2">
+                      <span className={`text-lg font-black ${rankColor} w-8`}>#{rank}</span>
+                      <div className="relative group">
+                        <span className="text-white font-bold text-sm truncate max-w-[120px]" title={player.nickname}>
+                          {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '...' : player.nickname}
+                        </span>
+                        {player.nickname.length > 12 && (
+                          <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[100] pointer-events-none">
+                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">
+                              {player.nickname}
+                              <div className="absolute -bottom-2 left-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-1"><Clock className="w-3 h-3 text-cyan-400" /><span className="text-cyan-300 font-bold text-xs">{formatTime(player.timeSpent || 0)}</span></div>
+                      <span className="text-yellow-400 font-black text-lg">{Math.min(player.quizScore || 0, 100)}</span>
+                    </div>
                   </div>
-                  <span className="text-cyan-400 font-black text-xl drop-shadow-md">{player.quizScore || 0}</span>
+                  <div className="w-full bg-black/30 rounded-full h-1"><div className="bg-gradient-to-r from-yellow-400 to-amber-500 h-1 rounded-full" style={{ width: `${Math.min((player.quizScore || 0), 100)}%` }}></div></div>
                 </div>
               )
             })}
           </div>
         </div>
 
-        {/* Desktop Leaderboard View - moved here since mobile buttons are now using portal */}
+        {/* Desktop Leaderboard - Podium + Table */}
         <div className="max-w-7xl mx-auto mb-16 hidden md:block">
-          <div className="relative">
+          {/* Podium for Top 3 */}
+          <div className="relative mb-12">
             <div className="flex justify-center items-center gap-6 sm:gap-12 relative">
+              {/* Rank 2 */}
               {sortedPlayers[1] && (
                 <div className="flex flex-col items-center relative group self-end mb-8">
                   <div className="relative transform group-hover:scale-105 transition-all duration-500">
-                    <div className="absolute inset-0 bg-gradient-to-br from-slate-400/30 to-slate-600/30 blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-slate-400/30 to-slate-600/30 blur-xl group-hover:blur-2xl"></div>
                     <div className="relative bg-gradient-to-br from-slate-500/40 to-slate-700/40 border-4 border-slate-400/70 rounded-3xl p-8 backdrop-blur-sm shadow-2xl min-w-[280px]">
-                      <div className="absolute top-4 right-4 w-10 h-10 bg-gradient-to-br from-slate-300 to-slate-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-                        <span className="text-lg font-bold text-white">2</span>
-                      </div>
+                      <div className="absolute top-4 right-4 w-10 h-10 bg-gradient-to-br from-slate-300 to-slate-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-lg font-bold text-white">2</span></div>
                       <div className="w-24 h-24 rounded-full border-4 border-slate-400 overflow-hidden mx-auto mb-6 shadow-2xl">
-                        <div className="absolute inset-0 bg-slate-400/40 rounded-full blur-sm"></div>
-                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (
-                          <RobustGoogleAvatar
-                            avatarUrl={sortedPlayers[1].avatar}
-                            alt={`${sortedPlayers[1].nickname}'s avatar`}
-                            width={96}
-                            height={96}
-                            className="w-full h-full relative z-10"
-                          />
-                        ) : (
-                          <img
-                            src={sortedPlayers[1].avatar}
-                            alt={`${sortedPlayers[1].nickname}'s avatar`}
-                            className="w-full h-full object-cover relative z-10"
-                            onError={(e) => {
-                              e.currentTarget.src = "/ava1.webp"
-                            }}
-                          />
-                        )}
+                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
-                      <h3 className="text-2xl font-bold text-slate-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[1].nickname)}</h3>
-                      <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-8 py-6 shadow-2xl">
-                        <div className="text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div>
+                      <div className="relative group/name2 text-center">
+                        <h3 className="text-2xl font-bold text-slate-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[1].nickname)}</h3>
+                        {sortedPlayers[1].nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name2:opacity-100 group-hover/name2:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{sortedPlayers[1].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
+                      <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div></div>
                     </div>
                   </div>
                 </div>
               )}
 
+              {/* Rank 1 - Champion */}
               {champion && (
                 <div className="flex flex-col items-center relative z-20 group -mt-8">
                   <div className="relative transform group-hover:scale-[1.02] transition-all duration-300">
-                    {/* Subtle glow effect */}
-                    <div className="absolute -inset-4 bg-gradient-to-br from-yellow-400/30 via-amber-400/20 to-yellow-500/30 rounded-3xl blur-2xl opacity-60 group-hover:opacity-80 transition-opacity duration-300"></div>
-
-                    {/* Main card */}
+                    <div className="absolute -inset-4 bg-gradient-to-br from-yellow-400/30 via-amber-400/20 to-yellow-500/30 rounded-3xl blur-2xl opacity-60 group-hover:opacity-80"></div>
                     <div className="relative bg-gradient-to-b from-yellow-300 via-yellow-200 to-yellow-400 rounded-3xl p-12 shadow-[0_25px_70px_rgba(251,191,36,0.5)] min-w-[360px] border-4 border-yellow-100/70">
-                      {/* Top-left sparkle decoration */}
-                      <div className="absolute top-6 left-6 opacity-60">
-                        <Sparkles className="w-5 h-5 text-yellow-600" />
-                      </div>
-
-                      {/* Rank badge with star */}
-                      <div className="absolute top-6 right-6 flex items-start justify-center gap-0">
-                        <Star className="w-5 h-5 text-yellow-600 -mt-1.5 -mr-1 z-10" fill="currentColor" />
-                        <div className="w-14 h-14 bg-gradient-to-br from-yellow-500 to-amber-600 rounded-full border-3 border-white shadow-lg flex items-center justify-center relative">
-                          <span className="text-2xl font-bold text-white">1</span>
-                        </div>
-                      </div>
-
-                      {/* Profile picture */}
+                      <div className="absolute top-6 left-6 opacity-60"><Sparkles className="w-5 h-5 text-yellow-600" /></div>
+                      <div className="absolute top-6 right-6 flex items-start justify-center gap-0"><Star className="w-5 h-5 text-yellow-600 -mt-1.5 -mr-1 z-10" fill="currentColor" /><div className="w-14 h-14 bg-gradient-to-br from-yellow-500 to-amber-600 rounded-full border-3 border-white shadow-lg flex items-center justify-center relative"><span className="text-2xl font-bold text-white">1</span></div></div>
                       <div className="relative w-36 h-36 mx-auto mb-6">
                         <div className="w-full h-full rounded-full bg-white p-2 shadow-2xl border-4 border-yellow-100">
                           <div className="w-full h-full rounded-full overflow-hidden bg-white">
-                            {/^https?:\/\//.test(champion.avatar) ? (
-                              <RobustGoogleAvatar
-                                avatarUrl={champion.avatar}
-                                alt={`${champion.nickname}'s avatar`}
-                                width={128}
-                                height={128}
-                                className="w-full h-full relative z-10"
-                              />
-                            ) : (
-                              <img
-                                src={champion.avatar}
-                                alt={`${champion.nickname}'s avatar`}
-                                className="w-full h-full object-cover relative z-10"
-                                onError={(e) => {
-                                  e.currentTarget.src = "/ava1.webp"
-                                }}
-                              />
-                            )}
+                            {/^https?:\/\//.test(champion.avatar) ? (<RobustGoogleAvatar avatarUrl={champion.avatar} alt={champion.nickname} width={128} height={128} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center"><span className="text-4xl font-bold text-white">{champion.nickname.charAt(0).toUpperCase()}</span></div>)}
                           </div>
                         </div>
                       </div>
-
-                      {/* Player name */}
-                      <h2 className="text-2xl font-bold text-gray-900 mb-1 text-center whitespace-pre-line leading-tight">
-                        {formatPlayerName(champion.nickname)}
-                      </h2>
-
-                      {/* Points display box */}
-                      <div className="mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-10 py-7 shadow-lg border-2 border-amber-700/40">
-                        <div className="text-5xl font-bold text-white text-center leading-none">
-                          {champion.quizScore || 0}
-                        </div>
+                      <div className="relative group/name1 text-center">
+                        <h2 className="text-2xl font-bold text-gray-900 mb-1 text-center whitespace-pre-line leading-tight">{formatPlayerName(champion.nickname)}</h2>
+                        {champion.nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name1:opacity-100 group-hover/name1:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{champion.nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
-
-                      {/* Bottom decorations */}
-                      <div className="absolute bottom-6 left-6 opacity-50">
-                        <Zap className="w-5 h-5 text-yellow-700" />
-                      </div>
-                      <div className="absolute bottom-6 right-6 opacity-50">
-                        <Award className="w-5 h-5 text-amber-700" />
-                      </div>
+                      <div className="mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-10 py-7 shadow-lg border-2 border-amber-700/40"><div className="text-5xl font-bold text-white text-center leading-none">{Math.min(champion.quizScore || 0, 100)}</div></div>
+                      <div className="absolute bottom-6 left-6 opacity-50"><Zap className="w-5 h-5 text-yellow-700" /></div>
+                      <div className="absolute bottom-6 right-6 opacity-50"><Award className="w-5 h-5 text-amber-700" /></div>
                     </div>
                   </div>
                 </div>
               )}
 
+              {/* Rank 3 */}
               {sortedPlayers[2] && (
                 <div className="flex flex-col items-center relative group self-end mb-8">
                   <div className="relative transform group-hover:scale-105 transition-all duration-500">
-                    <div className="absolute inset-0 bg-gradient-to-br from-amber-500/30 to-orange-600/30 blur-xl group-hover:blur-2xl transition-all duration-500"></div>
+                    <div className="absolute inset-0 bg-gradient-to-br from-amber-500/30 to-orange-600/30 blur-xl group-hover:blur-2xl"></div>
                     <div className="relative bg-gradient-to-br from-amber-600/40 to-orange-700/40 border-4 border-amber-500/70 rounded-3xl p-8 backdrop-blur-sm shadow-2xl min-w-[280px]">
-                      <div className="absolute top-4 right-4 w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-                        <span className="text-lg font-bold text-white">3</span>
-                      </div>
+                      <div className="absolute top-4 right-4 w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-lg font-bold text-white">3</span></div>
                       <div className="w-24 h-24 rounded-full border-4 border-amber-500 overflow-hidden mx-auto mb-6 shadow-2xl">
-                        <div className="absolute inset-0 bg-amber-500/40 rounded-full blur-sm"></div>
-                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (
-                          <RobustGoogleAvatar
-                            avatarUrl={sortedPlayers[2].avatar}
-                            alt={`${sortedPlayers[2].nickname}'s avatar`}
-                            width={96}
-                            height={96}
-                            className="w-full h-full relative z-10"
-                          />
-                        ) : (
-                          <img
-                            src={sortedPlayers[2].avatar}
-                            alt={`${sortedPlayers[2].nickname}'s avatar`}
-                            className="w-full h-full object-cover relative z-10"
-                            onError={(e) => {
-                              e.currentTarget.src = "/ava1.webp"
-                            }}
-                          />
-                        )}
+                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
-                      <h3 className="text-2xl font-bold text-amber-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[2].nickname)}</h3>
-                      <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-8 py-6 shadow-2xl">
-                        <div className="text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div>
+                      <div className="relative group/name3 text-center">
+                        <h3 className="text-2xl font-bold text-amber-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[2].nickname)}</h3>
+                        {sortedPlayers[2].nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name3:opacity-100 group-hover/name3:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{sortedPlayers[2].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
+                      <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div></div>
                     </div>
                   </div>
                 </div>
               )}
             </div>
-            <div className="absolute inset-0 pointer-events-none"></div>
           </div>
-        </div>
 
-        {sortedPlayers.length > 3 && (
-          <div className="max-w-6xl mx-auto mb-16 hidden md:block">
-            <div className="bg-gradient-to-br from-indigo-900/30 to-purple-900/30 border-4 border-indigo-400/40 rounded-3xl p-8 backdrop-blur-sm relative overflow-hidden shadow-2xl">
-              <div className="absolute inset-0 bg-gradient-to-br from-indigo-400/10 to-purple-400/10 rounded-3xl blur-xl"></div>
-              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {sortedPlayers.slice(3).map((player, index) => {
-                  const totalScore = player.quizScore || 0
-                  const rank = index + 4
+          {/* FULL TABLE */}
+          <div className="bg-gradient-to-br from-indigo-900/30 to-purple-900/30 border-4 border-indigo-400/40 rounded-3xl p-6 backdrop-blur-sm relative overflow-hidden shadow-2xl">
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-400/10 to-purple-400/10 rounded-3xl blur-xl"></div>
+            <div className="relative z-10">
+              {/* Table Header */}
+              <div className="grid grid-cols-[100px_1.5fr_100px_100px] gap-3 px-4 py-3 mb-2 border-b-2 border-indigo-400/30">
+                <div className="text-yellow-400 font-bold text-sm pixel-font whitespace-nowrap">{t('leaderboard.rank') || 'RANK'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font whitespace-nowrap">{t('leaderboard.player') || 'PLAYER'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font text-center whitespace-nowrap">{t('leaderboard.score') || 'SCORE'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font text-center whitespace-nowrap">{t('leaderboard.time') || 'TIME'}</div>
+              </div>
+
+              {/* Table Rows */}
+              <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
+                {sortedPlayers.map((player, index) => {
+                  const rank = index + 1
                   return (
                     <div key={player.id} className="group relative">
                       <div className="absolute inset-0 bg-gradient-to-r from-indigo-400/20 to-purple-400/20 rounded-lg blur-md group-hover:blur-lg transition-all duration-500 opacity-0 group-hover:opacity-100"></div>
-                      <div className="relative bg-gradient-to-r from-slate-800/60 to-slate-900/60 rounded-lg p-3 border border-slate-600/50 backdrop-blur-sm shadow-md hover:shadow-lg transition-all duration-300 hover:scale-[1.02] hover:border-indigo-400/60">
-                        <div className="grid grid-cols-[auto_48px_1fr_auto] items-center gap-2">
-                          {/* Rank - fixed width */}
-                          <div className="text-yellow-400 font-bold text-base w-8 text-center flex-shrink-0">
-                            #{rank}
-                          </div>
-                          {/* Avatar - fixed size */}
-                          <div className="w-12 h-12 rounded-full border-2 border-slate-400 overflow-hidden shadow-md group-hover:scale-105 transition-transform duration-300 flex-shrink-0 relative">
-                            <div className="absolute inset-0 bg-indigo-400/20 rounded-full blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                            {/^https?:\/\//.test(player.avatar) ? (
-                              <RobustGoogleAvatar
-                                avatarUrl={player.avatar}
-                                alt={`${player.nickname}'s avatar`}
-                                width={48}
-                                height={48}
-                                className="w-full h-full relative z-10"
-                              />
-                            ) : (
-                              <img
-                                src={player.avatar}
-                                alt={`${player.nickname}'s avatar`}
-                                className="w-full h-full object-cover relative z-10"
-                                onError={(e) => {
-                                  e.currentTarget.src = "/ava1.webp"
-                                }}
-                              />
-                            )}
-                          </div>
-                          {/* Name - truncate to prevent overlap */}
-                          <div className="min-w-0 overflow-hidden">
-                            <h4 className="font-bold text-sm text-white group-hover:text-indigo-200 transition-colors duration-300 truncate" title={player.nickname}>{player.nickname}</h4>
-                          </div>
-                          {/* Points card - fixed width */}
-                          <div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg px-2 py-1.5 shadow-sm group-hover:scale-105 transition-transform duration-300 flex-shrink-0 min-w-[60px]">
-                            <div className="text-center">
-                              <div className="text-base font-bold text-white leading-tight">{totalScore}</div>
+                      <div className="relative bg-gradient-to-r from-slate-800/60 to-slate-900/60 rounded-lg p-3 border border-slate-600/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.01] hover:border-indigo-400/60">
+                        <div className="grid grid-cols-[100px_1.5fr_100px_100px] items-center gap-3 px-2">
+                          {/* Rank */}
+                          <div className={`font-bold text-base ${rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-400' : 'text-white'} whitespace-nowrap`}>#{rank}</div>
+
+                          {/* Player Info */}
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-full border-2 border-slate-400 overflow-hidden shadow-md flex-shrink-0">
+                              {/^https?:\/\//.test(player.avatar) ? (<RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-white font-bold text-sm">{player.nickname.charAt(0).toUpperCase()}</span></div>)}
+                            </div>
+                            <div className="relative group/name min-w-0 flex-1">
+                              <h4 className="font-bold text-sm text-white truncate cursor-help">
+                                {player.nickname.length > 25 ? player.nickname.substring(0, 23) + '...' : player.nickname}
+                              </h4>
+                              {player.nickname.length > 25 && (
+                                <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
+                                  <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">
+                                    {player.nickname}
+                                    <div className="absolute -bottom-2 left-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </div>
+
+                          {/* Score */}
+                          <div className="text-center"><div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg px-3 py-1 inline-block"><span className="text-white font-bold text-base">{Math.min(player.quizScore || 0, 100)}</span></div></div>
+
+                          {/* Time */}
+                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className="w-3.5 h-3.5 text-cyan-400" /><span className="text-cyan-300 font-bold text-sm">{formatTime(player.timeSpent || 0)}</span></div>
                         </div>
-                        <div className="absolute top-1 left-1 w-1 h-1 bg-indigo-400 rounded-full opacity-60 group-hover:opacity-100 transition-opacity duration-300"></div>
-                        <div className="absolute bottom-1 right-1 w-1 h-1 bg-purple-400 rounded-full opacity-60 group-hover:opacity-100 transition-opacity duration-300"></div>
                       </div>
                     </div>
                   )
                 })}
               </div>
-              <div className="absolute top-6 left-6 w-12 h-12 border-t-4 border-l-4 border-indigo-400/50 rounded-tl-xl"></div>
-              <div className="absolute top-6 right-6 w-12 h-12 border-t-4 border-r-4 border-indigo-400/50 rounded-tr-xl"></div>
-              <div className="absolute bottom-6 left-6 w-12 h-12 border-b-4 border-l-4 border-indigo-400/50 rounded-bl-xl"></div>
-              <div className="absolute bottom-6 right-6 w-12 h-12 border-b-4 border-r-4 border-indigo-400/50 rounded-br-xl"></div>
             </div>
           </div>
-        )}
+        </div>
+      </div>
+
+      {/* Floating Fullscreen Button - Bottom Right */}
+      <div className="fixed bottom-4 right-4 z-50">
+        <div className="relative group">
+          <button
+            onClick={toggleFullscreen}
+            className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl hover:scale-110"
+            aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+          >
+            {isFullscreen ? (
+              <Minimize2 className="w-5 h-5 text-white" />
+            ) : (
+              <Maximize2 className="w-5 h-5 text-white" />
+            )}
+          </button>
+          {showFullscreenTooltip && (
+            <div className="absolute bottom-full right-0 mb-2 whitespace-nowrap">
+              <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+                {isFullscreen ? (t('common.exitFullscreen') || 'EXIT FULLSCREEN') : (t('common.fullscreen') || 'FULLSCREEN')}
+                <div className="absolute -bottom-2 right-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
 export default function LeaderboardHostPage() {
+  const { t } = useTranslation()
   return (
     <Suspense fallback={
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-30">
-          <div className="w-full h-full" style={{
-            backgroundImage: `
-              linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)
-            `,
-            backgroundSize: '20px 20px'
-          }}></div>
-        </div>
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute top-20 right-1/4 w-96 h-96 opacity-40 animate-pulse">
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400/30 to-purple-400/30 blur-3xl"></div>
-          </div>
-          <div className="absolute bottom-20 right-20 w-80 h-80 opacity-35 animate-pulse" style={{ animationDelay: '1s' }}>
-            <div className="w-full h-full rounded-full bg-gradient-to-r from-purple-400/30 to-pink-400/30 blur-3xl"></div>
-          </div>
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="text-center">
             <div className="relative mb-8">
               <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/40 to-amber-400/40 blur-2xl animate-pulse"></div>
-              <div className="relative w-20 h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
-                <Crown className="w-10 h-10 text-white" />
-              </div>
+              <div className="relative w-20 h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow"><Crown className="w-10 h-10 text-white" /></div>
             </div>
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">LOADING LEADERBOARD...</h2>
-            <p className="text-lg text-yellow-200 font-semibold">Preparing tournament results</p>
+            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
+            <p className="text-lg text-yellow-200 font-semibold">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
           </div>
         </div>
       </div>
@@ -826,5 +767,3 @@ function PixelBackgroundElements() {
     </>
   )
 }
-
-

@@ -144,11 +144,16 @@ function LobbyPageContent() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return null
 
-      const { data: profile } = await supabase
+      const { data: profile, error } = await supabase
         .from('profiles')
-        .select('id')
+        .select('id, username, nickname, fullname, avatar_url')  // ← SELECT semua field yang dibutuhkan
         .eq('auth_user_id', user.id)
         .single()
+
+      if (error) {
+        console.error('Error fetching profile:', error)
+        return null
+      }
 
       return profile
     } catch (error) {
@@ -228,24 +233,48 @@ function LobbyPageContent() {
     }
   }
 
-  // Invite friend to room
+  // Invite friend to room - FIXED
+  // Di dalam inviteFriend, buat game_session terlebih dahulu
   const inviteFriend = async (friend: any) => {
     if (invitedFriends.includes(friend.id)) return
 
     try {
-      const sessionId = sessionManager.getSessionIdFromStorage()
       const profile = await fetchCurrentUserProfile()
+      if (!profile || !roomCode) {
+        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        return
+      }
 
-      if (!profile || !sessionId || !roomCode) return
-
-      const { data: { user } } = await supabase.auth.getUser()
-      const { data: inviterProfile } = await supabase
-        .from('profiles')
-        .select('username, nickname, fullname')
-        .eq('auth_user_id', user?.id)
+      // Cek apakah sudah ada game_session untuk room ini
+      let { data: existingSession } = await supabase
+        .from('game_sessions')
+        .select('id')
+        .eq('room_code', roomCode)
         .single()
 
-      const inviterName = inviterProfile?.nickname || inviterProfile?.username || inviterProfile?.fullname || 'Host'
+      let entityId = null
+
+      if (!existingSession) {
+        // Buat game_session baru
+        const { data: newSession, error: sessionError } = await supabase
+          .from('game_sessions')
+          .insert({
+            room_code: roomCode,
+            status: 'waiting',
+            created_at: new Date().toISOString()
+          })
+          .select('id')
+          .single()
+
+        if (!sessionError && newSession) {
+          entityId = newSession.id
+        }
+      } else {
+        entityId = existingSession.id
+      }
+
+      const inviterName = profile?.username || profile?.nickname || profile?.fullname || 'Host'
+      const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
 
       const { error } = await supabase
         .from('notifications')
@@ -254,7 +283,7 @@ function LobbyPageContent() {
           actor_id: profile.id,
           type: 'sessionInvite',
           entity_type: 'session',
-          entity_id: sessionId,
+          entity_id: entityId,  // ← pakai entityId yang valid
           content: {
             message: `${inviterName} invited you to join a game!`,
             roomCode: roomCode,
@@ -266,20 +295,11 @@ function LobbyPageContent() {
       if (error) throw error
 
       setInvitedFriends(prev => [...prev, friend.id])
-
-      toast({
-        title: t('friends.inviteSuccess'),
-        description: `${t('friends.invitedTo')} ${friend.nickname || friend.username || friend.fullname}`,
-        duration: 3000,
-      })
+      toast({ title: 'Invite Sent! 🎉', description: `Invitation sent to ${friendName}`, duration: 3000 })
 
     } catch (error) {
-      console.error('Error inviting friend:', error)
-      toast({
-        title: t('common.error'),
-        description: t('friends.inviteError'),
-        variant: "destructive",
-      })
+      console.error(error)
+      toast({ title: 'Error', description: 'Failed to invite friend', variant: "destructive" })
     }
   }
 
@@ -328,30 +348,76 @@ function LobbyPageContent() {
     }
   }
 
-  // Invite group to room
+  // Invite group to room - FIXED (entity_id = null) - HANYA SATU DEFINISI
   const inviteGroup = async (group: any) => {
-    if (invitedGroups.includes(group.id)) return
+    console.log('[DEBUG] inviteGroup called for:', group.id, group.name)
+
+    if (invitedGroups.includes(group.id)) {
+      console.log('[DEBUG] Already invited')
+      return
+    }
 
     try {
-      const sessionId = sessionManager.getSessionIdFromStorage()
       const profile = await fetchCurrentUserProfile()
+      console.log('[DEBUG] Profile:', profile?.id)
 
-      if (!profile || !sessionId || !roomCode) return
+      if (!profile || !roomCode) {
+        console.error('[DEBUG] Missing data:', { profile: !!profile, roomCode })
+        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        return
+      }
 
       const members = group.members || []
       const otherMembers = members.filter((m: any) => m.user_id !== profile.id)
 
+      if (otherMembers.length === 0) {
+        toast({ title: 'Info', description: 'No other members to invite', duration: 2000 })
+        return
+      }
+
       const inviterMember = members.find((m: any) => m.user_id === profile.id)
-      const inviterName = inviterMember?.fullname || inviterMember?.username || 'Host'
+      const inviterName = inviterMember?.fullname || inviterMember?.username || profile?.username || 'Host'
+
+      // Pastikan entity_id untuk invite groups mengarah ke game_sessions milik room ini
+      // (supaya user penerima bisa memproses undangan dengan benar)
+      let entityId: string | null = null
+
+      const { data: existingSession } = await supabase
+        .from('game_sessions')
+        .select('id')
+        .eq('room_code', roomCode)
+        .maybeSingle()
+
+      if (existingSession?.id) {
+        entityId = existingSession.id
+      } else {
+        const { data: newSession, error: sessionError } = await supabase
+          .from('game_sessions')
+          .insert({
+            room_code: roomCode,
+            status: 'waiting',
+            created_at: new Date().toISOString()
+          })
+          .select('id')
+          .maybeSingle()
+
+        if (sessionError || !newSession?.id) {
+          console.error('[DEBUG] Failed to create game_session for group invite:', sessionError)
+          toast({ title: 'Error', description: 'Failed to prepare session for group invite', variant: 'destructive' })
+          return
+        }
+
+        entityId = newSession.id
+      }
 
       const notifications = otherMembers.map((member: any) => ({
         user_id: member.user_id,
         actor_id: profile.id,
         type: 'sessionGroup',
         entity_type: 'session',
-        entity_id: sessionId,
+        entity_id: entityId,
         content: {
-          message: `${inviterName} invited ${group.name} to join a game!`,
+          message: `${inviterName} mengundang group ${group.name} untuk bergabung ke game!`,
           roomCode: roomCode,
           groupName: group.name,
           inviterName: inviterName
@@ -360,27 +426,33 @@ function LobbyPageContent() {
         created_at: new Date().toISOString()
       }))
 
-      if (notifications.length > 0) {
-        const { error } = await supabase
-          .from('notifications')
-          .insert(notifications)
+      console.log('[DEBUG] Inserting', notifications.length, 'notifications')
 
-        if (error) throw error
+      const { data, error } = await supabase
+        .from('notifications')
+        .insert(notifications)
+        .select()
+
+      if (error) {
+        console.error('[DEBUG] Supabase error:', error)
+        toast({ title: 'Error', description: error.message, variant: "destructive" })
+        return
       }
 
+      console.log('[DEBUG] Success:', data?.length, 'notifications created')
       setInvitedGroups(prev => [...prev, group.id])
 
       toast({
-        title: t('groups.inviteSuccess'),
-        description: `${t('groups.invitedTo')} ${group.name}`,
+        title: 'Group Invited! 🎉',
+        description: `${notifications.length} invitations sent to ${group.name}`,
         duration: 3000,
       })
 
     } catch (error) {
-      console.error('Error inviting group:', error)
+      console.error('[DEBUG] Catch error:', error)
       toast({
-        title: t('common.error'),
-        description: t('groups.inviteError'),
+        title: 'Error',
+        description: 'Failed to invite group',
         variant: "destructive",
       })
     }
@@ -1141,7 +1213,8 @@ function LobbyPageContent() {
                           )}
                           <div className="flex flex-col items-center gap-1">
                             <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full" />
-                            <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1">{player.nickname.toUpperCase()}</div>                          </div>
+                            <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1">{player.nickname.toUpperCase()}</div>
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -1232,7 +1305,7 @@ function LobbyPageContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Invite Groups Dialog - Hanya SEKALI */}
+      {/* Invite Groups Dialog */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">

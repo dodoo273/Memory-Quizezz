@@ -69,7 +69,9 @@
     "next": "BERIKUTNYA",
     "back": "SEBELUMNYA",
     "cancel": "BATAL",
-    "deleting": "MENGHAPUS..."
+    "deleting": "MENGHAPUS...",
+    "home": "BERANDA",
+    "restart": "ULANGI"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -271,5 +273,12 @@
     "invitedTo": "Undangan dikirim ke",
     "inviteError": "Gagal mengundang teman",
     "fetchError": "Gagal memuat daftar teman"
+  },
+  "leaderboard": {
+    "rank": "PERINGKAT",
+    "player": "PEMAIN",
+    "score": "SKOR",
+    "time": "WAKTU",
+    "statistics": "STATISTIK"
   }
 }

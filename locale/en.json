@@ -75,7 +75,9 @@
     "next": "NEXT",
     "back": "BACK",
     "deleting": "DELETING...",
-    "cancel": "CANCEL"
+    "cancel": "CANCEL",
+    "home": "HOME",
+    "restart": "RESTART"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",
@@ -268,5 +270,15 @@
     "invitedTo": "Invitation sent to",
     "inviteError": "Failed to invite friend",
     "fetchError": "Failed to load friends list"
+  },
+  "join": {
+    "playingAs": "PLAYING AS"
+  },
+  "leaderboard": {
+    "rank": "RANK",
+    "player": "PLAYER",
+    "score": "SCORE",
+    "time": "TIME",
+    "statistics": "STATISTICS"
   }
 }
