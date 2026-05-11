@@ -13,9 +13,6 @@ import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { Metadata } from "next"
 import { PageTitle } from '@/components/PageTitle'
 
-export const metadata: Metadata = {
-  title: 'Result'
-}
 
 interface Player {
   id: string
