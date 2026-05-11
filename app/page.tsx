@@ -186,7 +186,7 @@ export default function HomePage() {
         </div>
         <div className="relative z-10 flex flex-col items-center gap-4">
           <div className="w-16 h-16 border-4 border-white border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-white text-xl font-bold tracking-widest animate-pulse">LOADING...</p>
+          <p className="text-white text-xl font-bold tracking-widest animate-pulse">{t('common.loading')}</p>
         </div>
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <PixelBackgroundElements />
@@ -289,7 +289,7 @@ export default function HomePage() {
                   <Maximize2 className="w-4 h-4 text-white" />
                 )}
                 <span className="text-white font-bold text-[10px] pixel-font">
-                  {isFullscreen ? (t('common.exitFullscreen') || 'Exit Fullscreen') : (t('common.fullscreen') || 'Fullscreen')}
+                  {isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
                 </span>
               </button>
 
@@ -305,7 +305,7 @@ export default function HomePage() {
                 className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
               >
                 <HelpCircle className="w-4 h-4 text-white" />
-                <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay') || 'HOW TO PLAY'}</span>
+                <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay')}</span>
               </button>
 
               {/* Divider */}
@@ -471,7 +471,7 @@ export default function HomePage() {
       <button
         onClick={toggleFullscreen}
         className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group"
-        aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
+        aria-label={isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
       >
         {isFullscreen ? (
           <Minimize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
@@ -662,7 +662,7 @@ export default function HomePage() {
                 className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="h-4 w-4 mr-1" />
-                {t('common.back') || 'BACK'}
+                {t('common.back')}
               </Button>
 
               <div className="text-white text-xs pixel-font-sm bg-black/30 px-3 py-1 rounded-full">
@@ -679,7 +679,7 @@ export default function HomePage() {
                 disabled={current === count}
                 className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {t('common.next') || 'NEXT'}
+                {t('common.next')}
                 <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
@@ -845,8 +845,6 @@ function FallingPixelCards() {
           </div>
         </div>
       ))}
-
-
     </div>
   )
 }

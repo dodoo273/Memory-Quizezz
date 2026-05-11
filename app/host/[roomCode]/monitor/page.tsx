@@ -46,21 +46,14 @@ function MonitorPageContent() {
   // 🚀 CRITICAL: Timing constants
   const HOST_COMPLETION_DELAY = 5000
 
-
   // Debug log
   useEffect(() => {
     if (room) {
-
-
       // 🚀 CRITICAL: Immediate redirect check when room status changes to finished
-      // Check with isHost conditions first
       if (room.status === "finished" && isHost && isHostDetected && !redirecting && roomCode) {
-
         setRedirecting(true)
-        // Use setTimeout to ensure state is set before redirect
         setTimeout(() => {
           const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
-
           try {
             window.location.href = redirectUrl
           } catch (error) {
@@ -73,12 +66,9 @@ function MonitorPageContent() {
           }
         }, 50)
       } else if (room.status === "finished" && !redirecting && roomCode) {
-        // 🚀 FALLBACK: Redirect even if isHost/isHostDetected not set yet (we're on /host/[roomCode]/monitor)
-
         setRedirecting(true)
         setTimeout(() => {
           const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
-
           try {
             window.location.href = redirectUrl
           } catch (error) {
@@ -113,7 +103,6 @@ function MonitorPageContent() {
       const success = await roomManager.updateGameStatus(roomCode, "finished")
       console.log('[Monitor] updateGameStatus result (time up):', success)
 
-      // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
       const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
       const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
@@ -156,12 +145,10 @@ function MonitorPageContent() {
 
     const verifyHostAccess = async () => {
       try {
-        // 1. Check Supabase Session first (most reliable)
         const sessionId = sessionManager.getSessionIdFromStorage()
         if (sessionId) {
           try {
             const sessionData = await sessionManager.getSessionData(sessionId)
-            // Check if session matches the requested room
             if (sessionData &&
               sessionData.user_type === 'host' &&
               sessionData.room_code === roomCodeParam) {
@@ -175,13 +162,11 @@ function MonitorPageContent() {
           }
         }
 
-        // 2. Check LocalStorage (fallback)
         if (typeof window !== 'undefined') {
           const hostDataStr = localStorage.getItem("currentHost")
           if (hostDataStr) {
             try {
               const hostData = JSON.parse(hostDataStr)
-              // Verify room code matches
               if (hostData.roomCode === roomCodeParam) {
                 setRoomCode(roomCodeParam)
                 setIsHost(hostData.isHost || true)
@@ -194,10 +179,8 @@ function MonitorPageContent() {
           }
         }
 
-        // 3. If we get here, verification failed
         console.warn(`[Monitor] Unauthorized access attempt for room ${roomCodeParam}`)
         if (roomCodeParam) {
-          // Redirect unauthorized users to join page or select quiz
           router.push(`/join`)
         } else {
           router.push("/select-quiz")
@@ -211,7 +194,7 @@ function MonitorPageContent() {
     verifyHostAccess()
   }, [params, router])
 
-  // 🚀 Supabase Broadcast listener for cross-device REALTIME progress updates
+  // Supabase Broadcast listener for cross-device REALTIME progress updates
   useEffect(() => {
     if (!roomCode) return
 
@@ -222,15 +205,13 @@ function MonitorPageContent() {
     broadcastChannel.on("broadcast", { event: "progress-update" }, (event) => {
       const payload = event.payload
       const now = Date.now()
-      if (now - lastUpdateTime < 50) return // Debounce 50ms
+      if (now - lastUpdateTime < 50) return
       lastUpdateTime = now
 
       console.log("[Monitor] 📡 Received broadcast progress:", payload?.playerId, payload?.updateData)
 
       if (redirecting) return
 
-      // 🚀 INSTANT LOCAL UI UPDATE: Apply directly to in-memory cache + trigger useRoom re-render
-      // Do NOT call getRoom() here — it would fetch stale DB data and overwrite this update
       roomManager.updateLocalPlayerProgress(roomCode, payload.playerId, {
         nickname: payload.updateData.nickname,
         quizScore: payload.updateData.quizScore,
@@ -239,7 +220,6 @@ function MonitorPageContent() {
         correctAnswers: payload.updateData.correctAnswers,
       })
 
-      // Force a re-render tick
       setForceRefresh((prev) => prev + 1)
     })
 
@@ -252,8 +232,7 @@ function MonitorPageContent() {
     }
   }, [roomCode, redirecting])
 
-
-  // 🚀 CRITICAL: Listen for Supabase game-ended broadcast for immediate cross-device redirect
+  // Listen for Supabase game-ended broadcast
   useEffect(() => {
     if (!roomCode || redirecting) return
 
@@ -264,8 +243,6 @@ function MonitorPageContent() {
       console.log('[Monitor] Received Supabase game-ended broadcast, redirecting to leaderboard')
       setRedirecting(true)
       setLastVerifiedCompletion(true)
-
-      // Immediate redirect
       window.location.href = `/host/leaderboad?roomCode=${roomCode}`
     }).subscribe()
 
@@ -274,8 +251,7 @@ function MonitorPageContent() {
     }
   }, [roomCode, redirecting])
 
-  // 🚀 SUPABASE REALTIME: Updates are handled by useRoom hook via Realtime subscriptions
-  // This effect only checks for 'finished' status as a fallback (every 5 seconds)
+  // Fallback check every 5 seconds
   useEffect(() => {
     if (!roomCode || redirecting) return
 
@@ -293,16 +269,12 @@ function MonitorPageContent() {
       }
     }
 
-    const interval = setInterval(checkForFinished, 5000) // Fallback check every 5 seconds
-
+    const interval = setInterval(checkForFinished, 5000)
     return () => clearInterval(interval)
   }, [roomCode, redirecting])
 
-  // 🚀 CRITICAL: Aggressive polling for player completion (works across different browsers)
-  // BroadcastChannel doesn't work across different browsers, so we need polling
-  // NOTE: We're on /host/[roomCode]/monitor page, so we ARE the host - no need to check isHost
+  // Aggressive polling for player completion
   useEffect(() => {
-    // 🔧 FIX: Remove isHost/isHostDetected conditions - we're definitely the host on this page
     if (!roomCode || redirecting || lastVerifiedCompletion) {
       console.log('[Monitor] Polling disabled:', { roomCode, redirecting, lastVerifiedCompletion })
       return
@@ -321,13 +293,6 @@ function MonitorPageContent() {
         const nonHostPlayers = currentRoom.players.filter(p => !p.isHost)
         const totalQuestions = currentRoom.questions?.length || currentRoom.settings.questionCount || 10
 
-        // Debug log
-        console.log('[Monitor] Polling check:', {
-          nonHostPlayers: nonHostPlayers.length,
-          totalQuestions,
-          players: nonHostPlayers.map(p => ({ id: p.id, nickname: p.nickname, answered: p.questionsAnswered }))
-        })
-
         const hasPlayerCompleted = nonHostPlayers.some(player => {
           const answered = player.questionsAnswered || 0
           return answered >= totalQuestions
@@ -339,12 +304,10 @@ function MonitorPageContent() {
           setLastVerifiedCompletion(true)
           setRedirecting(true)
 
-          // Call updateGameStatus as HOST
           console.log('[Monitor] Host calling updateGameStatus to finish game (from polling)...')
           const success = await roomManager.updateGameStatus(roomCode, "finished")
           console.log('[Monitor] updateGameStatus result:', success)
 
-          // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
           const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
           const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
@@ -358,7 +321,6 @@ function MonitorPageContent() {
             }
           })
 
-          // Redirect to leaderboard
           console.log('[Monitor] Redirecting to leaderboard (from polling)...')
           window.location.href = `/host/leaderboad?roomCode=${roomCode}`
         }
@@ -367,10 +329,7 @@ function MonitorPageContent() {
       }
     }
 
-    // 🚀 AGGRESSIVE: Poll every 1 second for player completion
     const interval = setInterval(checkPlayerCompletion, 1000)
-
-    // Also check immediately
     checkPlayerCompletion()
 
     return () => {
@@ -404,7 +363,6 @@ function MonitorPageContent() {
         }
       })
 
-      // Update ref instead of state to avoid infinite loop
       previousRankingsRef.current = newRankings
       setRankingChanges(changes)
 
@@ -414,65 +372,45 @@ function MonitorPageContent() {
     }
   }, [room, forceRefresh])
 
-  // 🚀 CRITICAL: Monitor room status untuk redirect otomatis ketika game finished
+  // Monitor room status for redirect
   useEffect(() => {
-
-
     if (room && isHost && isHostDetected && room.status === "finished" && !redirecting) {
-
       setRedirecting(true)
 
-      // Redirect host ke leaderboard dengan multiple fallback - IMMEDIATE
       const redirectToLeaderboard = () => {
-
         try {
           const url = `/host/leaderboad?roomCode=${roomCode}`
-
           window.location.href = url
         } catch (error) {
-          console.error("[Monitor] Error with window.location.href, trying window.location.replace...", error)
+          console.error("[Monitor] Error with window.location.href", error)
           try {
             window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
           } catch (error2) {
-            console.error("[Monitor] Error with window.location.replace, trying router.push...", error2)
+            console.error("[Monitor] Error with window.location.replace", error2)
             router.push(`/host/leaderboad?roomCode=${roomCode}`)
           }
         }
       }
 
-      // Redirect immediately, no delay
       redirectToLeaderboard()
-    } else if (room && room.status === "finished") {
-
     }
   }, [room?.status, isHost, isHostDetected, redirecting, roomCode, router])
 
-
-
-  // 🚀 CRITICAL: Auto-end game ketika ada player yang selesai - force semua player selesai
+  // Auto-end game when a player completes
   useEffect(() => {
     if (room && isHost && isHostDetected && !redirecting && !lastVerifiedCompletion) {
       const nonHostPlayers = room.players.filter(p => !p.isHost)
-      // Use questions array length if available, otherwise use settings.questionCount
       const totalQuestions = room.questions?.length || room.settings.questionCount || 10
 
-
-
-      // Cek apakah ada player yang sudah selesai (bukan semua player)
       const hasPlayerCompleted = nonHostPlayers.some(player => {
         const answered = player.questionsAnswered || 0
         return answered >= totalQuestions
       })
 
       if (hasPlayerCompleted && nonHostPlayers.length > 0) {
-
-
-        // 🚀 OPTIMIZED: Faster verification with minimal delays
         const verifyAndForceFinish = async (attempt = 1, maxAttempts = 3) => {
           if (!roomCode) return
           try {
-
-            // 🚀 OPTIMIZED: Much faster delays - 50ms, 100ms, 150ms (was 500ms, 1000ms, 1500ms)
             const delay = attempt === 1 ? 50 : attempt === 2 ? 100 : 150
             await new Promise(resolve => setTimeout(resolve, delay))
 
@@ -488,25 +426,19 @@ function MonitorPageContent() {
               return
             }
 
-            // Force finish semua player yang belum selesai
             const playersToForceFinish = verifiedRoom.players
               .filter(p => !p.isHost && (p.questionsAnswered || 0) < totalQuestions)
 
-
-
-            // Update semua player yang belum selesai
             const forceFinishPromises = playersToForceFinish.map(async (player) => {
               const currentScore = player.quizScore || 0
-
               return roomManager.updatePlayerScore(
                 roomCode!,
                 player.id,
                 currentScore,
-                totalQuestions // Force questionsAnswered ke totalQuestions
+                totalQuestions
               )
             })
 
-            // Tunggu semua update selesai
             const results = await Promise.all(forceFinishPromises)
             const allSucceeded = results.every(result => result === true)
 
@@ -514,7 +446,6 @@ function MonitorPageContent() {
               console.warn("[Monitor] Some force finish updates failed, but continuing...")
             }
 
-            // 🚀 OPTIMIZED: Reduced delay to 100ms (was 300ms)
             await new Promise(resolve => setTimeout(resolve, 100))
             const finalRoom = await roomManager.getRoom(roomCode!)
 
@@ -532,28 +463,17 @@ function MonitorPageContent() {
               .filter(p => !p.isHost)
               .every(p => (p.questionsAnswered || 0) >= totalQuestions)
 
-            if (!allCompleted) {
-
-              if (attempt < maxAttempts) {
-                return verifyAndForceFinish(attempt + 1, maxAttempts)
-              }
-
-              console.warn("[Monitor] Could not verify all players completed, but forcing game end anyway.")
-              // Proceed to end game logic
+            if (!allCompleted && attempt < maxAttempts) {
+              return verifyAndForceFinish(attempt + 1, maxAttempts)
             }
-
 
             setLastVerifiedCompletion(true)
             setRedirecting(true)
 
-            // Update game status ke finished - MUST AWAIT and verify
             console.log('[Monitor] Calling updateGameStatus to finish game...')
             const updateSuccess = await roomManager.updateGameStatus(roomCode!, "finished")
             console.log('[Monitor] updateGameStatus result:', updateSuccess)
 
-            // 🚀 OPTIMIZED: No delay - immediate broadcast and redirect
-
-            // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
             const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
             const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
@@ -567,7 +487,6 @@ function MonitorPageContent() {
               }
             })
 
-            // 🚀 OPTIMIZED: Redirect immediately - no delay
             console.log('[Monitor] Data synced, redirecting to leaderboard...')
             window.location.href = `/host/leaderboad?roomCode=${roomCode}`
 
@@ -576,8 +495,6 @@ function MonitorPageContent() {
             if (attempt < maxAttempts) {
               return verifyAndForceFinish(attempt + 1, maxAttempts)
             }
-            // Fallback: tetap redirect meskipun ada error
-
             setRedirecting(true)
             setTimeout(() => {
               try {
@@ -596,20 +513,14 @@ function MonitorPageContent() {
     }
   }, [room, isHost, isHostDetected, redirecting, roomCode, forceRefresh, lastVerifiedCompletion, router])
 
-
-
-  // 🚀 Monitoring completion (Reactive instead of polling)
+  // Monitoring completion
   useEffect(() => {
     if (room && isHost && !redirecting) {
       const nonHostPlayers = room.players.filter(p => !p.isHost)
       const totalQuestions = room.settings.questionCount || 10
       const completedCount = nonHostPlayers.filter(p => (p.questionsAnswered || 0) >= totalQuestions).length
 
-
-
-      // 🚀 CRITICAL: Force redirect if status is finished (backup check)
       if (room.status === "finished" && !redirecting && roomCode) {
-
         setRedirecting(true)
         setTimeout(() => {
           try {
@@ -633,10 +544,8 @@ function MonitorPageContent() {
       console.log('[Monitor] updateGameStatus result (manual end):', success)
 
       if (success) {
-        // Small delay to ensure Supabase write is committed
         await new Promise(resolve => setTimeout(resolve, 500))
 
-        // 🚀 SUPABASE BROADCAST: Immediate broadcast to all players/hosts
         const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
         const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
@@ -652,7 +561,6 @@ function MonitorPageContent() {
 
         console.log('[Monitor] Redirecting to leaderboard (manual end)...')
 
-        // Redirect with slightly longer delay to ensure commit
         setTimeout(() => {
           window.location.href = `/host/leaderboad?roomCode=${roomCode}`
         }, 300)
@@ -699,19 +607,15 @@ function MonitorPageContent() {
 
   const splitPlayerName = (name: string) => {
     const words = name.split(' ')
-
     if (words.length === 1 || name.length <= 8) {
       return { firstWord: name, secondWord: '' }
     }
-
     if (words.length === 2) {
       return { firstWord: words[0], secondWord: words[1] }
     }
-
     if (words.length > 2) {
       return { firstWord: words[0], secondWord: words[1] }
     }
-
     return { firstWord: name, secondWord: '' }
   }
 
@@ -730,9 +634,9 @@ function MonitorPageContent() {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Trophy className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">GAME ENDING...</h2>
-            <p className="text-sm text-blue-200">Finalizing scores...</p>
-            <p className="text-xs text-blue-300 mt-2">Redirecting in 5 seconds...</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('monitor.gameEnding')}</h2>
+            <p className="text-sm text-blue-200">{t('monitor.finalizingScores')}</p>
+            <p className="text-xs text-blue-300 mt-2">{t('monitor.redirectingInSeconds')}</p>
           </div>
         </div>
       </div>
@@ -852,7 +756,6 @@ function MonitorPageContent() {
               </div>
             ) : (
               <>
-                {/* 🚀 OPTIMIZED: Scrollable container for large player lists */}
                 <div
                   className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}
                 >
@@ -867,9 +770,7 @@ function MonitorPageContent() {
 
                       return (
                         <div key={player.id} className="relative bg-linear-to-br from-white/10 to-white/5 border-2 border-white/20 rounded-lg p-3 sm:p-4 pixel-player-card hover:bg-white/15 transition-all duration-300">
-                          {/* Grid layout: rank | avatar | name | points */}
                           <div className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-2 mb-2 sm:mb-3">
-                            {/* Rank + trend icon */}
                             <div className="flex items-center gap-1 flex-shrink-0">
                               <div
                                 className={`text-sm sm:text-base font-bold ${rank === 1 ? "text-yellow-500" : rank === 2 ? "text-gray-400" : rank === 3 ? "text-amber-600" : "text-blue-400"}`}
@@ -879,7 +780,6 @@ function MonitorPageContent() {
                               {rankingChange === "up" && <TrendingUp className="h-3 w-3 text-green-500" />}
                               {rankingChange === "down" && <TrendingDown className="h-3 w-3 text-red-500" />}
                             </div>
-                            {/* Avatar */}
                             <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center overflow-hidden flex-shrink-0">
                               <RobustGoogleAvatar
                                 avatarUrl={player.avatar}
@@ -889,13 +789,11 @@ function MonitorPageContent() {
                                 height={40}
                               />
                             </div>
-                            {/* Name - truncated to prevent overlap */}
                             <div className="min-w-0 overflow-hidden">
                               <h3 className="font-bold text-sm sm:text-base text-white truncate" title={player.nickname}>
                                 {player.nickname}
                               </h3>
                             </div>
-                            {/* Points card - fixed width */}
                             <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-2 py-1 flex-shrink-0 min-w-[50px]">
                               <div className="text-center">
                                 <span className="text-yellow-400 font-bold text-xs sm:text-sm block leading-tight">{totalScore}</span>
@@ -906,7 +804,7 @@ function MonitorPageContent() {
                           <div className="space-y-2 sm:space-y-3">
                             <div>
                               <div className="flex items-center justify-between mb-1">
-                                <span className="text-xs font-bold text-slate-300">QUIZ PROGRESS</span>
+                                <span className="text-xs font-bold text-slate-300">{t('monitor.quizProgress')}</span>
                                 <span className={`text-xs sm:text-sm font-bold ${questionsAnswered >= quizSettings.questionCount
                                   ? 'text-green-300'
                                   : questionsAnswered > 0
@@ -947,7 +845,6 @@ function MonitorPageContent() {
 
       </div>
 
-      {/* Fullscreen Button - Bottom Right using reusable component */}
       <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
     </div>
   )
@@ -999,6 +896,7 @@ function PixelBackgroundElements() {
 }
 
 export default function MonitorPage() {
+  const { t } = useTranslation()
   return (
     <Suspense fallback={
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -1007,7 +905,7 @@ export default function MonitorPage() {
         </div>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-6 sm:p-8 text-center">
-            <div className="text-white text-sm sm:text-base">LOADING...</div>
+            <div className="text-white text-sm sm:text-base">{t('common.loading')}</div>
           </div>
         </div>
       </div>

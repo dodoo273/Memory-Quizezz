@@ -71,7 +71,11 @@
     "cancel": "BATAL",
     "deleting": "MENGHAPUS...",
     "home": "BERANDA",
-    "restart": "ULANGI"
+    "restart": "ULANGI",
+    "search": "CARI",
+    "Leave": "KELUAR",
+    "prev": "SEBELUMNYA",
+    "kick": "KELUARKAN"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -149,7 +153,11 @@
     "endGameTitle": "Akhiri Game?",
     "endGameDescription": "Apakah Anda yakin ingin mengakhiri game ini?",
     "endGameCancel": "Batal",
-    "endGameConfirm": "Ya, Akhiri"
+    "endGameConfirm": "Ya, Akhiri",
+    "gameEnding": "PERMAINAN BERAKHIR...",
+    "finalizingScores": "Menyelesaikan skor...",
+    "redirectingInSeconds": "Mengalihkan dalam 5 detik...",
+    "quizProgress": "PROGRES KUIS"
   },
   "lobby": {
     "title": "LOBBY PERMAINAN",
@@ -239,7 +247,25 @@
     "later": "Nanti"
   },
   "join": {
-    "playingAs": "BERMAIN SEBAGAI"
+    "playingAs": "BERMAIN SEBAGAI",
+    "joinRoom": "GABUNG RUANG",
+    "roomCode": "KODE RUANG",
+    "scan": "SCAN",
+    "chooseAvatar": "PILIH AVATAR",
+    "enterRoomCode": "Masukkan kode ruang 6 digit",
+    "joining": "MENGGABUNG...",
+    "processing": "MEMPROSES...",
+    "checkingRoom": "MEMERIKSA RUANG...",
+    "checkingAccount": "MEMERIKSA AKUN",
+    "welcome": "SELAMAT DATANG",
+    "roomNotFound": "Ruang tidak ditemukan. Periksa kembali kode ruang.",
+    "gameStarted": "Game sudah dimulai. Silakan gabung ke ruang baru.",
+    "failedToJoin": "Gagal bergabung. Silakan coba lagi.",
+    "sessionEnded": "Sesi Berakhir",
+    "hostLeft": "Host telah meninggalkan ruang. Silakan gabung ke ruang lain.",
+    "roomCodeEmpty": "Kode ruang harus diisi",
+    "nameError": "Tidak dapat mengambil nama Anda. Silakan logout dan login kembali.",
+    "preparingJoinPage": "MENYIAPKAN HALAMAN GABUNG"
   },
   "groups": {
     "inviteGroups": "UNDANG GRUP",
@@ -259,7 +285,8 @@
     "member": "MEMBER",
     "members": "anggota",
     "noDescription": "Tidak ada deskripsi",
-    "inviteNote": "Hanya PEMILIK dan ADMIN yang dapat mengundang grup ke game ini"
+    "inviteNote": "Hanya PEMILIK dan ADMIN yang dapat mengundang grup ke game ini",
+    "memberCannotInvite": "Anda adalah anggota grup ini"
   },
   "friends": {
     "inviteFriends": "UNDANG TEMAN",
@@ -280,5 +307,49 @@
     "score": "SKOR",
     "time": "WAKTU",
     "statistics": "STATISTIK"
+  },
+  "login": {
+    "signInWithGoogle": "Masuk dengan Google",
+    "or": "ATAU",
+    "emailPlaceholder": "Masukkan email atau username",
+    "passwordPlaceholder": "Masukkan password",
+    "emailRequired": "Email atau Username wajib diisi",
+    "passwordRequired": "Password wajib diisi",
+    "passwordMinLength": "Password minimal 6 karakter",
+    "invalidCredentials": "Email/Username atau password salah",
+    "wrongPassword": "Password salah",
+    "googleFailed": "Gagal masuk dengan Google. Silakan coba lagi.",
+    "authFailed": "Autentikasi gagal. Silakan coba lagi.",
+    "noAccount": "Tidak punya akun?",
+    "register": "Daftar"
+  },
+  "logout": {
+    "title": "KONFIRMASI",
+    "confirmMessage": "Apakah Anda yakin ingin logout"
+  },
+  "toast": {
+    "inviteFriend": "Undangan dikirim ke {{name}} !!",
+    "inviteGroup": "{{count}} undangan dikirim ke {{name}} !!",
+    "noMembersToInvite": "Tidak dapat mengundang {{name}} - hanya Anda sebagai owner, tidak ada anggota lain"
+  },
+  "waitingRoom": {
+    "title": "RUANG TUNGGU",
+    "connectingToRoom": "MENGHUBUNGKAN KE RUANG",
+    "loadingRoom": "MEMUAT RUANG...",
+    "pleaseWait": "HARAP TUNGGU",
+    "roomNotFound": "RUANG TIDAK DITEMUKAN",
+    "roomNotFoundDesc": "RUANG MUNGKIN TELAH DITUTUP ATAU HOST MENINGGALKAN",
+    "tryToRejoin": "COBA BERGABUNG LAGI",
+    "joinDifferentRoom": "GABUNG RUANG LAIN",
+    "startingQuiz": "MEMULAI KUIS...",
+    "redirectingToGame": "MENGALIHKAN KE PERMAINAN",
+    "newPlayerJoined": "PEMAIN BARU BERGABUNG!",
+    "refreshingPlayerList": "MEMPERBARUI DAFTAR PEMAIN...",
+    "leaveRoom": "TINGGALKAN RUANG",
+    "leaveRoomShort": "KELUAR",
+    "leaveRoomTitle": "TINGGALKAN RUANG?",
+    "leaveRoomDesc": "APAKAH ANDA YAKIN INGIN MENINGGALKAN RUANG INI?",
+    "gameStartingSoon": "PERMAINAN AKAN SEGERA DIMULAI...",
+    "waitingForHost": "MENUNGGU HOST MEMULAI PERMAINAN..."
   }
 }

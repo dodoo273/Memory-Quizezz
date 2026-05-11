@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import Image from "next/image"
 
 interface QuizPageProps {
   params: {
@@ -1256,7 +1257,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         <div className="flex items-center justify-between gap-4 mb-6">
           <div className="shrink-0">
             <div className="min-w-0">
-              <MemoryQuizLogo />
+              <Image
+                src="/images/memoryquizv4.webp"
+                alt="Memory Quiz Logo"
+                width={240}
+                height={72}
+                className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
+                priority
+                draggable={false}
+              />
             </div>
           </div>
 
@@ -1277,7 +1286,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           </div>
 
           <div className="shrink-0">
-            <GameForSmartLogo />
+            <Image
+              src="/images/gameforsmartlogo.webp"
+              alt="GameForSmart Logo"
+              width={240}
+              height={72}
+              className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
+              priority
+              draggable={false}
+            />
           </div>
         </div>
 
@@ -1332,11 +1349,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                 {/* MOVED TO TOP */}
                 {(question.image || isImageUrl(question.question)) && (
                   <div className="flex justify-center mb-6 order-first relative group">
-                    <img
+                    <Image
                       src={question.image || question.question}
                       alt="Question"
+                      width={400}
+                      height={300}
                       className="max-h-64 max-w-full rounded-lg object-contain shadow-lg bg-black/20 cursor-zoom-in hover:brightness-110 transition-all"
                       onClick={() => setZoomedImage(question.image || question.question)}
+                      unoptimized
                     />
                     <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
                       <Maximize2 className="w-4 h-4 text-white" />

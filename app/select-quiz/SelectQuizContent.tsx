@@ -36,67 +36,67 @@ import { Separator } from "@/components/ui/separator"
 const categories = [
   {
     value: "all",
-    label: "All Categories",
+    labelKey: "selectQuiz.allCategories",
     icon: <Book className="h-4 w-4 text-blue-500" />,
     bgImage: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=800&h=600&fit=crop&crop=entropy&auto=format&q=80",
   },
   {
     value: "general",
-    label: "General",
+    labelKey: "selectQuiz.categories.general",
     icon: <BookOpen className="h-4 w-4" />,
     bgImage: "https://images.unsplash.com/photo-1707926310424-f7b837508c40?q=80&w=1632&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "science",
-    label: "Science",
+    labelKey: "selectQuiz.categories.science",
     icon: <Beaker className="h-4 w-4 text-green-500" />,
     bgImage: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "math",
-    label: "Mathematics",
+    labelKey: "selectQuiz.categories.mathematics",
     icon: <Calculator className="h-4 w-4 text-red-500" />,
     bgImage: "https://images.unsplash.com/photo-1636466497217-26a8cbeaf0aa?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "history",
-    label: "History",
+    labelKey: "selectQuiz.categories.history",
     icon: <Clock className="h-4 w-4 text-yellow-500" />,
     bgImage: "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=800&h=600&fit=crop&crop=entropy&auto=format&q=80",
   },
   {
     value: "geography",
-    label: "Geography",
+    labelKey: "selectQuiz.categories.geography",
     icon: <Globe className="h-4 w-4 text-teal-500" />,
     bgImage: "https://images.unsplash.com/photo-1592252032050-34897f779223?q=80&w=764&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "language",
-    label: "Language",
+    labelKey: "selectQuiz.categories.language",
     icon: <Languages className="h-4 w-4 text-purple-500" />,
     bgImage: "https://images.unsplash.com/photo-1620969427101-7a2bb6d83273?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "technology",
-    label: "Technology",
+    labelKey: "selectQuiz.categories.technology",
     icon: <Laptop className="h-4 w-4 text-blue-500" />,
     bgImage: "https://plus.unsplash.com/premium_photo-1661963874418-df1110ee39c1?q=80&w=1086&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "sports",
-    label: "Sports",
+    labelKey: "selectQuiz.categories.sports",
     icon: <Dumbbell className="h-4 w-4 text-orange-500" />,
     bgImage: "https://images.unsplash.com/photo-1556817411-31ae72fa3ea0?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "entertainment",
-    label: "Entertainment",
+    labelKey: "selectQuiz.categories.entertainment",
     icon: <Film className="h-4 w-4 text-pink-500" />,
     bgImage: "https://images.unsplash.com/photo-1470020618177-f49a96241ae7?q=80&w=688&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
   },
   {
     value: "business",
-    label: "Business",
+    labelKey: "selectQuiz.categories.business",
     icon: <Briefcase className="h-4 w-4 text-indigo-500" />,
     bgImage: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&h=600&fit=crop&crop=entropy&auto=format&q=80",
   },
@@ -106,6 +106,19 @@ interface SelectQuizContentProps {
   initialQuizzes?: Quiz[]
   initialTotalCount?: number
   initialTotalPages?: number
+}
+
+// Fungsi translateCategory yang bisa digunakan di seluruh komponen
+const translateCategoryFn = (category: string | undefined, t: any) => {
+  if (!category) return t('selectQuiz.categories.general')
+  const categoryLower = category.toLowerCase()
+  const categoryMap: { [key: string]: string } = {
+    'general': 'general', 'science': 'science', 'mathematics': 'mathematics', 'math': 'mathematics',
+    'history': 'history', 'geography': 'geography', 'language': 'language', 'technology': 'technology',
+    'sports': 'sports', 'entertainment': 'entertainment', 'business': 'business'
+  }
+  const mappedCategory = categoryMap[categoryLower] || 'general'
+  return t(`selectQuiz.categories.${mappedCategory}`)
 }
 
 export default function SelectQuizContent({
@@ -155,13 +168,13 @@ export default function SelectQuizContent({
 
   const getCategoryBgImage = (category: string) => {
     const categoryLower = category?.toLowerCase() || 'general';
-    const categoryData = categories.find(cat => cat.value === categoryLower || cat.label.toLowerCase() === categoryLower);
-    return categoryData?.bgImage || categories[1].bgImage;
+    const categoryData = categories.find(cat => cat.value === categoryLower);
+    return categoryData?.bgImage || categories[0].bgImage;
   };
 
   const getCategoryIcon = (category: string) => {
     const categoryLower = category?.toLowerCase() || 'general';
-    const categoryData = categories.find(cat => cat.value === categoryLower || cat.label.toLowerCase() === categoryLower);
+    const categoryData = categories.find(cat => cat.value === categoryLower);
     return categoryData?.icon || categories[1].icon;
   };
 
@@ -188,11 +201,10 @@ export default function SelectQuizContent({
   const fetchTotalFavorites = async (quizId: string) => {
     console.log('🔍 Fetching favorites for quiz:', quizId)
     try {
-      // 💡 Gunakan cs (contains) dengan format array JSONB
       const { data, error } = await supabase
         .from('profiles')
         .select('favorite_quiz')
-        .filter('favorite_quiz->favorites', 'cs', `["${quizId}"]`)  // <-- Ganti kurung kurawal dengan kurung siku
+        .filter('favorite_quiz->favorites', 'cs', `["${quizId}"]`)
 
       if (error) {
         console.error('❌ Error:', error)
@@ -226,15 +238,7 @@ export default function SelectQuizContent({
   }
 
   const translateCategory = (category: string | undefined) => {
-    if (!category) return t('selectQuiz.categories.general')
-    const categoryLower = category.toLowerCase()
-    const categoryMap: { [key: string]: string } = {
-      'general': 'general', 'science': 'science', 'mathematics': 'mathematics', 'math': 'mathematics',
-      'history': 'history', 'geography': 'geography', 'language': 'language', 'technology': 'technology',
-      'sports': 'sports', 'entertainment': 'entertainment', 'business': 'business'
-    }
-    const mappedCategory = categoryMap[categoryLower] || 'general'
-    return t(`selectQuiz.categories.${mappedCategory}`)
+    return translateCategoryFn(category, t)
   }
 
   const executeSearch = () => setSearchTerm(searchInput)
@@ -330,15 +334,13 @@ export default function SelectQuizContent({
   const handleNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages))
   const handlePageClick = (pageNumber: number) => setCurrentPage(pageNumber)
 
-  // Handler ketika card quiz diklik - buka dialog
   const handleQuizClick = (quiz: any) => {
     console.log('🖱️ Quiz clicked:', quiz.id)
     setSelectedQuiz(quiz)
     setDialogOpen(true)
-    fetchTotalFavorites(quiz.id)  // Panggil fungsi biasa, bukan hook
+    fetchTotalFavorites(quiz.id)
   }
 
-  // Handler ketika start quiz23212
   const handleStartQuiz = () => {
     if (selectedQuiz) {
       localStorage.setItem("selectedQuizId", selectedQuiz.id)
@@ -384,7 +386,6 @@ export default function SelectQuizContent({
 
         <div className="max-w-5xl mx-auto mt-[-5px] sm:mt-[-10px]">
           <div className="mb-4 sm:mb-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 lg:gap-4">
-            {/* Search and Category Row */}
             <div className="flex flex-1 items-center gap-2 sm:gap-3 order-2 lg:order-1">
               <div className="relative flex-1 group">
                 <Input
@@ -404,15 +405,24 @@ export default function SelectQuizContent({
                 <Button onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)} className="w-full h-10 bg-white border-2 border-black rounded-none shadow-lg text-black hover:bg-gray-100 flex items-center justify-between px-2 sm:px-3">
                   <div className="flex items-center">
                     <div className="w-3.5 h-3.5 mr-1.5">{getCategoryIcon(categoryFilter)}</div>
-                    <span className="font-bold text-[6.5px] sm:text-[7.5px] xl:text-[8.5px] truncate max-w-[85px] sm:max-w-none pixel-font leading-none">{categoryFilter === "all" ? t('selectQuiz.allCategories') : translateCategory(categoryFilter)}</span>
+                    <span className="font-bold text-[6.5px] sm:text-[7.5px] xl:text-[8.5px] truncate max-w-[85px] sm:max-w-none pixel-font leading-none">
+                      {categoryFilter === "all" ? t('selectQuiz.allCategories') : translateCategory(categoryFilter)}
+                    </span>
                   </div>
                   {isSelectAllExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                 </Button>
                 {isSelectAllExpanded && (
                   <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-black shadow-lg mt-1 max-h-[220px] overflow-y-auto">
                     {categories.map((cat) => (
-                      <button key={cat.value} onClick={() => { setCategoryFilter(cat.value); setIsSelectAllExpanded(false) }} className={`w-full text-left px-3 py-2 text-[8px] xl:text-[9px] pixel-font hover:bg-gray-200 flex items-center justify-between h-11 ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}>
-                        <div className="flex items-center justify-center gap-2"><div className="w-3.5 h-3.5">{cat.icon}</div><span>{cat.label}</span></div>
+                      <button
+                        key={cat.value}
+                        onClick={() => { setCategoryFilter(cat.value); setIsSelectAllExpanded(false) }}
+                        className={`w-full text-left px-3 py-2 text-[8px] xl:text-[9px] pixel-font hover:bg-gray-200 flex items-center justify-between h-11 ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <div className="w-3.5 h-3.5">{cat.icon}</div>
+                          <span>{t(cat.labelKey)}</span>
+                        </div>
                         {categoryFilter === cat.value && <Check className="h-4 w-4 text-green-600" />}
                       </button>
                     ))}
@@ -421,7 +431,6 @@ export default function SelectQuizContent({
               </div>
             </div>
 
-            {/* Tabs Section */}
             <div className="flex gap-2 shrink-0 order-1 lg:order-2">
               <TabButton
                 active={activeTab === "my-quiz"}
@@ -548,6 +557,11 @@ function QuizDetailDialog({
   favoriteCount?: number;
 }) {
   const { t } = useTranslation()
+
+  const translateCategory = (category: string | undefined) => {
+    return translateCategoryFn(category, t)
+  }
+
   if (!quiz) return null
 
   const totalQuestions = quiz.questions?.length || 0
@@ -560,29 +574,24 @@ function QuizDetailDialog({
       <DialogContent
         className="bg-linear-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden [&>button:last-child]:hidden"
       >
-        {/* Header with category color bar */}
         <div className={`h-2 ${getCategoryColor(quiz.category)}`}></div>
 
         <div className="p-6 pt-1">
-          {/* Category Badge - Top Left */}
           <div className="mb-4">
             <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz.category)} text-white uppercase`}>
               <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz.category)}`}>
-                {quiz.category || 'General'}
+                {translateCategory(quiz.category)}
               </span>
             </div>
           </div>
 
           <div className="space-y-4">
             <div className="space-y-2">
-              {/* Title */}
               <div>
                 <h3 className="text-white text-3xl font-bold pixel-font wrap-break-word uppercase">
                   {quiz.title}
                 </h3>
               </div>
-
-              {/* Description */}
               <div>
                 <p className="text-white/70 text-sm pixel-font-sm leading-relaxed">
                   {description}
@@ -593,9 +602,7 @@ function QuizDetailDialog({
             <Separator className="bg-white/30" />
 
             <div className="space-y-2">
-              {/* Stats Row 1 - Questions & Favorites */}
               <div className="grid grid-cols-2 gap-1">
-                {/* Questions */}
                 <div className="bg-black/20 border border-white/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <HelpCircle className="h-4 w-4 text-white" />
@@ -606,7 +613,6 @@ function QuizDetailDialog({
                   <p className="text-white text-3xl font-bold pixel-font">{totalQuestions}</p>
                 </div>
 
-                {/* Favorites */}
                 <div className="bg-black/20 border border-white/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Star className="h-4 w-4 text-yellow-400" />
@@ -618,9 +624,7 @@ function QuizDetailDialog({
                 </div>
               </div>
 
-              {/* Stats Row 2 - Language & Played */}
               <div className="grid grid-cols-2 gap-1">
-                {/* Language */}
                 <div className="bg-black/20 border border-white/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Languages className="h-4 w-4 text-white" />
@@ -631,7 +635,6 @@ function QuizDetailDialog({
                   <p className="text-white text-base font-bold pixel-font">{language}</p>
                 </div>
 
-                {/* Played */}
                 <div className="bg-black/20 border border-white/30 rounded-lg p-3">
                   <div className="flex items-center gap-2 mb-1">
                     <Play className="h-4 w-4 text-white" />
@@ -645,7 +648,6 @@ function QuizDetailDialog({
             </div>
           </div>
 
-          {/* Buttons - Hanya CLOSE dan START QUIZ */}
           <div className="flex gap-3 mt-6">
             <Button
               onClick={() => onOpenChange(false)}
@@ -675,6 +677,12 @@ function TabButton({ active, onClick, icon, label }: any) {
 }
 
 function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategoryColor, getQuizBackgroundImage }: any) {
+  const { t } = useTranslation()
+
+  const translateCategory = (category: string | undefined) => {
+    return translateCategoryFn(category, t)
+  }
+
   return (
     <div
       onClick={() => onQuizClick(quiz)}
@@ -692,7 +700,9 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
       <div className="absolute top-1.5 left-1.5 flex flex-col gap-1.5">
         <div className={`px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-white/20 backdrop-blur-md ${getCategoryColor(quiz.category)}`}>
           <div className="w-0.5 h-0.5 rounded-full bg-white animate-pulse"></div>
-          <span className="text-[5.5px] font-bold text-white uppercase tracking-wider pixel-font leading-none">{quiz.category || 'General'}</span>
+          <span className="text-[5.5px] font-bold text-white uppercase tracking-wider pixel-font leading-none">
+            {translateCategory(quiz.category)}
+          </span>
         </div>
       </div>
 

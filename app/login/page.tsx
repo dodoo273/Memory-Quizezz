@@ -11,8 +11,10 @@ import { useAuth } from "@/contexts/AuthContext"
 import Image from "next/image"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { useTranslation } from "react-i18next"
 
 export default function LoginPage() {
+  const { t } = useTranslation()
   const router = useRouter()
   const { user } = useAuth()
   const isAuthenticated = !!user
@@ -25,17 +27,15 @@ export default function LoginPage() {
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
-  // Redirect logic is now handled by AuthGuard
-
   // Handle error parameters from URL
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
     const error = urlParams.get('error')
 
     if (error === 'auth_failed') {
-      setErrors({ general: "Authentication failed. Please try again." })
+      setErrors({ general: t('login.authFailed') || "Authentication failed. Please try again." })
     }
-  }, [])
+  }, [t])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
@@ -56,13 +56,13 @@ export default function LoginPage() {
     const newErrors: { [key: string]: string } = {}
 
     if (!formData.email) {
-      newErrors.email = "Email or Username is required"
+      newErrors.email = t('login.emailRequired') || "Email or Username is required"
     }
 
     if (!formData.password) {
-      newErrors.password = "Password is required"
+      newErrors.password = t('login.passwordRequired') || "Password is required"
     } else if (formData.password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters"
+      newErrors.password = t('login.passwordMinLength') || "Password must be at least 6 characters"
     }
 
     setErrors(newErrors)
@@ -94,7 +94,7 @@ export default function LoginPage() {
 
         if (profileError || !profile) {
           console.error("Username lookup error:", profileError)
-          setErrors({ general: "Email/Username atau password salah" })
+          setErrors({ general: t('login.invalidCredentials') || "Email/Username or password is incorrect" })
           setIsLoading(false)
           return
         }
@@ -108,13 +108,13 @@ export default function LoginPage() {
 
       if (error) {
         console.error("Login error:", error)
-        setErrors({ general: "Email/Username atau password salah" })
+        setErrors({ general: t('login.invalidCredentials') || "Email/Username or password is incorrect" })
       } else if (data.user) {
         // Successfully logged in, redirect will happen via useEffect
       }
     } catch (error) {
       console.error("Login error:", error)
-      setErrors({ general: "Kata salah" })
+      setErrors({ general: t('login.wrongPassword') || "Wrong password" })
     } finally {
       setIsLoading(false)
     }
@@ -142,8 +142,6 @@ export default function LoginPage() {
         redirectUrl += `?redirect=${redirectPath}&room=${roomCode}`
       }
 
-
-
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
@@ -153,11 +151,11 @@ export default function LoginPage() {
 
       if (error) {
         console.error("Google login error:", error)
-        setErrors({ general: "Failed to login with Google. Please try again." })
+        setErrors({ general: t('login.googleFailed') || "Failed to login with Google. Please try again." })
       }
     } catch (error) {
       console.error("Google login error:", error)
-      setErrors({ general: "Failed to login with Google. Please try again." })
+      setErrors({ general: t('login.googleFailed') || "Failed to login with Google. Please try again." })
     } finally {
       setIsGoogleLoading(false)
     }
@@ -183,9 +181,7 @@ export default function LoginPage() {
       <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8 min-h-screen flex flex-col justify-center">
         {/* Header */}
         <div className="absolute top-4 right-4 z-50">
-
           <GameForSmartLogo />
-
         </div>
 
         {/* Login Form */}
@@ -212,7 +208,7 @@ export default function LoginPage() {
                       {isGoogleLoading ? (
                         <div className="flex items-center gap-2">
                           <div className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-lg sm:text-xl font-bold">CONNECTING...</span>
+                          <span className="text-lg sm:text-xl font-bold">{t('common.loading')}</span>
                         </div>
                       ) : (
                         <>
@@ -227,7 +223,7 @@ export default function LoginPage() {
                               </svg>
                             </span>
                             <span className="text-xs sm:text-sm font-extrabold tracking-tight drop-shadow-[0_1px_0_rgba(0,0,0,0.35)] pixel-font">
-                              Sign in with Google
+                              {t('login.signInWithGoogle')}
                             </span>
                           </div>
                         </>
@@ -245,13 +241,12 @@ export default function LoginPage() {
                 {/* Divider */}
                 <div className="flex items-center gap-4 pb-4">
                   <div className="flex-1 h-px bg-white/30"></div>
-                  <span className="text-white/70 font-bold text-[10px] pixel-font">OR</span>
+                  <span className="text-white/70 font-bold text-[10px] pixel-font">{t('login.or')}</span>
                   <div className="flex-1 h-px bg-white/30"></div>
                 </div>
 
                 {/* Email Field */}
                 <div className="space-y-2">
-
                   <div className="relative">
                     <div className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 sm:w-6 sm:h-6 bg-green-500 border border-black rounded flex items-center justify-center">
                       <Mail className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
@@ -259,7 +254,7 @@ export default function LoginPage() {
                     <Input
                       type="text"
                       name="email"
-                      placeholder="Enter your email or username"
+                      placeholder={t('login.emailPlaceholder')}
                       value={formData.email}
                       onChange={handleInputChange}
                       className={`pl-10 sm:pl-12 h-10 sm:h-12 bg-white border-2 border-black rounded-none shadow-lg font-mono text-sm sm:text-base text-black placeholder:text-gray-400 placeholder:text-[8px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 ${errors.email ? 'border-red-500' : ''
@@ -273,7 +268,6 @@ export default function LoginPage() {
 
                 {/* Password Field */}
                 <div className="space-y-2">
-
                   <div className="relative">
                     <div className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 sm:w-6 sm:h-6 bg-red-500 border border-black rounded flex items-center justify-center">
                       <Lock className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
@@ -281,7 +275,7 @@ export default function LoginPage() {
                     <Input
                       type={showPassword ? "text" : "password"}
                       name="password"
-                      placeholder="Enter your password"
+                      placeholder={t('login.passwordPlaceholder')}
                       value={formData.password}
                       onChange={handleInputChange}
                       className={`pl-10 sm:pl-12 pr-10 sm:pr-12 h-10 sm:h-12 bg-white border-2 border-black rounded-none shadow-lg font-mono text-sm sm:text-base text-black placeholder:text-gray-400 placeholder:text-[8px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 ${errors.password ? 'border-red-500' : ''
@@ -316,17 +310,17 @@ export default function LoginPage() {
                       {isLoading ? (
                         <div className="flex items-center gap-2">
                           <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-xs sm:text-sm font-bold pixel-font">LOGGING IN...</span>
+                          <span className="text-xs sm:text-sm font-bold pixel-font">{t('common.loading')}</span>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center gap-2 sm:gap-4">
-                          <span className="text-sm sm:text-base font-bold pixel-font">LOGIN</span>
+                          <span className="text-sm sm:text-base font-bold pixel-font">{t('menu.login')}</span>
                         </div>
                       )}
                     </Button>
                   </div>
                   {/* General Error Message */}
-                  {errors.general && (
+                  {errors.general && !errors.general.includes('Google') && (
                     <div className="pt-2">
                       <p className="text-red-400 text-[10px] font-bold pixel-font text-center">{errors.general}</p>
                     </div>
@@ -335,18 +329,16 @@ export default function LoginPage() {
                   {/* Register Link */}
                   <div className="text-center pt-4">
                     <p className="text-white text-[10px] pixel-font">
-                      Don't have an account?{" "}
+                      {t('login.noAccount')}{" "}
                       <a
                         href="https://gameforsmart2025.vercel.app/auth/register"
                         className="text-cyan-400 hover:text-cyan-300 font-bold hover:underline transition-colors"
                       >
-                        Register
+                        {t('login.register')}
                       </a>
                     </p>
                   </div>
                 </div>
-
-
               </form>
             </div>
           </div>
