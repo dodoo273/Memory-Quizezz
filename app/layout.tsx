@@ -13,13 +13,19 @@ export const viewport = {
 }
 
 export const metadata: Metadata = {
-  title: 'Memory Quiz',
+  title: {
+    template: '%s | MemoryQuiz',
+    default: 'MemoryQuiz',
+  },
   description: 'TEST YOUR MEMORY!',
   generator: 'v0.app',
   manifest: '/site.webmanifest',
   metadataBase: new URL('https://memorygame-quiz.vercel.app'),
   openGraph: {
-    title: 'Memory Quiz',
+    title: {
+      template: '%s | MemoryQuiz',
+      default: 'Memory Quiz',
+    },
     description: 'TEST YOUR MEMORY!',
     url: 'https://memorygame-quiz.vercel.app',
     siteName: 'Memory Quiz',
@@ -36,7 +42,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Memory Quiz',
+    title: {
+      template: '%s | MemoryQuiz',
+      default: 'Memory Quiz',
+    },
     description: 'TEST YOUR MEMORY!',
     images: ['/images/memoryquizv4.webp'],
   },
