@@ -44,7 +44,7 @@ export const CachedImage = memo(function CachedImage({
 
         // For priority images, preload them
         if (priority && typeof window !== 'undefined') {
-            const img = new Image()
+            const img = new window.Image()
             img.onload = () => {
                 imageCache.add(src)
                 setIsLoaded(true)
@@ -116,7 +116,7 @@ export function preloadImages(urls: string[]): Promise<void[]> {
                 return
             }
 
-            const img = new Image()
+            const img = new window.Image()
             img.onload = () => {
                 imageCache.add(url)
                 resolve()

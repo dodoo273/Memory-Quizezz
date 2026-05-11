@@ -24,8 +24,8 @@ function JoinPageContent() {
   const searchParams = useSearchParams()
   const pathname = usePathname()
   const router = useRouter()
+  const { t } = useTranslation()
 
-  // Calculate if coming from URL synchronously to avoid flash
   const roomCodeParam = searchParams.get("room")
   const pathParts = pathname?.split('/').filter(Boolean) || []
   const roomCodePath = (pathParts[0] === 'join' && pathParts[1] && /^[A-Z0-9]{6}$/i.test(pathParts[1])) ? pathParts[1] : null
@@ -35,7 +35,6 @@ function JoinPageContent() {
   const { user, profile: userProfile, loading: authLoading } = useAuth()
   const isAuthenticated = !!user
 
-  // Nickname diambil dari Google profile, tidak bisa diubah user
   const displayName = userProfile?.username || userProfile?.nickname || userProfile?.email?.split('@')[0] || "Player"
 
   const [roomCode, setRoomCode] = useState("")
@@ -52,15 +51,14 @@ function JoinPageContent() {
   const [autoJoinAttempted, setAutoJoinAttempted] = useState(false)
   const [roomCodeError, setRoomCodeError] = useState("")
   const [showScanner, setShowScanner] = useState(false)
-  const { t } = useTranslation()
 
   // Show toast if player was redirected because host left
   useEffect(() => {
     const message = searchParams.get("message")
     if (message === 'host-left') {
       toast({
-        title: "Session Ended",
-        description: "The host has left the room. Please join another room.",
+        title: t('join.sessionEnded'),
+        description: t('join.hostLeft'),
         duration: 5000,
       })
       if (typeof window !== 'undefined') {
@@ -69,7 +67,7 @@ function JoinPageContent() {
         window.history.replaceState({}, '', url.toString())
       }
     }
-  }, [searchParams, toast])
+  }, [searchParams, toast, t])
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -79,7 +77,6 @@ function JoinPageContent() {
   }, [authLoading, isAuthenticated, router])
 
   useEffect(() => {
-    // Only set room code from URL, validation/auto-join handled separately
     const roomFromUrl = searchParams.get("room")
     if (roomFromUrl) {
       setRoomCode(roomFromUrl.toUpperCase())
@@ -92,7 +89,6 @@ function JoinPageContent() {
       }
     }
 
-    // Initialize session and get existing player data
     const initializeSession = async () => {
       try {
         const existingSessionId = sessionManager.getSessionIdFromStorage()
@@ -126,7 +122,6 @@ function JoinPageContent() {
     initializeSession()
   }, [searchParams, pathname, router])
 
-  // Set avatar from Google profile if available and user hasn't changed manually
   useEffect(() => {
     if (!authLoading && isAuthenticated && userProfile) {
       if (userProfile.avatar_url && !userChangedAvatar) {
@@ -135,7 +130,6 @@ function JoinPageContent() {
     }
   }, [authLoading, isAuthenticated, userProfile, userChangedAvatar])
 
-  // Function to extract room code from URL
   const extractRoomCodeFromUrl = (url: string): string => {
     try {
       const urlObj = new URL(url)
@@ -156,7 +150,6 @@ function JoinPageContent() {
     return ""
   }
 
-  // Handle paste event to extract room code from URL
   const handlePaste = (e: React.ClipboardEvent) => {
     const pastedText = e.clipboardData.getData('text')
     const extractedCode = extractRoomCodeFromUrl(pastedText)
@@ -166,7 +159,6 @@ function JoinPageContent() {
     }
   }
 
-  // Handle QR code scan
   const handleQRScan = (data: string) => {
     const extractedCode = extractRoomCodeFromUrl(data)
     if (extractedCode) {
@@ -177,25 +169,21 @@ function JoinPageContent() {
   }
 
   const handleJoinRoom = useCallback(async () => {
-    // Clear previous validation errors
     setRoomCodeError("")
     setRoomError("")
 
-    // Check if user is authenticated
     if (!isAuthenticated) {
       router.push('/login?redirect=/join')
       return
     }
 
-    // Validate room code
     if (!roomCode.trim()) {
-      setRoomCodeError("Room code belum diisi")
+      setRoomCodeError(t('join.roomCodeEmpty'))
       return
     }
 
-    // Validate display name (should always be available from Google)
     if (!displayName.trim()) {
-      setRoomError("Unable to get your name from Google account. Please try logging out and back in.")
+      setRoomError(t('join.nameError'))
       return
     }
 
@@ -209,7 +197,7 @@ function JoinPageContent() {
     const room = await roomManager.getRoom(roomCode)
 
     if (!room) {
-      setRoomError("Room not found. Please check the room code.")
+      setRoomError(t('join.roomNotFound'))
       setIsJoining(false)
       setHasClickedJoin(false)
       setShowAutoJoinScreen(false)
@@ -217,14 +205,13 @@ function JoinPageContent() {
     }
 
     if (room.gameStarted) {
-      setRoomError("This game has already started. Please join a new room.")
+      setRoomError(t('join.gameStarted'))
       setIsJoining(false)
       setHasClickedJoin(false)
       setShowAutoJoinScreen(false)
       return
     }
 
-    // Check if player already exists in room by name (from Google)
     const existingPlayer = room.players.find((p: any) =>
       p.nickname === displayName.trim() && p.avatar === selectedAvatar
     )
@@ -250,7 +237,6 @@ function JoinPageContent() {
       }
     }
 
-    // Get profile ID from profiles table by email
     let profileId: string | null = null
     if (isAuthenticated && userProfile?.email) {
       console.log('[Join] Getting profile ID for email:', userProfile.email)
@@ -322,15 +308,15 @@ function JoinPageContent() {
       await new Promise(resolve => setTimeout(resolve, 100))
       router.push(`/waiting-room/${roomCode}`)
     } else {
-      setRoomError("Failed to join room. Please try again.")
+      setRoomError(t('join.failedToJoin'))
       setHasClickedJoin(false)
       setShowAutoJoinScreen(false)
     }
 
     setIsJoining(false)
-  }, [roomCode, selectedAvatar, isJoining, hasClickedJoin, isAuthenticated, userProfile, displayName, playerId, router, toast])
+  }, [roomCode, selectedAvatar, isJoining, hasClickedJoin, isAuthenticated, userProfile, displayName, playerId, router, toast, t])
 
-  // Auto-join effect for users coming from Link/QR
+  // Auto-join effect
   useEffect(() => {
     if (isFromUrl && !autoJoinAttempted && !authLoading && sessionChecked && isAuthenticated && displayName) {
       if (roomCode && selectedAvatar && roomCode.length === 6) {
@@ -356,7 +342,6 @@ function JoinPageContent() {
     handleJoinRoom
   ])
 
-  // Show loading while checking auth
   if (authLoading) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -367,8 +352,8 @@ function JoinPageContent() {
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
                 <Play className="h-8 w-8 text-black animate-spin" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
-              <p className="text-white/80 pixel-font-sm">CHECKING ACCOUNT</p>
+              <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
+              <p className="text-white/80 pixel-font-sm">{t('join.checkingAccount')}</p>
             </div>
           </div>
         </div>
@@ -376,7 +361,6 @@ function JoinPageContent() {
     )
   }
 
-  // Show auto-join screen
   if (showAutoJoinScreen && isFromUrl && isAuthenticated) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -392,9 +376,9 @@ function JoinPageContent() {
                 )}
               </div>
               <h3 className="text-lg font-bold text-white mb-2 pixel-font">
-                {isJoining ? "JOINING ROOM..." : "CHECKING ROOM..."}
+                {isJoining ? t('join.joining') : t('join.checkingRoom')}
               </h3>
-              <p className="text-white/80 pixel-font-sm">WELCOME, {displayName.toUpperCase()}</p>
+              <p className="text-white/80 pixel-font-sm">{t('join.welcome')}, {displayName.toUpperCase()}</p>
             </div>
           </div>
         </div>
@@ -404,28 +388,23 @@ function JoinPageContent() {
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      {/* Pixel Grid Background */}
       <div className="absolute inset-0 opacity-20">
         <div className="pixel-grid"></div>
       </div>
 
-      {/* Floating Pixel Elements */}
       <div className="absolute inset-0 overflow-hidden">
         <FloatingPixelElements />
       </div>
 
-      {/* Retro Scanlines */}
       <div className="absolute inset-0 opacity-10">
         <div className="scanlines"></div>
       </div>
 
       <div className="relative z-10 container mx-auto px-4 py-2 sm:py-4">
-        {/* Top-right GameForSmart Logo */}
         <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20">
           <GameForSmartLogo />
         </div>
 
-        {/* Header */}
         <div className="flex items-center gap-2 sm:gap-4">
           <Link href="/">
             <div className="relative pixel-button-container">
@@ -443,17 +422,14 @@ function JoinPageContent() {
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-card-shadow"></div>
             <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-card-main">
               <div className="p-4 sm:p-6 space-y-4 sm:space-y-6">
-                {/* Pixel Header */}
                 <div className="text-center space-y-2">
                   <div className="inline-block bg-white rounded px-3 sm:px-4 py-1 sm:py-2 border-2 border-black transform -rotate-1 shadow-lg">
-                    <h2 className="text-lg sm:text-xl font-bold text-black pixel-font">JOIN ROOM</h2>
+                    <h2 className="text-lg sm:text-xl font-bold text-black pixel-font">{t('join.joinRoom')}</h2>
                   </div>
                 </div>
 
-                {/* User Info from Google */}
                 <div className="bg-white border-2 border-black rounded p-3 sm:p-4">
                   <div className="flex items-center gap-3">
-                    {/* TAMPILKAN AVATAR YANG DIPILIH, BUKAN DARI GOOGLE */}
                     {selectedAvatar ? (
                       <Image
                         src={selectedAvatar}
@@ -486,13 +462,11 @@ function JoinPageContent() {
                   </div>
                 </div>
 
-                {/* Pixel Input Fields */}
                 <div className="space-y-3 sm:space-y-4">
-                  {/* Room Code Input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="inline-block bg-white rounded px-2 py-1 border border-black">
-                        <Label htmlFor="roomCode" className="text-black font-bold text-xs sm:text-sm">ROOM CODE</Label>
+                        <Label htmlFor="roomCode" className="text-black font-bold text-xs sm:text-sm">{t('join.roomCode')}</Label>
                       </div>
                       <Button
                         type="button"
@@ -500,14 +474,14 @@ function JoinPageContent() {
                         className="flex items-center gap-2 bg-white hover:bg-gray-100 border-2 border-black rounded px-3 py-1 text-black font-bold text-xs sm:text-sm transform hover:scale-105 transition-all duration-200 min-h-9"
                       >
                         <Camera className="h-4 w-4" />
-                        <span>SCAN</span>
+                        <span>{t('join.scan')}</span>
                       </Button>
                     </div>
                     <div className="relative">
                       <Input
                         id="roomCode"
                         type="text"
-                        placeholder="Enter 6-digit room code"
+                        placeholder={t('join.enterRoomCode')}
                         value={roomCode}
                         onChange={(e) => {
                           const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
@@ -533,10 +507,9 @@ function JoinPageContent() {
                     )}
                   </div>
 
-                  {/* Avatar Section */}
                   <div className="space-y-2">
                     <div className="inline-block bg-white rounded px-2 py-1 border border-black">
-                      <Label className="text-black font-bold text-xs sm:text-sm">CHOOSE AVATAR</Label>
+                      <Label className="text-black font-bold text-xs sm:text-sm">{t('join.chooseAvatar')}</Label>
                     </div>
                     <div className="bg-white border-2 border-black rounded p-2 sm:p-3">
                       <AvatarSelector
@@ -547,14 +520,13 @@ function JoinPageContent() {
                     </div>
                   </div>
 
-                  {/* Join Button */}
                   <div className="pt-3 sm:pt-4">
                     <Button
                       className="w-full bg-green-500 hover:bg-green-600 border-2 border-black rounded-none shadow-lg font-bold text-black text-base sm:text-lg py-3 sm:py-3 transform hover:scale-105 transition-all duration-200 min-h-11"
                       onClick={handleJoinRoom}
                       disabled={isJoining || hasClickedJoin || !roomCode.trim()}
                     >
-                      {isJoining ? "JOINING..." : hasClickedJoin ? "PROCESSING..." : "JOIN ROOM"}
+                      {isJoining ? t('join.joining') : hasClickedJoin ? t('join.processing') : t('join.joinRoom')}
                     </Button>
                   </div>
                 </div>
@@ -564,7 +536,6 @@ function JoinPageContent() {
         </div>
       </div>
 
-      {/* QR Scanner Modal */}
       {showScanner && (
         <QRScanner
           onScan={handleQRScan}
@@ -621,6 +592,7 @@ function FloatingPixelElements() {
 }
 
 export default function JoinPage() {
+  const { t } = useTranslation()
   return (
     <Suspense fallback={
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -631,8 +603,8 @@ export default function JoinPage() {
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
                 <Play className="h-8 w-8 text-black animate-spin" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
-              <p className="text-white/80 pixel-font-sm">PREPARING JOIN PAGE</p>
+              <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
+              <p className="text-white/80 pixel-font-sm">{t('join.preparingJoinPage')}</p>
             </div>
           </div>
         </div>

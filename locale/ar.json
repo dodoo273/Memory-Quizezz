@@ -72,7 +72,11 @@
         "cancel": "إلغاء",
         "deleting": "جاري الحذف...",
         "home": "الرئيسية",
-        "restart": "إعادة"
+        "restart": "إعادة",
+        "search": "بحث",
+        "leave": "مغادرة",
+        "kick": "طرد",
+        "prev": "السابق"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -150,11 +154,15 @@
         "endGameTitle": "إنهاء اللعبة؟",
         "endGameDescription": "هل أنت متأكد أنك تريد إنهاء هذه اللعبة؟",
         "endGameCancel": "إلغاء",
-        "endGameConfirm": "نعم، إنهاء"
+        "endGameConfirm": "نعم، إنهاء",
+        "gameEnding": "انتهاء اللعبة...",
+        "finalizingScores": "إنهاء النتائج...",
+        "redirectingInSeconds": "جاري التوجيه خلال 5 ثوانٍ...",
+        "quizProgress": "تقدم الاختبار"
     },
     "lobby": {
         "title": "ردهة اللعبة",
-        "loading": "تحميل...",
+        "loading": "جاري التحميل...",
         "roomCode": "رمز الغرفة",
         "copy": "نسخ",
         "copied": "تم النسخ!",
@@ -163,7 +171,7 @@
         "startGame": "بدء اللعبة",
         "playersWaiting": "لاعبين في الانتظار",
         "player": "لاعب",
-        "players": "اللاعبين",
+        "players": "لاعبين",
         "waiting": "في انتظار المضيف للبدء...",
         "minPlayers": "تحتاج إلى لاعب واحد على الأقل للبدء",
         "kickPlayer": "طرد",
@@ -184,7 +192,7 @@
         "cancel": "إلغاء",
         "shareTitle": "انضم إلى لعبة اختبار الذاكرة الخاصة بي!",
         "shareText": "انضم إلى لعبة الاختبار الخاصة بي باستخدام هذا الرابط أو رمز الغرفة:",
-        "qrCodeTitle": "مسح للانضمام",
+        "qrCodeTitle": "امسح للانضمام",
         "qrCodeDesc": "يمكن للاعبين مسح رمز QR هذا للانضمام إلى اللعبة",
         "close": "إغلاق",
         "waitingForPlayers": "في انتظار انضمام اللاعبين...",
@@ -231,7 +239,14 @@
         "loadingResults": "جاري تحميل النتائج...",
         "preparingResults": "تجهيز النتائج",
         "gameResults": "نتائج اللعبة",
-        "champion": "بطل"
+        "champion": "بطل",
+        "shareCodeDesc": "شارك هذا الرمز مع أصدقائك",
+        "shareLinkDesc": "أرسل هذا الرابط إلى أصدقائك",
+        "createNewRoom": "إنشاء غرفة جديدة",
+        "roomNotFoundDesc": "قد تكون الغرفة مغلقة أو غادر المضيف",
+        "initializing": "جاري التهيئة...",
+        "creatingRoom": "جاري إنشاء الغرفة...",
+        "goingToMonitor": "الانتقال إلى صفحة المراقبة"
     },
     "pwa": {
         "installApp": "تثبيت التطبيق",
@@ -240,7 +255,25 @@
         "later": "لاحقاً"
     },
     "join": {
-        "playingAs": "يلعب كـ"
+        "playingAs": "اللعب كـ",
+        "joinRoom": "انضم للغرفة",
+        "roomCode": "رمز الغرفة",
+        "scan": "مسح",
+        "chooseAvatar": "اختر الصورة الرمزية",
+        "enterRoomCode": "أدخل رمز الغرفة المكون من 6 أرقام",
+        "joining": "جاري الانضمام...",
+        "processing": "جاري المعالجة...",
+        "checkingRoom": "جاري فحص الغرفة...",
+        "checkingAccount": "جاري فحص الحساب",
+        "welcome": "مرحباً",
+        "roomNotFound": "الغرفة غير موجودة. يرجى التحقق من رمز الغرفة.",
+        "gameStarted": "اللعبة قد بدأت بالفعل. يرجى الانضمام إلى غرفة جديدة.",
+        "failedToJoin": "فشل الانضمام إلى الغرفة. يرجى المحاولة مرة أخرى.",
+        "sessionEnded": "انتهت الجلسة",
+        "hostLeft": "غادر المضيف الغرفة. يرجى الانضمام إلى غرفة أخرى.",
+        "roomCodeEmpty": "رمز الغرفة مطلوب",
+        "nameError": "تعذر الحصول على اسمك. يرجى تسجيل الخروج وتسجيل الدخول مرة أخرى.",
+        "preparingJoinPage": "جاري تجهيز صفحة الانضمام"
     },
     "groups": {
         "inviteGroups": "دعوة المجموعات",
@@ -260,7 +293,8 @@
         "member": "عضو",
         "members": "أعضاء",
         "noDescription": "لا يوجد وصف",
-        "inviteNote": "يمكن للمالك والمدير فقط دعوة المجموعات إلى هذه اللعبة"
+        "inviteNote": "يمكن للمالك والمدير فقط دعوة المجموعات إلى هذه اللعبة",
+        "memberCannotInvite": "أنت عضو في هذه المجموعة"
     },
     "friends": {
         "inviteFriends": "دعوة الأصدقاء",
@@ -281,5 +315,49 @@
         "score": "النتيجة",
         "time": "الوقت",
         "statistics": "الإحصائيات"
+    },
+    "login": {
+        "signInWithGoogle": "تسجيل الدخول بواسطة Google",
+        "or": "أو",
+        "emailPlaceholder": "أدخل بريدك الإلكتروني أو اسم المستخدم",
+        "passwordPlaceholder": "أدخل كلمة المرور",
+        "emailRequired": "البريد الإلكتروني أو اسم المستخدم مطلوب",
+        "passwordRequired": "كلمة المرور مطلوبة",
+        "passwordMinLength": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل",
+        "invalidCredentials": "البريد الإلكتروني/اسم المستخدم أو كلمة المرور غير صحيحة",
+        "wrongPassword": "كلمة المرور غير صحيحة",
+        "googleFailed": "فشل تسجيل الدخول بواسطة Google. يرجى المحاولة مرة أخرى.",
+        "authFailed": "فشل المصادقة. يرجى المحاولة مرة أخرى.",
+        "noAccount": "ليس لديك حساب؟",
+        "register": "تسجيل"
+    },
+    "logout": {
+        "title": "تأكيد",
+        "confirmMessage": "هل أنت متأكد أنك تريد تسجيل الخروج"
+    },
+    "toast": {
+        "inviteFriend": "تم إرسال الدعوة إلى {{name}} !!",
+        "inviteGroup": "تم إرسال {{count}} دعوة إلى {{name}} !!",
+        "noMembersToInvite": "لا يمكن دعوة {{name}} - أنت فقط المالك، لا يوجد أعضاء آخرين"
+    },
+    "waitingRoom": {
+        "title": "غرفة الانتظار",
+        "connectingToRoom": "جارٍ الاتصال بالغرفة",
+        "loadingRoom": "جارٍ تحميل الغرفة...",
+        "pleaseWait": "يرجى الانتظار",
+        "roomNotFound": "الغرفة غير موجودة",
+        "roomNotFoundDesc": "قد تكون الغرفة مغلقة أو غادر المضيف",
+        "tryToRejoin": "محاولة إعادة الانضمام",
+        "joinDifferentRoom": "الانضمام إلى غرفة مختلفة",
+        "startingQuiz": "بدء الاختبار...",
+        "redirectingToGame": "جارٍ التوجيه إلى اللعبة",
+        "newPlayerJoined": "انضم لاعب جديد!",
+        "refreshingPlayerList": "تحديث قائمة اللاعبين...",
+        "leaveRoom": "مغادرة الغرفة",
+        "leaveRoomShort": "مغادرة",
+        "leaveRoomTitle": "مغادرة الغرفة؟",
+        "leaveRoomDesc": "هل أنت متأكد أنك تريد مغادرة هذه الغرفة؟",
+        "gameStartingSoon": "ستبدأ اللعبة قريباً...",
+        "waitingForHost": "في انتظار المضيف لبدء اللعبة..."
     }
 }

@@ -18,8 +18,15 @@ import { useTranslation } from "react-i18next"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { supabase } from "@/lib/supabase"
-import { UsersIcon, Crown, Shield, User, Send, CheckCircle } from "lucide-react"
+import { UsersIcon, Crown, Shield, User, Send, CheckCircle, Lock } from "lucide-react"
 import { FullscreenButton } from "@/components/FullscreenButton"
+import { ToastNotification } from "@/components/toast-notification"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 function LobbyPageContent() {
   const params = useParams()
@@ -72,6 +79,26 @@ function LobbyPageContent() {
 
 
   const currentRoom = room
+
+  const [inviteToast, setInviteToast] = useState<{
+    open: boolean
+    type: "friend" | "group" | "error"
+    name: string
+    count?: number
+  }>({
+    open: false,
+    type: "friend",
+    name: "",
+    count: 0
+  })
+
+  const showInviteToast = (type: "friend" | "group" | "error", name: string, count?: number) => {
+    setInviteToast({ open: true, type, name, count })
+  }
+
+  const hideInviteToast = () => {
+    setInviteToast({ open: false, type: "friend", name: "", count: 0 })
+  }
 
   // Fetch current user profile
   const fetchCurrentUserProfile = async () => {
@@ -243,11 +270,7 @@ function LobbyPageContent() {
 
       setInvitedFriends(prev => [...prev, friend.id])
 
-      toast({
-        title: 'Invite Sent! 🎉',
-        description: `Invitation sent to ${friendName}`,
-        duration: 3000
-      })
+      showInviteToast("friend", friendName)
 
     } catch (error) {
       console.error('[DEBUG] Catch error:', error)
@@ -308,6 +331,7 @@ function LobbyPageContent() {
       setLoadingGroups(false)
     }
   }
+
   // Invite group to room - REVISED (pakai game_pin, support dua format members)
   const inviteGroup = async (group: any) => {
     console.log('[DEBUG] inviteGroup called for:', group.id, group.name)
@@ -322,7 +346,6 @@ function LobbyPageContent() {
       console.log('[DEBUG] Profile:', profile?.id)
 
       if (!profile || !roomCode) {
-        console.error('[DEBUG] Missing data:', { profile: !!profile, roomCode })
         toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
         return
       }
@@ -331,12 +354,13 @@ function LobbyPageContent() {
 
       // Filter other members (exclude pengundang) - support dua format
       const otherMembers = members.filter((m: any) => {
-        const memberId = m.user_id || m.id  // support format lama (user_id) dan baru (id)
+        const memberId = m.user_id || m.id
         return memberId !== profile.id
       })
 
+      // ✅ CEK: Jika hanya 1 member (hanya owner sendiri), tampilkan notifikasi error
       if (otherMembers.length === 0) {
-        toast({ title: 'Info', description: 'No other members to invite', duration: 2000 })
+        showInviteToast("error", group.name)
         return
       }
 
@@ -360,7 +384,7 @@ function LobbyPageContent() {
       const { data: existingSession } = await supabase
         .from('game_sessions')
         .select('id')
-        .eq('game_pin', roomCode)  // ✅ pakai game_pin, BUKAN room_code
+        .eq('game_pin', roomCode)
         .maybeSingle()
 
       if (existingSession?.id) {
@@ -369,7 +393,7 @@ function LobbyPageContent() {
         const { data: newSession, error: sessionError } = await supabase
           .from('game_sessions')
           .insert({
-            game_pin: roomCode,  // ✅ pakai game_pin
+            game_pin: roomCode,
             status: 'waiting',
             created_at: new Date().toISOString()
           })
@@ -423,12 +447,7 @@ function LobbyPageContent() {
       console.log('[DEBUG] Success:', data?.length, 'notifications created')
       setInvitedGroups(prev => [...prev, group.id])
 
-      // Toast dengan jumlah undangan yang terkirim
-      toast({
-        title: 'Group Invited! 🎉',
-        description: `${notifications.length} invitation${notifications.length !== 1 ? 's' : ''} sent to ${group.name}`,
-        duration: 3000,
-      })
+      showInviteToast("group", group.name, notifications.length)
 
     } catch (error) {
       console.error('[DEBUG] Catch error:', error)
@@ -762,7 +781,7 @@ function LobbyPageContent() {
       await navigator.clipboard.writeText(shareUrl);
       toast({
         title: t('lobby.shareLinkCopied'),
-        description: "Send this link to your friends",
+        description: t('lobby.shareLinkDesc'),
       });
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 1500);
@@ -1088,14 +1107,21 @@ function LobbyPageContent() {
                 )}
 
                 <Dialog open={showQRModal} onOpenChange={setShowQRModal}>
-                  <DialogContent className="max-w-fit w-auto h-auto z-50 backdrop-blur-sm bg-white border-8 border-black shadow-2xl p-4 overflow-hidden">
+                  <DialogContent className="max-w-fit w-auto h-auto z-50 bg-transparent border-none shadow-none p-0 overflow-hidden">
                     <DialogTitle className="sr-only">QR Code</DialogTitle>
-                    <div className="flex justify-center items-center h-full w-full min-w-0 min-h-0 box-border overflow-hidden">
-                      {joinUrl && (
-                        <div className="flex items-center justify-center min-w-0 min-h-0 box-border overflow-hidden" style={{ maxWidth: 'calc(100% - 32px)', maxHeight: 'calc(100% - 32px)', width: `${qrSize}px`, height: `${qrSize}px` }}>
-                          <QRCodeSVG value={joinUrl} size={qrSize} style={{ display: 'block', width: `${qrSize}px`, height: `${qrSize}px`, maxWidth: '100%', maxHeight: '100%', boxSizing: 'border-box', flexShrink: 0 }} />
-                        </div>
-                      )}
+                    <div
+                      className="flex justify-center items-center p-4"
+                      onClick={() => setShowQRModal(false)}
+                    >
+                      <div
+                        className="bg-white p-5 rounded-xl"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <QRCodeSVG
+                          value={joinUrl}
+                          size={Math.min(window.innerWidth - 100, window.innerHeight - 100, 450)}
+                        />
+                      </div>
                     </div>
                   </DialogContent>
                 </Dialog>
@@ -1120,19 +1146,7 @@ function LobbyPageContent() {
 
                     {currentRoom && !gameStarted && (
                       <>
-                        <div className="relative pixel-button-container">
-                          <div className="absolute inset-0 bg-linear-to-br from-pink-600 to-rose-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                          <button
-                            onClick={() => {
-                              fetchFriends()
-                              setInviteFriendsOpen(true)
-                            }}
-                            className="relative bg-linear-to-br from-pink-500 to-rose-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-pink-400 hover:to-rose-500 transform hover:scale-105 transition-all duration-200 font-bold w-10 h-10 flex items-center justify-center"
-                            title={t('friends.inviteFriends')}
-                          >
-                            <UserPlus className="h-4 w-4" />
-                          </button>
-                        </div>
+
 
                         <div className="relative pixel-button-container">
                           <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -1144,7 +1158,39 @@ function LobbyPageContent() {
                             className="relative bg-linear-to-br from-blue-500 to-cyan-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-blue-400 hover:to-cyan-500 transform hover:scale-105 transition-all duration-200 font-bold w-10 h-10 flex items-center justify-center"
                             title={t('groups.inviteGroups')}
                           >
-                            <UsersIcon className="h-4 w-4" />
+                            <svg
+                              xmlns="http://www.w3.org/2000/svg"
+                              width="28"
+                              height="24"
+                              viewBox="0 0 28 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2"        // ← stroke-width → strokeWidth
+                              strokeLinecap="round"  // ← stroke-linecap → strokeLinecap
+                              strokeLinejoin="round" // ← stroke-linejoin → strokeLinejoin
+                              className="lucide lucide-users-plus h-5 w-5"  // ← class → className
+                            >
+                              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                              <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                              <circle cx="9" cy="7" r="4" />
+                              <line x1="24" y1="8" x2="24" y2="14" />
+                              <line x1="21" y1="11" x2="27" y2="11" />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <div className="relative pixel-button-container">
+                          <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-blue-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                          <button
+                            onClick={() => {
+                              fetchFriends()
+                              setInviteFriendsOpen(true)
+                            }}
+                            className="relative bg-linear-to-br from-blue-500 to-blue-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-blue-400 hover:to-blue-500 transform hover:scale-105 transition-all duration-200 font-bold w-10 h-10 flex items-center justify-center"
+                            title={t('friends.inviteFriends')}
+                          >
+                            <UserPlus className="h-4 w-4" />
                           </button>
                         </div>
                       </>
@@ -1204,11 +1250,11 @@ function LobbyPageContent() {
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between">
                         <Button onClick={goToPreviousPage} disabled={currentPage === 0} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          <ChevronLeft className="h-3 w-3" /> PREV
+                          <ChevronLeft className="h-3 w-3" /> {t('common.prev')}
                         </Button>
                         <span className="text-white text-xs pixel-font">{currentPage + 1} / {totalPages}</span>
                         <Button onClick={goToNextPage} disabled={currentPage === totalPages - 1} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          NEXT <ChevronRight className="h-3 w-3" />
+                          {t('common.next')} <ChevronRight className="h-3 w-3" />
                         </Button>
                       </div>
                     )}
@@ -1220,13 +1266,21 @@ function LobbyPageContent() {
         </div>
       </div>
 
-      {/* Invite Friends Dialog */}
+      {/* Invite Friends Dialog - WARNA BIRU (sesuai tema) */}
       <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
-          <div className="relative bg-linear-to-br from-pink-500 to-rose-600 rounded-lg border-4 border-black shadow-2xl p-6">
+          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
+            {/* Tombol X di pojok kanan atas */}
+            <button
+              onClick={() => setInviteFriendsOpen(false)}
+              className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
             <div className="text-center mb-4">
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
-                <UserPlus className="h-8 w-8 text-pink-600" />
+                <UserPlus className="h-8 w-8 text-blue-600" />
               </div>
               <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('friends.inviteFriends')}</DialogTitle>
               <p className="text-white/80 text-xs pixel-font-sm">{t('friends.inviteDesc')}</p>
@@ -1237,7 +1291,7 @@ function LobbyPageContent() {
               <div className="relative">
                 <Input
                   type="text"
-                  placeholder="Search friends..."
+                  placeholder={t('common.search')}
                   value={friendSearchTerm}
                   onChange={(e) => setFriendSearchTerm(e.target.value)}
                   className="w-full bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white text-sm pixel-font-sm placeholder:text-white/40 focus:outline-none focus:border-white/60"
@@ -1248,7 +1302,10 @@ function LobbyPageContent() {
 
             <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
               {loadingFriends ? (
-                <div className="text-center py-8"><div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div><p className="text-white/70 text-xs mt-2">{t('friends.loading')}</p></div>
+                <div className="text-center py-8">
+                  <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
+                  <p className="text-white/70 text-xs mt-2">{t('friends.loading')}</p>
+                </div>
               ) : friendsList.filter(f => {
                 const name = f.nickname || f.username || f.fullname || 'Friend'
                 return name.toLowerCase().includes(friendSearchTerm.toLowerCase())
@@ -1266,15 +1323,27 @@ function LobbyPageContent() {
                   const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
                   return (
                     <div key={friend.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-rose-400 flex items-center justify-center overflow-hidden shrink-0">
-                        {friend.avatar_url ? <RobustGoogleAvatar avatarUrl={friend.avatar_url} alt={friendName} width={40} height={40} className="w-full h-full object-cover" /> : <span className="text-white font-bold">{friendName.charAt(0).toUpperCase()}</span>}
+                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center overflow-hidden shrink-0">
+                        {friend.avatar_url ? (
+                          <RobustGoogleAvatar avatarUrl={friend.avatar_url} alt={friendName} width={40} height={40} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-white font-bold">{friendName.charAt(0).toUpperCase()}</span>
+                        )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-white font-bold text-sm pixel-font truncate">{friendName}</p>
                         <p className="text-white/60 text-[9px] truncate">{friend.username || 'Online'}</p>
                       </div>
-                      <button onClick={() => inviteFriend(friend)} disabled={isInvited} className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}>
-                        {isInvited ? <span className="flex items-center gap-1"><CheckCircle className="h-3 w-3" /> INVITED</span> : 'INVITE'}
+                      <button
+                        onClick={() => inviteFriend(friend)}
+                        disabled={isInvited}
+                        className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
+                      >
+                        {isInvited ? (
+                          <span className="flex items-center gap-1">
+                            <CheckCircle className="h-3 w-3" /> {t('friends.invited')}
+                          </span>
+                        ) : t('friends.invite')}
                       </button>
                     </div>
                   )
@@ -1282,18 +1351,43 @@ function LobbyPageContent() {
               )}
             </div>
 
-            <button onClick={() => { setInviteFriendsOpen(false); setFriendSearchTerm("") }} className="w-full mt-3 bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white font-bold py-2">CLOSE</button>
+            {/* HAPUS tombol CLOSE di sini - hanya X di pojok */}
           </div>
         </DialogContent>
       </Dialog>
-
-      {/* Invite Groups Dialog */}
+      {/* Invite Groups Dialog - WARNA BIRU */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
+            {/* Tombol X di pojok kanan atas */}
+            <button
+              onClick={() => setInviteGroupsOpen(false)}
+              className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
             <div className="text-center mb-4">
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
-                <UsersIcon className="h-8 w-8 text-blue-600" />
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="28"
+                  height="24"
+                  viewBox="0 0 28 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-8 w-8 text-blue-600"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <path d="M16 3.128a4 4 0 0 1 0 7.744" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <circle cx="9" cy="7" r="4" />
+                  <line x1="24" y1="8" x2="24" y2="14" />
+                  <line x1="21" y1="11" x2="27" y2="11" />
+                </svg>
               </div>
               <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('groups.inviteGroups')}</DialogTitle>
               <p className="text-white/80 text-xs pixel-font-sm">{t('groups.inviteDesc')}</p>
@@ -1304,7 +1398,7 @@ function LobbyPageContent() {
               <div className="relative">
                 <Input
                   type="text"
-                  placeholder="Search groups..."
+                  placeholder={t('common.search')}
                   value={groupSearchTerm}
                   onChange={(e) => setGroupSearchTerm(e.target.value)}
                   className="w-full bg-white/10 border border-white/30 rounded-lg px-3 py-2 text-white text-sm pixel-font-sm placeholder:text-white/40 focus:outline-none focus:border-white/60"
@@ -1315,7 +1409,10 @@ function LobbyPageContent() {
 
             <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
               {loadingGroups ? (
-                <div className="text-center py-8"><div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div><p className="text-white/70 text-xs mt-2">{t('groups.loading')}</p></div>
+                <div className="text-center py-8">
+                  <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
+                  <p className="text-white/70 text-xs mt-2">{t('groups.loading')}</p>
+                </div>
               ) : userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).length === 0 ? (
                 <div className="text-center py-8">
                   <UsersIcon className="h-12 w-12 text-white/40 mx-auto mb-2" />
@@ -1325,18 +1422,46 @@ function LobbyPageContent() {
                 userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).map((group) => {
                   const isInvited = invitedGroups.includes(group.id)
                   const canInvite = group.userRole === 'owner' || group.userRole === 'admin'
+
                   return (
                     <div key={group.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center justify-between">
                       <div className="flex-1">
                         <p className="text-white font-bold text-sm pixel-font">{truncateText(group.name, 25)}</p>
-                        <p className="text-white/60 text-[10px]">{group.members_count} members</p>
+                        <p className="text-white/60 text-[10px] flex items-center gap-1 mt-1">
+                          <UsersIcon className="h-3 w-3" />
+                          <span>{group.members_count} {t('groups.members')}</span>
+                        </p>
                       </div>
+
                       {canInvite ? (
-                        <button onClick={() => inviteGroup(group)} disabled={isInvited} className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}>
-                          {isInvited ? <span className="flex items-center gap-1"><CheckCircle className="h-3 w-3" /> INVITED</span> : 'INVITE'}
+                        <button
+                          onClick={() => inviteGroup(group)}
+                          disabled={isInvited}
+                          className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
+                        >
+                          {isInvited ? (
+                            <span className="flex items-center gap-1">
+                              <CheckCircle className="h-3 w-3" /> {t('groups.invited')}
+                            </span>
+                          ) : t('groups.invite')}
                         </button>
                       ) : (
-                        <span className="text-gray-400 text-[10px]">MEMBER</span>
+                        <TooltipProvider delayDuration={200}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <div className="px-3 py-1.5 rounded-lg border-2 border-gray-500 bg-gray-600/50 text-gray-400 font-bold text-[10px] cursor-not-allowed shrink-0 flex items-center gap-1">
+                                <Lock className="h-3 w-3" />
+                                <span>{t('groups.invite')}</span>
+                              </div>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="left"
+                              className="bg-gray-900 border border-gray-600 text-white text-[10px]  py-2 px-3"
+                            >
+                              {t('groups.memberCannotInvite')}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       )}
                     </div>
                   )
@@ -1345,10 +1470,10 @@ function LobbyPageContent() {
             </div>
 
             <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg">
-              <p className="text-white/60 text-[8px] text-center">💡 {t('groups.inviteNote')}</p>
+              <p className="text-white/60 text-[8px] text-center pixel-font">{t('groups.inviteNote')}</p>
             </div>
 
-            <button onClick={() => { setInviteGroupsOpen(false); setGroupSearchTerm("") }} className="w-full mt-3 bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white font-bold py-2">CLOSE</button>
+            {/* HAPUS tombol CLOSE di sini - hanya X di pojok */}
           </div>
         </DialogContent>
       </Dialog>
@@ -1361,8 +1486,8 @@ function LobbyPageContent() {
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.leaveWarning')}</DialogTitle>
             <p className="text-white/80 text-sm mb-6">{t('lobby.leaveWarningDesc')}</p>
             <div className="flex gap-4 justify-center">
-              <button onClick={cancelLeave} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">CANCEL</button>
-              <button onClick={confirmLeave} className="bg-red-500 hover:bg-red-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">LEAVE</button>
+              <button onClick={cancelLeave} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t("common.cancel")}</button>
+              <button onClick={confirmLeave} className="bg-red-500 hover:bg-red-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t("common.leave")}</button>
             </div>
           </div>
         </DialogContent>
@@ -1376,12 +1501,21 @@ function LobbyPageContent() {
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.kickPlayer')}</DialogTitle>
             <p className="text-white/80 text-sm mb-6">{t('lobby.confirmKick')} {playerToKick?.nickname?.toUpperCase()}?</p>
             <div className="flex gap-4 justify-center">
-              <button onClick={() => setShowKickDialog(false)} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">CANCEL</button>
-              <button onClick={confirmKickPlayer} className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">KICK</button>
+              <button onClick={() => setShowKickDialog(false)} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.cancel')}</button>
+              <button onClick={confirmKickPlayer} className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.kick')}</button>
             </div>
           </div>
         </DialogContent>
       </Dialog>
+
+      <ToastNotification
+        isOpen={inviteToast.open}
+        onClose={hideInviteToast}
+        type={inviteToast.type}
+        name={inviteToast.name}
+        count={inviteToast.count}
+        duration={3000}
+      />
 
       <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
     </div>
@@ -1416,6 +1550,7 @@ function PixelBackgroundElements() {
 }
 
 export default function LobbyPage() {
+  const { t } = useTranslation()
   return (
     <Suspense fallback={
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -1426,8 +1561,8 @@ export default function LobbyPage() {
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
                 <Users className="h-8 w-8 text-black animate-spin" />
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
-              <p className="text-[10px] text-white/80 pixel-font">PREPARING LOBBY</p>
+              <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
+              <p className="text-[10px] text-white/80 pixel-font">{t('lobby.preparingLobby')}</p>
             </div>
           </div>
         </div>

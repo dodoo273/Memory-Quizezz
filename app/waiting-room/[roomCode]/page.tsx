@@ -15,8 +15,10 @@ import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { useTranslation } from "react-i18next"
 
 export default function WaitingRoomPage() {
+  const { t } = useTranslation()
   const params = useParams()
   const router = useRouter()
   const roomCode = params.roomCode as string
@@ -42,18 +44,13 @@ export default function WaitingRoomPage() {
   useEffect(() => {
     const restorePlayerInfo = async () => {
       try {
-
-
         // Try to get session from Supabase
         const sessionId = sessionManager.getSessionIdFromStorage()
-
 
         if (sessionId) {
           const sessionData = await sessionManager.getSessionData(sessionId)
 
-
           if (sessionData && sessionData.user_type === 'player' && sessionData.room_code === roomCode) {
-
             const playerData = {
               nickname: sessionData.user_data.nickname || sessionData.user_data.username,
               avatar: sessionData.user_data.avatar,
@@ -62,8 +59,6 @@ export default function WaitingRoomPage() {
             setPlayerInfo(playerData)
             playerInfoRef.current = playerData
             return
-          } else {
-
           }
         }
 
@@ -71,14 +66,11 @@ export default function WaitingRoomPage() {
         if (typeof window !== 'undefined') {
           const storedPlayer = localStorage.getItem("currentPlayer")
 
-
           if (storedPlayer) {
             try {
               const player = JSON.parse(storedPlayer)
 
-
               if (player.roomCode === roomCode) {
-
                 const playerData = {
                   nickname: player.nickname || player.username,
                   avatar: player.avatar,
@@ -87,8 +79,6 @@ export default function WaitingRoomPage() {
                 setPlayerInfo(playerData)
                 playerInfoRef.current = playerData
                 return
-              } else {
-
               }
             } catch (error) {
               console.error("[WaitingRoom] Error parsing stored player info:", error)
@@ -96,12 +86,8 @@ export default function WaitingRoomPage() {
           }
         }
 
-        // If no valid player info found, try to get player from room data as last resort
-
-
         // Try to get player info from room data (as fallback)
         if (room && room.players && room.players.length > 0) {
-
           const firstPlayer = room.players[0]
           const playerData = {
             nickname: firstPlayer.nickname,
@@ -114,7 +100,6 @@ export default function WaitingRoomPage() {
         }
 
         // If still no valid player info found, redirect to join page
-
         router.push(`/join?room=${roomCode}`)
       } catch (error) {
         console.error("[WaitingRoom] Error restoring player info:", error)
@@ -123,12 +108,11 @@ export default function WaitingRoomPage() {
     }
 
     restorePlayerInfo()
-  }, [roomCode, router])
+  }, [roomCode, router, room])
 
   // Listen for game start and countdown
   useEffect(() => {
-    // 🚀 PROFESSIAL PRE-LOAD: Redirect to quiz IMMEDIATELY when countdown starts
-    // This allows the quiz page to load assets while the countdown is running
+    // 🚀 PROFESSIONAL PRE-LOAD: Redirect to quiz IMMEDIATELY when countdown starts
     if (room?.status === "countdown" || (room?.countdownStartTime && !room?.gameStarted)) {
       console.log('[WaitingRoom] 🚀 Countdown detected, redirecting for pre-loading...')
       window.location.href = `/quiz/${roomCode}`
@@ -143,20 +127,12 @@ export default function WaitingRoomPage() {
     if (room && room.players) {
       const currentPlayerCount = room.players.length
 
-      // Check if a new player joined (not the first load)
       if (previousPlayerCount > 0 && currentPlayerCount > previousPlayerCount) {
-
-
-        // Show animation for new player
         setShowPlayerJoinedAnimation(true)
-
-        // Hide animation after 3 seconds
         setTimeout(() => {
           setShowPlayerJoinedAnimation(false)
         }, 3000)
       }
-
-      // Update previous count
       setPreviousPlayerCount(currentPlayerCount)
     }
   }, [room?.players, previousPlayerCount])
@@ -165,73 +141,48 @@ export default function WaitingRoomPage() {
   useEffect(() => {
     if (!roomCode) return
 
-
-
-    // Set up broadcast channel for immediate communication
     const broadcastChannel = new BroadcastChannel(`countdown-${roomCode}`)
     const kickChannel = new BroadcastChannel(`kick-${roomCode}`)
     const hostLeftChannel = new BroadcastChannel(`host-left-${roomCode}`)
 
-    // Listen for countdown broadcasts
     broadcastChannel.onmessage = (event) => {
       if (event.data.type === 'countdown-started') {
-
-
-        // Create room data with countdown information
         const countdownRoomData = {
           ...event.data.room,
           countdownStartTime: event.data.countdownStartTime,
           countdownDuration: event.data.countdownDuration
         }
-
         setBroadcastRoomData(countdownRoomData)
         setForceCountdown(true)
-        // Immediately show countdown UI
-
       }
     }
 
-    // Listen for kick broadcasts - use ref to avoid stale closure
     kickChannel.onmessage = (event) => {
       const currentPlayerInfo = playerInfoRef.current
       if (event.data.type === 'player-kicked' && event.data.playerId === currentPlayerInfo?.playerId) {
-
-
-        // Clear session when kicked
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-
-        // Redirect to landing page immediately
         window.location.href = "/"
-      } else {
-
       }
     }
 
-    // Listen for host-left broadcasts - redirect players when host leaves
     hostLeftChannel.onmessage = (event) => {
       if (event.data.type === 'host-left' && event.data.roomCode === roomCode) {
         console.log('[WaitingRoom] Host left the room, redirecting...')
-
-        // Clear session
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-
-        // Redirect to join page with message
         window.location.href = "/join?message=host-left"
       }
     }
 
-    // Immediate check for countdown status
     const checkCountdownImmediately = async () => {
       try {
         const currentRoom = await roomManager.getRoom(roomCode)
         if (currentRoom?.status === "countdown") {
-
           setForceCountdown(true)
         }
       } catch (error) {
@@ -241,15 +192,10 @@ export default function WaitingRoomPage() {
 
     checkCountdownImmediately()
 
-
-
-    // Listen for countdown detection events
     const handleCountdownDetected = (event: CustomEvent) => {
-
       setForceCountdown(true)
     }
 
-    // 🚀 PROFESSIONAL KICK LISTENER: Global event from Supabase Realtime
     const handleRealtimeKick = (event: any) => {
       const currentPlayerInfo = playerInfoRef.current
       if (event.detail.playerId === currentPlayerInfo?.playerId) {
@@ -270,9 +216,7 @@ export default function WaitingRoomPage() {
       kickChannel.close()
       hostLeftChannel.close()
     }
-  }, [roomCode, playerInfo])
-
-
+  }, [roomCode])
 
   // Reactive kick detection and countdown check based on room updates
   const kickCheckRef = useRef<number>(0)
@@ -282,18 +226,11 @@ export default function WaitingRoomPage() {
   useEffect(() => {
     if (!playerInfo || !room || !roomCode) return
 
-    // 1. Check for countdown status
     if (room.status === "countdown") {
       setForceCountdown(true)
     }
 
-    // 2. 👢 ROBUST KICK DETECTION (Cross-device support)
-    // Check if I am still in the players list
     const isStillInRoom = room.players?.some(p => p.id === playerInfo.playerId)
-
-    // 🔧 PROFESSNAL FIX: NEVER kick based on list presence during countdown
-    // During countdown, status changes are rapid and sync gaps can occur.
-    // We only kick if status is 'waiting' (lobby) and grace period has passed.
     const isLobbyMode = room.status === 'waiting'
     const gracePeriodElapsed = Date.now() - joinTimeRef.current > 5000
 
@@ -301,8 +238,6 @@ export default function WaitingRoomPage() {
       kickCheckRef.current += 1
       console.warn(`[WaitingRoom] 👢 Kick detected (check ${kickCheckRef.current}): Not in list`)
 
-      // If first detection, set a timeout to check again automatically 
-      // in case no more room updates arrive from Supabase
       if (!isKickedConfirming.current) {
         isKickedConfirming.current = true
         setTimeout(async () => {
@@ -326,24 +261,20 @@ export default function WaitingRoomPage() {
           } catch (e) {
             isKickedConfirming.current = false
           }
-        }, 3000) // 3 seconds safety window
+        }, 3000)
       }
     } else if (isStillInRoom) {
-      // Reset check count if we are seen in the list
       kickCheckRef.current = 0
       isKickedConfirming.current = false
     }
   }, [room, playerInfo, roomCode])
 
   // Detect when host deletes the room (cross-device support via polling)
-  // This is needed because BroadcastChannel only works within the same browser
   useEffect(() => {
     if (!roomCode || !playerInfo) return
 
-    // State to track if we've already detected room deletion
     let hasRedirected = false
 
-    // Poll to check if room still exists (for cross-device support)
     const checkRoomExists = async () => {
       if (hasRedirected) return
 
@@ -352,14 +283,10 @@ export default function WaitingRoomPage() {
         if (!currentRoom && !hasRedirected) {
           hasRedirected = true
           console.log('[WaitingRoom] Room no longer exists, host may have left')
-
-          // Clear session
           sessionManager.clearSession().catch(console.error)
           if (typeof window !== 'undefined') {
             localStorage.removeItem("currentPlayer")
           }
-
-          // Redirect to join page with message
           window.location.href = "/join?message=host-left"
         }
       } catch (error) {
@@ -367,7 +294,6 @@ export default function WaitingRoomPage() {
       }
     }
 
-    // Check every 3 seconds
     const pollInterval = setInterval(checkRoomExists, 3000)
 
     return () => {
@@ -384,14 +310,12 @@ export default function WaitingRoomPage() {
       }
     }
 
-    // Clear Supabase session
     try {
       await sessionManager.clearSession()
     } catch (error) {
       console.error("[WaitingRoom] Error clearing session:", error)
     }
 
-    // Fallback: clear localStorage
     if (typeof window !== 'undefined') {
       localStorage.removeItem("currentPlayer")
     }
@@ -400,25 +324,15 @@ export default function WaitingRoomPage() {
   }
 
   const handleCountdownComplete = () => {
-    // Redirect to quiz when countdown completes
     window.location.href = `/quiz/${roomCode}`
   }
 
   if (loading || !playerInfo) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        {/* Pixel Grid Background */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="pixel-grid"></div>
-        </div>
-        {/* Retro Scanlines */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="scanlines"></div>
-        </div>
-        {/* Floating Pixel Elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 text-center w-full max-w-sm">
           <div className="relative inline-block mb-4 sm:mb-6 w-full">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -426,8 +340,8 @@ export default function WaitingRoomPage() {
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
                 <Users className="h-6 w-6 sm:h-8 sm:w-8 text-black animate-pulse" />
               </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
-              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">CONNECTING TO ROOM</p>
+              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
+              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.connectingToRoom')}</p>
             </div>
           </div>
         </div>
@@ -435,22 +349,12 @@ export default function WaitingRoomPage() {
     )
   }
 
-  // Show loading state if room is not loaded yet but we have player info
   if (!room && !loading) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        {/* Pixel Grid Background */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="pixel-grid"></div>
-        </div>
-        {/* Retro Scanlines */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="scanlines"></div>
-        </div>
-        {/* Floating Pixel Elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 text-center w-full max-w-sm">
           <div className="relative inline-block mb-4 sm:mb-6 w-full">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -458,8 +362,8 @@ export default function WaitingRoomPage() {
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
                 <Users className="h-6 w-6 sm:h-8 sm:w-8 text-black animate-pulse" />
               </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">LOADING ROOM...</h3>
-              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">PLEASE WAIT</p>
+              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('waitingRoom.loadingRoom')}</h3>
+              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.pleaseWait')}</p>
             </div>
           </div>
         </div>
@@ -470,18 +374,9 @@ export default function WaitingRoomPage() {
   if (!room) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        {/* Pixel Grid Background */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="pixel-grid"></div>
-        </div>
-        {/* Retro Scanlines */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="scanlines"></div>
-        </div>
-        {/* Floating Pixel Elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 text-center w-full max-w-sm">
           <div className="relative inline-block mb-4 sm:mb-6 w-full">
             <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -489,8 +384,8 @@ export default function WaitingRoomPage() {
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
                 <span className="text-xl sm:text-2xl">⚠️</span>
               </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">ROOM NOT FOUND</h3>
-              <p className="text-white/80 mb-3 sm:mb-4 pixel-font-sm text-xs sm:text-sm px-2">THE ROOM MAY HAVE BEEN CLOSED OR THE HOST LEFT</p>
+              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('waitingRoom.roomNotFound')}</h3>
+              <p className="text-white/80 mb-3 sm:mb-4 pixel-font-sm text-xs sm:text-sm px-2">{t('waitingRoom.roomNotFoundDesc')}</p>
               <div className="space-y-2 sm:space-y-3">
                 <div className="relative pixel-button-container">
                   <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-blue-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -498,7 +393,7 @@ export default function WaitingRoomPage() {
                     onClick={() => router.push(`/join?room=${roomCode}`)}
                     className="relative bg-linear-to-br from-blue-500 to-blue-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-blue-400 hover:to-blue-500 transform hover:scale-105 transition-all duration-200 font-bold w-full min-h-[44px]"
                   >
-                    <span className="pixel-font-sm text-xs sm:text-sm">TRY TO REJOIN</span>
+                    <span className="pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.tryToRejoin')}</span>
                   </Button>
                 </div>
                 <div className="relative pixel-button-container">
@@ -507,7 +402,7 @@ export default function WaitingRoomPage() {
                     onClick={() => router.push("/join")}
                     className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold w-full min-h-[44px]"
                   >
-                    <span className="pixel-font-sm text-xs sm:text-sm">JOIN DIFFERENT ROOM</span>
+                    <span className="pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.joinDifferentRoom')}</span>
                   </Button>
                 </div>
               </div>
@@ -520,11 +415,7 @@ export default function WaitingRoomPage() {
 
   // Show countdown timer if room is in countdown status or force countdown is true
   if ((room && room.status === "countdown") || forceCountdown) {
-    // Use broadcast room data if available, otherwise use current room data
     const countdownRoom = broadcastRoomData || room
-
-    // Always show CountdownTimer when countdown is active, even if data is not fully ready
-    // This ensures countdown number is displayed immediately
     return (
       <CountdownTimer
         room={countdownRoom || {
@@ -541,18 +432,9 @@ export default function WaitingRoomPage() {
   if (gameStarting) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        {/* Pixel Grid Background */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="pixel-grid"></div>
-        </div>
-        {/* Retro Scanlines */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="scanlines"></div>
-        </div>
-        {/* Floating Pixel Elements */}
-        <div className="absolute inset-0 overflow-hidden">
-          <PixelBackgroundElements />
-        </div>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 text-center w-full max-w-sm">
           <div className="relative inline-block mb-4 sm:mb-6 w-full">
             <div className="absolute inset-0 bg-linear-to-br from-green-600 to-green-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -560,8 +442,8 @@ export default function WaitingRoomPage() {
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
                 <span className="text-xl sm:text-2xl animate-pulse">🎮</span>
               </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">STARTING QUIZ...</h3>
-              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">REDIRECTING TO THE GAME</p>
+              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('waitingRoom.startingQuiz')}</h3>
+              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.redirectingToGame')}</p>
             </div>
           </div>
         </div>
@@ -571,33 +453,17 @@ export default function WaitingRoomPage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      {/* Pixel Grid Background */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="pixel-grid"></div>
-      </div>
+      <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+      <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+      <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      {/* Retro Scanlines */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="scanlines"></div>
-      </div>
-
-      {/* Floating Pixel Elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <PixelBackgroundElements />
-      </div>
-
-      {/* Pixel Header with responsive layout */}
       <div className="relative z-10 w-full px-2 sm:px-4 pt-3 sm:pt-4 md:pt-6">
         <div className="flex items-center justify-between gap-1 sm:gap-2">
-          {/* Left side - Memory Quiz Logo */}
           <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
             <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-              {/* Memory Quiz Logo with glow effect */}
               <MemoryQuizLogo />
             </div>
           </div>
-
-          {/* Right side - GameForSmart Logo */}
           <div className="shrink-0">
             <GameForSmartLogo />
           </div>
@@ -616,8 +482,8 @@ export default function WaitingRoomPage() {
                     <Users className="h-3 w-3 sm:h-5 sm:w-5 text-black animate-pulse" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-white font-bold text-xs sm:text-sm pixel-font truncate">NEW PLAYER JOINED!</div>
-                    <div className="text-white/80 text-[10px] sm:text-xs pixel-font-sm truncate">REFRESHING PLAYER LIST...</div>
+                    <div className="text-white font-bold text-xs sm:text-sm pixel-font truncate">{t('waitingRoom.newPlayerJoined')}</div>
+                    <div className="text-white/80 text-[10px] sm:text-xs pixel-font-sm truncate">{t('waitingRoom.refreshingPlayerList')}</div>
                   </div>
                 </div>
               </div>
@@ -625,10 +491,7 @@ export default function WaitingRoomPage() {
           </div>
         )}
 
-
-
         <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4 md:space-y-6">
-          {/* Pixel Waiting Room Card */}
           <div className="relative pixel-waiting-container">
             <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-waiting-card">
@@ -641,21 +504,20 @@ export default function WaitingRoomPage() {
                       <AlertDialogTrigger asChild>
                         <Button className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold text-[10px] sm:text-xs md:text-sm px-2 py-1 sm:px-3 sm:py-2 md:px-4 md:py-2 min-h-[32px] sm:min-h-[36px] md:min-h-[44px]">
                           <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                          <span className="pixel-font-sm hidden sm:inline">LEAVE ROOM</span>
-                          <span className="pixel-font-sm sm:hidden">LEAVE</span>
+                          <span className="pixel-font-sm hidden sm:inline">{t('waitingRoom.leaveRoom')}</span>
+                          <span className="pixel-font-sm sm:hidden">{t('waitingRoom.leaveRoomShort')}</span>
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent className="bg-linear-to-br from-blue-500 to-purple-500 border-2 sm:border-4 border-black shadow-2xl pixel-dialog max-w-[90vw] sm:max-w-md">
                         <AlertDialogHeader>
                           <div className="text-center mb-3 sm:mb-4">
-
                             <div className="inline-block bg-white border-2 border-black rounded px-3 py-1.5 sm:px-4 sm:py-2 mb-2 sm:mb-3">
-                              <AlertDialogTitle className="text-black font-bold text-sm sm:text-base md:text-lg pixel-font">LEAVE ROOM?</AlertDialogTitle>
+                              <AlertDialogTitle className="text-black font-bold text-sm sm:text-base md:text-lg pixel-font">{t('waitingRoom.leaveRoomTitle')}</AlertDialogTitle>
                             </div>
                           </div>
                           <div className="bg-black/20 border border-white/30 rounded px-3 py-2 sm:px-4 sm:py-3 text-center">
                             <AlertDialogDescription className="text-white text-xs sm:text-sm pixel-font-sm">
-                              ARE YOU SURE YOU WANT TO LEAVE THIS ROOM?
+                              {t('waitingRoom.leaveRoomDesc')}
                             </AlertDialogDescription>
                           </div>
                         </AlertDialogHeader>
@@ -663,7 +525,7 @@ export default function WaitingRoomPage() {
                           <div className="relative pixel-button-container w-full sm:w-auto">
                             <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                             <AlertDialogCancel className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]">
-                              CLOSE
+                              {t('common.close')}
                             </AlertDialogCancel>
                           </div>
                           <div className="relative pixel-button-container w-full sm:w-auto">
@@ -672,7 +534,7 @@ export default function WaitingRoomPage() {
                               onClick={handleLeaveRoom}
                               className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
                             >
-                              LEAVE
+                              {t('common.leave')}
                             </AlertDialogAction>
                           </div>
                         </AlertDialogFooter>
@@ -684,11 +546,11 @@ export default function WaitingRoomPage() {
                 {/* Pixel Header */}
                 <div className="text-center mb-3 sm:mb-4 md:mb-6">
                   <div className="inline-block bg-white border-2 border-black rounded px-2 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2">
-                    <h2 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-black pixel-font">WAITING ROOM</h2>
+                    <h2 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-black pixel-font">{t('waitingRoom.title')}</h2>
                   </div>
                 </div>
 
-                {/* Current Player Card - Displayed at the top */}
+                {/* Current Player Card */}
                 {playerInfo && (
                   <div className="mb-3 sm:mb-4 md:mb-6">
                     <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card">
@@ -703,9 +565,8 @@ export default function WaitingRoomPage() {
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="font-bold text-black  text-xs sm:text-sm truncate">
+                          <div className="font-bold text-black text-xs sm:text-sm truncate">
                             <span className="truncate block">{playerInfo.nickname.toUpperCase()}</span>
-
                           </div>
                         </div>
                       </div>
@@ -713,7 +574,7 @@ export default function WaitingRoomPage() {
                   </div>
                 )}
 
-                {/* 🚀 OPTIMIZED: Other Players Section with Virtualized List */}
+                {/* Other Players Section */}
                 <div className="mb-3 sm:mb-4 md:mb-6">
                   <VirtualizedPlayerList
                     players={room.players
@@ -728,14 +589,11 @@ export default function WaitingRoomPage() {
                   />
                 </div>
 
-                {/* Pixel Status Section */}
+                {/* Status Section */}
                 <div className="bg-black/20 border border-white/30 rounded p-3 sm:p-4 text-center">
-
                   <p className="text-white text-xs sm:text-sm pixel-font-sm leading-tight sm:leading-normal">
-                    {room.gameStarted ? "GAME STARTING SOON..." : "WAITING FOR HOST TO START THE GAME..."}
+                    {room.gameStarted ? t('waitingRoom.gameStartingSoon') : t('waitingRoom.waitingForHost')}
                   </p>
-
-
                 </div>
               </div>
             </div>
@@ -774,8 +632,6 @@ function PixelBackgroundElements() {
           }}
         />
       ))}
-
-      {/* Floating Pixel Blocks */}
       <div className="absolute top-20 left-10 w-16 h-16 bg-linear-to-br from-blue-400 to-purple-400 opacity-30 pixel-block-float">
         <div className="w-full h-full border-2 border-white/50"></div>
       </div>

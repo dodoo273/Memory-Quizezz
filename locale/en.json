@@ -13,7 +13,7 @@
   "languages": {
     "en": "English",
     "id": "Bahasa Indonesia",
-    "zh": "中文"
+    "ar": "العربية"
   },
   "pwa": {
     "installApp": "INSTALL APP",
@@ -77,7 +77,11 @@
     "deleting": "DELETING...",
     "cancel": "CANCEL",
     "home": "HOME",
-    "restart": "RESTART"
+    "restart": "RESTART",
+    "search": "SEARCH",
+    "leave": "LEAVE",
+    "prev": "PREV",
+    "kick": "KICK"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",
@@ -129,7 +133,7 @@
     "timeLimit": "TIME LIMIT",
     "minutes": "MIN",
     "questions": "QUESTIONS",
-    "questionsShort": "Question's",
+    "questionsShort": "Questions",
     "back": "BACK",
     "createRoom": "CREATE ROOM",
     "creating": "CREATING...",
@@ -155,7 +159,11 @@
     "endGameTitle": "End Game?",
     "endGameDescription": "Are you sure you want to end this game?",
     "endGameCancel": "Cancel",
-    "endGameConfirm": "Yes, End"
+    "endGameConfirm": "Yes, End",
+    "gameEnding": "GAME ENDING...",
+    "finalizingScores": "Finalizing scores...",
+    "redirectingInSeconds": "Redirecting in 5 seconds...",
+    "quizProgress": "QUIZ PROGRESS"
   },
   "lobby": {
     "title": "GAME LOBBY",
@@ -236,7 +244,14 @@
     "loadingResults": "LOADING RESULTS...",
     "preparingResults": "Preparing results",
     "gameResults": "GAME RESULTS",
-    "champion": "CHAMPION"
+    "champion": "CHAMPION",
+    "shareCodeDesc": "Share this code with your friends",
+    "shareLinkDesc": "Send this link to your friends",
+    "createNewRoom": "CREATE NEW ROOM",
+    "roomNotFoundDesc": "THE ROOM MAY HAVE BEEN CLOSED OR THE HOST LEFT",
+    "initializing": "Initializing...",
+    "creatingRoom": "Creating room...",
+    "goingToMonitor": "GOING TO MONITOR PAGE"
   },
   "groups": {
     "inviteGroups": "INVITE GROUPS",
@@ -256,7 +271,8 @@
     "member": "MEMBER",
     "members": "members",
     "noDescription": "No description",
-    "inviteNote": "Only OWNER and ADMIN can invite groups to this game"
+    "inviteNote": "Only OWNER and ADMIN can invite groups to this game",
+    "memberCannotInvite": "You are a member of this group. Only OWNER and ADMIN can invite groups."
   },
   "friends": {
     "inviteFriends": "INVITE FRIENDS",
@@ -272,7 +288,25 @@
     "fetchError": "Failed to load friends list"
   },
   "join": {
-    "playingAs": "PLAYING AS"
+    "playingAs": "PLAYING AS",
+    "joinRoom": "JOIN ROOM",
+    "roomCode": "ROOM CODE",
+    "scan": "SCAN",
+    "chooseAvatar": "CHOOSE AVATAR",
+    "enterRoomCode": "Enter 6-digit room code",
+    "joining": "JOINING...",
+    "processing": "PROCESSING...",
+    "checkingRoom": "CHECKING ROOM...",
+    "checkingAccount": "CHECKING ACCOUNT",
+    "welcome": "WELCOME",
+    "roomNotFound": "Room not found. Please check the room code.",
+    "gameStarted": "This game has already started. Please join a new room.",
+    "failedToJoin": "Failed to join room. Please try again.",
+    "sessionEnded": "Session Ended",
+    "hostLeft": "The host has left the room. Please join another room.",
+    "roomCodeEmpty": "Room code is required",
+    "nameError": "Unable to get your name. Please try logging out and back in.",
+    "preparingJoinPage": "PREPARING JOIN PAGE"
   },
   "leaderboard": {
     "rank": "RANK",
@@ -280,5 +314,49 @@
     "score": "SCORE",
     "time": "TIME",
     "statistics": "STATISTICS"
+  },
+  "login": {
+    "signInWithGoogle": "Sign in with Google",
+    "or": "OR",
+    "emailPlaceholder": "Enter your email or username",
+    "passwordPlaceholder": "Enter your password",
+    "emailRequired": "Email or Username is required",
+    "passwordRequired": "Password is required",
+    "passwordMinLength": "Password must be at least 6 characters",
+    "invalidCredentials": "Email/Username or password is incorrect",
+    "wrongPassword": "Wrong password",
+    "googleFailed": "Failed to login with Google. Please try again.",
+    "authFailed": "Authentication failed. Please try again.",
+    "noAccount": "Don't have an account?",
+    "register": "Register"
+  },
+  "logout": {
+    "title": "CONFIRMATION",
+    "confirmMessage": "Are you sure you want to logout"
+  },
+  "toast": {
+    "inviteFriend": "Invitation sent to {{name}} !!",
+    "inviteGroup": "{{count}} invitations sent to {{name}} !!",
+    "noMembersToInvite": "Cannot invite {{name}} - only you as the owner, no other members"
+  },
+  "waitingRoom": {
+    "title": "WAITING ROOM",
+    "connectingToRoom": "CONNECTING TO ROOM",
+    "loadingRoom": "LOADING ROOM...",
+    "pleaseWait": "PLEASE WAIT",
+    "roomNotFound": "ROOM NOT FOUND",
+    "roomNotFoundDesc": "THE ROOM MAY HAVE BEEN CLOSED OR THE HOST LEFT",
+    "tryToRejoin": "TRY TO REJOIN",
+    "joinDifferentRoom": "JOIN DIFFERENT ROOM",
+    "startingQuiz": "STARTING QUIZ...",
+    "redirectingToGame": "REDIRECTING TO THE GAME",
+    "newPlayerJoined": "NEW PLAYER JOINED!",
+    "refreshingPlayerList": "REFRESHING PLAYER LIST...",
+    "leaveRoom": "LEAVE ROOM",
+    "leaveRoomShort": "LEAVE",
+    "leaveRoomTitle": "LEAVE ROOM?",
+    "leaveRoomDesc": "ARE YOU SURE YOU WANT TO LEAVE THIS ROOM?",
+    "gameStartingSoon": "GAME STARTING SOON...",
+    "waitingForHost": "WAITING FOR HOST TO START THE GAME..."
   }
 }
