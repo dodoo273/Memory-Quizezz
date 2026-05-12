@@ -23,6 +23,7 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import Image from "next/image"
+import { PageTitle } from '@/components/PageTitle'
 
 interface QuizPageProps {
   params: {
@@ -1227,39 +1228,70 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      <div className="absolute inset-0 opacity-20">
-        <div className="pixel-grid"></div>
-      </div>
+    <>
+      <PageTitle title="Game" />
+      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20">
+          <div className="pixel-grid"></div>
+        </div>
 
-      <div className="absolute inset-0 opacity-10">
-        <div className="scanlines"></div>
-      </div>
+        <div className="absolute inset-0 opacity-10">
+          <div className="scanlines"></div>
+        </div>
 
-      <div className="absolute inset-0 overflow-hidden">
-        <PixelBackgroundElements />
-        <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float">
-          <div className="w-full h-full rounded-full bg-linear-to-r from-blue-400 to-purple-400 blur-xl"></div>
+        <div className="absolute inset-0 overflow-hidden">
+          <PixelBackgroundElements />
+          <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float">
+            <div className="w-full h-full rounded-full bg-linear-to-r from-blue-400 to-purple-400 blur-xl"></div>
+          </div>
+          <div className="absolute top-40 right-20 w-24 h-24 opacity-30 animate-float-delayed">
+            <div className="w-full h-full rounded-full bg-linear-to-r from-cyan-400 to-blue-400 blur-lg"></div>
+          </div>
+          <div className="absolute bottom-32 left-1/4 w-40 h-40 opacity-25 animate-float-slow">
+            <div className="w-full h-full rounded-full bg-linear-to-r from-purple-400 to-pink-400 blur-2xl"></div>
+          </div>
+          <div className="absolute bottom-20 right-1/3 w-28 h-28 opacity-35 animate-float-delayed-slow">
+            <div className="w-full h-full rounded-full bg-linear-to-r from-green-400 to-cyan-400 blur-xl"></div>
+          </div>
         </div>
-        <div className="absolute top-40 right-20 w-24 h-24 opacity-30 animate-float-delayed">
-          <div className="w-full h-full rounded-full bg-linear-to-r from-cyan-400 to-blue-400 blur-lg"></div>
-        </div>
-        <div className="absolute bottom-32 left-1/4 w-40 h-40 opacity-25 animate-float-slow">
-          <div className="w-full h-full rounded-full bg-linear-to-r from-purple-400 to-pink-400 blur-2xl"></div>
-        </div>
-        <div className="absolute bottom-20 right-1/3 w-28 h-28 opacity-35 animate-float-delayed-slow">
-          <div className="w-full h-full rounded-full bg-linear-to-r from-green-400 to-cyan-400 blur-xl"></div>
-        </div>
-      </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-8">
-        {/* Header with responsive layout */}
-        <div className="flex items-center justify-between gap-4 mb-6">
-          <div className="shrink-0">
-            <div className="min-w-0">
+        <div className="relative z-10 container mx-auto px-4 py-8">
+          {/* Header with responsive layout */}
+          <div className="flex items-center justify-between gap-4 mb-6">
+            <div className="shrink-0">
+              <div className="min-w-0">
+                <Image
+                  src="/images/memoryquizv4.webp"
+                  alt="Memory Quiz Logo"
+                  width={240}
+                  height={72}
+                  className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
+                  priority
+                  draggable={false}
+                />
+              </div>
+            </div>
+
+            {/* Progress Bar in Header */}
+            <div className="flex-1 flex justify-center px-4">
+              <div className="w-full max-w-xl">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
+                  <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
+                </div>
+                <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
+                  <div
+                    className="h-full bg-linear-to-r from-blue-400 to-purple-400 rounded-lg transition-all duration-300"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0">
               <Image
-                src="/images/memoryquizv4.webp"
-                alt="Memory Quiz Logo"
+                src="/images/gameforsmartlogo.webp"
+                alt="GameForSmart Logo"
                 width={240}
                 height={72}
                 className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
@@ -1269,222 +1301,191 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             </div>
           </div>
 
-          {/* Progress Bar in Header */}
-          <div className="flex-1 flex justify-center px-4">
-            <div className="w-full max-w-xl">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
-                <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
+          {/* Time Warning */}
+          {showTimeWarning && (
+            <div className="mb-6 bg-red-500/20 border-2 border-red-500/50 rounded-lg p-4 animate-pulse">
+              <div className="flex items-center justify-center gap-2">
+                <Clock className="w-5 h-5 text-red-400" />
+                <span className="text-red-400 font-bold text-lg">
+                  {timerState.remainingTime <= 0 ? "WAKTU HABIS!" : "WAKTU HAMPIR HABIS!"}
+                </span>
+                <Clock className="w-5 h-5 text-red-400" />
               </div>
-              <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
-                <div
-                  className="h-full bg-linear-to-r from-blue-400 to-purple-400 rounded-lg transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+              <p className="text-red-300 text-center text-sm mt-1">
+                {timerState.remainingTime <= 0
+                  ? "Game akan berakhir secara otomatis..."
+                  : "Selesaikan pertanyaan Anda secepat mungkin!"
+                }
+              </p>
             </div>
-          </div>
+          )}
 
-          <div className="shrink-0">
-            <Image
-              src="/images/gameforsmartlogo.webp"
-              alt="GameForSmart Logo"
-              width={240}
-              height={72}
-              className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
-              priority
-              draggable={false}
-            />
-          </div>
-        </div>
 
-        {/* Time Warning */}
-        {showTimeWarning && (
-          <div className="mb-6 bg-red-500/20 border-2 border-red-500/50 rounded-lg p-4 animate-pulse">
-            <div className="flex items-center justify-center gap-2">
-              <Clock className="w-5 h-5 text-red-400" />
-              <span className="text-red-400 font-bold text-lg">
-                {timerState.remainingTime <= 0 ? "WAKTU HABIS!" : "WAKTU HAMPIR HABIS!"}
+
+          {/* Timer, Score, and Correct Answers */}
+          <div className="flex justify-center gap-4 mb-6">
+            <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
+              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)} of {room?.settings.questionCount || questions.length}</span>
+            </div>
+
+            <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
+              <span className="text-yellow-400 font-bold text-sm">{score}</span>
+            </div>
+
+            <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-4 py-2 flex items-center gap-2`}>
+              <Clock className={`w-4 h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
+              <span className={`font-bold text-sm ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
+                {getTimerDisplayText(timerState)}
               </span>
-              <Clock className="w-5 h-5 text-red-400" />
             </div>
-            <p className="text-red-300 text-center text-sm mt-1">
-              {timerState.remainingTime <= 0
-                ? "Game akan berakhir secara otomatis..."
-                : "Selesaikan pertanyaan Anda secepat mungkin!"
-              }
-            </p>
-          </div>
-        )}
-
-
-
-        {/* Timer, Score, and Correct Answers */}
-        <div className="flex justify-center gap-4 mb-6">
-          <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-            <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)} of {room?.settings.questionCount || questions.length}</span>
           </div>
 
-          <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-            <span className="text-yellow-400 font-bold text-sm">{score}</span>
-          </div>
-
-          <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-4 py-2 flex items-center gap-2`}>
-            <Clock className={`w-4 h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
-            <span className={`font-bold text-sm ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
-              {getTimerDisplayText(timerState)}
-            </span>
-          </div>
-        </div>
-
-        {/* Question */}
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-linear-to-br from-white/10 to-white/5 border-2 border-white/30 rounded-lg p-6 pixel-lobby-card">
-            <div className="text-center mb-6">
-              {/* Auto-sizing question text based on length */}
-              {/* Auto-sizing question text based on length */}
-              {/* Auto-sizing question text based on length */}
-              <div className="flex flex-col">
-                {/* Render Image from explicit image field OR if question text is an image URL */}
-                {/* MOVED TO TOP */}
-                {(question.image || isImageUrl(question.question)) && (
-                  <div className="flex justify-center mb-6 order-first relative group">
-                    <Image
-                      src={question.image || question.question}
-                      alt="Question"
-                      width={400}
-                      height={300}
-                      className="max-h-64 max-w-full rounded-lg object-contain shadow-lg bg-black/20 cursor-zoom-in hover:brightness-110 transition-all"
-                      onClick={() => setZoomedImage(question.image || question.question)}
-                      unoptimized
-                    />
-                    <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
-                      <Maximize2 className="w-4 h-4 text-white" />
+          {/* Question */}
+          <div className="max-w-3xl mx-auto">
+            <div className="bg-linear-to-br from-white/10 to-white/5 border-2 border-white/30 rounded-lg p-6 pixel-lobby-card">
+              <div className="text-center mb-6">
+                {/* Auto-sizing question text based on length */}
+                {/* Auto-sizing question text based on length */}
+                {/* Auto-sizing question text based on length */}
+                <div className="flex flex-col">
+                  {/* Render Image from explicit image field OR if question text is an image URL */}
+                  {/* MOVED TO TOP */}
+                  {(question.image || isImageUrl(question.question)) && (
+                    <div className="flex justify-center mb-6 order-first relative group">
+                      <img
+                        src={question.image || question.question}
+                        alt="Question"
+                        className="max-h-64 max-w-full rounded-lg object-contain shadow-lg bg-black/20 cursor-zoom-in hover:brightness-110 transition-all"
+                        onClick={() => setZoomedImage(question.image || question.question)}
+                      />
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
+                        <Maximize2 className="w-4 h-4 text-white" />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Render Text if valid (and not just an image URL) */}
-                {/* SCROLLABLE ONLY HERE */}
-                {!isImageUrl(question.question) && (
-                  <div className={needsScrollableContainer(question.question) ? 'max-h-48 overflow-y-auto custom-scrollbar px-2' : 'px-2'}>
-                    <h2 className={`font-bold text-white mb-3 leading-relaxed ${getQuestionFontSize(question.question)}`}>
-                      {question.question}
-                    </h2>
-                  </div>
-                )}
+                  {/* Render Text if valid (and not just an image URL) */}
+                  {/* SCROLLABLE ONLY HERE */}
+                  {!isImageUrl(question.question) && (
+                    <div className={needsScrollableContainer(question.question) ? 'max-h-48 overflow-y-auto custom-scrollbar px-2' : 'px-2'}>
+                      <h2 className={`font-bold text-white mb-3 leading-relaxed ${getQuestionFontSize(question.question)}`}>
+                        {question.question}
+                      </h2>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="grid gap-3">
+                {currentShuffled.shuffled.map((option, index) => {
+                  const originalIndex = currentShuffled.originalIndices[index]
+                  const isCorrectAnswer = originalIndex === question.correct
+
+                  return (
+                    <button
+                      key={index}
+                      className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
+                        ? isCorrectAnswer
+                          ? "bg-green-500/20 border-green-400 text-green-300"
+                          : selectedAnswer === index
+                            ? "bg-red-500/20 border-red-400 text-red-300"
+                            : "bg-white/5 border-white/20 text-white"
+                        : selectedAnswer === index
+                          ? "bg-blue-500/20 border-blue-400 text-blue-300"
+                          : "bg-white/5 border-white/20 text-white hover:bg-white/10"
+                        }`}
+                      onClick={() => handleAnswerSelect(index)}
+                      disabled={selectedAnswer !== null}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded border border-white flex items-center justify-center font-bold text-sm ${showResult
+                          ? isCorrectAnswer
+                            ? "bg-green-400 text-white"
+                            : selectedAnswer === index
+                              ? "bg-red-400 text-white"
+                              : "bg-gray-400 text-white"
+                          : selectedAnswer === index
+                            ? "bg-blue-400 text-white"
+                            : "bg-white/20 text-white"
+                          }`}>
+                          {String.fromCharCode(65 + index)}
+                        </div>
+                        {/* Option Rendering Logic */}
+                        <div className="flex-1 flex flex-col justify-start gap-2">
+                          {/* Render Image if exists (either in object.image OR if the string option is an URL) */}
+                          {(() => {
+                            const imgUrl = typeof option === 'object' ? option.image : (isImageUrl(option) ? option : null)
+
+                            if (imgUrl) return (
+                              <div className="relative group w-full flex justify-start">
+                                <img
+                                  src={imgUrl}
+                                  alt={`Option ${index + 1}`}
+                                  className="h-24 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setZoomedImage(imgUrl)
+                                  }}
+                                />
+                                <div className="absolute top-1 left-20 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
+                                  <Maximize2 className="w-3 h-3 text-white" />
+                                </div>
+                              </div>
+                            )
+                            return null
+                          })()}
+
+                          {/* Render Text if exists (object.text or string option if not purely image) */}
+                          {(() => {
+                            const text = typeof option === 'object' ? option.text : option
+                            const isImg = typeof option === 'string' && isImageUrl(option)
+
+                            // Display text if it's NOT just an image URL, or if it's an object with explicit text
+                            if (text && (!isImg || (typeof option === 'object' && (option as any).text))) {
+                              return <span className={`font-medium ${getOptionFontSize(text)}`}>{text}</span>
+                            }
+                            return null
+                          })()}
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
             </div>
-            <div className="grid gap-3">
-              {currentShuffled.shuffled.map((option, index) => {
-                const originalIndex = currentShuffled.originalIndices[index]
-                const isCorrectAnswer = originalIndex === question.correct
-
-                return (
-                  <button
-                    key={index}
-                    className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
-                      ? isCorrectAnswer
-                        ? "bg-green-500/20 border-green-400 text-green-300"
-                        : selectedAnswer === index
-                          ? "bg-red-500/20 border-red-400 text-red-300"
-                          : "bg-white/5 border-white/20 text-white"
-                      : selectedAnswer === index
-                        ? "bg-blue-500/20 border-blue-400 text-blue-300"
-                        : "bg-white/5 border-white/20 text-white hover:bg-white/10"
-                      }`}
-                    onClick={() => handleAnswerSelect(index)}
-                    disabled={selectedAnswer !== null}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded border border-white flex items-center justify-center font-bold text-sm ${showResult
-                        ? isCorrectAnswer
-                          ? "bg-green-400 text-white"
-                          : selectedAnswer === index
-                            ? "bg-red-400 text-white"
-                            : "bg-gray-400 text-white"
-                        : selectedAnswer === index
-                          ? "bg-blue-400 text-white"
-                          : "bg-white/20 text-white"
-                        }`}>
-                        {String.fromCharCode(65 + index)}
-                      </div>
-                      {/* Option Rendering Logic */}
-                      <div className="flex-1 flex flex-col justify-start gap-2">
-                        {/* Render Image if exists (either in object.image OR if the string option is an URL) */}
-                        {(() => {
-                          const imgUrl = typeof option === 'object' ? option.image : (isImageUrl(option) ? option : null)
-
-                          if (imgUrl) return (
-                            <div className="relative group w-full flex justify-start">
-                              <img
-                                src={imgUrl}
-                                alt={`Option ${index + 1}`}
-                                className="h-24 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  setZoomedImage(imgUrl)
-                                }}
-                              />
-                              <div className="absolute top-1 left-20 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
-                                <Maximize2 className="w-3 h-3 text-white" />
-                              </div>
-                            </div>
-                          )
-                          return null
-                        })()}
-
-                        {/* Render Text if exists (object.text or string option if not purely image) */}
-                        {(() => {
-                          const text = typeof option === 'object' ? option.text : option
-                          const isImg = typeof option === 'string' && isImageUrl(option)
-
-                          // Display text if it's NOT just an image URL, or if it's an object with explicit text
-                          if (text && (!isImg || (typeof option === 'object' && (option as any).text))) {
-                            return <span className={`font-medium ${getOptionFontSize(text)}`}>{text}</span>
-                          }
-                          return null
-                        })()}
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
           </div>
+
         </div>
 
-      </div>
+        <PixelBackgroundElements />
 
-      <PixelBackgroundElements />
-
-      {/* Search Image Zoom Modal */}
-      {zoomedImage && typeof document !== 'undefined' && createPortal(
-        <div
-          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-200"
-          onClick={() => setZoomedImage(null)}
-          style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
-        >
+        {/* Search Image Zoom Modal */}
+        {zoomedImage && typeof document !== 'undefined' && createPortal(
           <div
-            className="relative max-w-5xl max-h-[90vh] flex flex-col items-center justify-center"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-200"
+            onClick={() => setZoomedImage(null)}
+            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
           >
-            <button
-              className="absolute -top-12 right-0 md:-right-12 text-white bg-black/50 hover:bg-white/20 rounded-full p-2 transition-colors z-50"
-              onClick={() => setZoomedImage(null)}
+            <div
+              className="relative max-w-5xl max-h-[90vh] flex flex-col items-center justify-center"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="w-6 h-6" />
-            </button>
-            <img
-              src={zoomedImage}
-              alt="Zoomed"
-              className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
-            />
-          </div>
-        </div>,
-        document.body
-      )}
-    </div >
+              <button
+                className="absolute -top-12 right-0 md:-right-12 text-white bg-black/50 hover:bg-white/20 rounded-full p-2 transition-colors z-50"
+                onClick={() => setZoomedImage(null)}
+              >
+                <X className="w-6 h-6" />
+              </button>
+              <img
+                src={zoomedImage}
+                alt="Zoomed"
+                className="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
+      </div >
+    </>
   )
 }
 

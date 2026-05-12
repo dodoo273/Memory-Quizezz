@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { FullscreenButton } from "@/components/FullscreenButton"
+import { PageTitle } from '@/components/PageTitle'
 
 interface Player {
   id: string
@@ -29,6 +30,7 @@ interface Room {
   settings: {
     questionCount: number
     totalTimeLimit: number
+    gameMode?: string
   }
   status: "waiting" | "countdown" | "quiz" | "memory" | "finished"
   createdAt: string
@@ -286,6 +288,7 @@ function LeaderboardHostPageContent() {
         {
           questionCount: room.settings.questionCount,
           totalTimeLimit: room.settings.totalTimeLimit,
+          gameMode: room.settings.gameMode,
         },
         room.quizId,
         room.quizTitle
@@ -698,26 +701,30 @@ function LeaderboardHostPageContent() {
 export default function LeaderboardHostPage() {
   const { t } = useTranslation()
   return (
-    <Suspense fallback={
-      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
-        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <div className="relative mb-8">
-              <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/40 to-amber-400/40 blur-2xl animate-pulse"></div>
-              <div className="relative w-20 h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow"><Crown className="w-10 h-10 text-white" /></div>
+    <>
+      <PageTitle title="Leaderboard" />
+      <Suspense fallback={
+        <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+          <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
+          <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
+          <div className="relative z-10 flex items-center justify-center min-h-screen">
+            <div className="text-center">
+              <div className="relative mb-8">
+                <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/40 to-amber-400/40 blur-2xl animate-pulse"></div>
+                <div className="relative w-20 h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow"><Crown className="w-10 h-10 text-white" /></div>
+              </div>
+              <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
+              <p className="text-lg text-yellow-200 font-semibold">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
             </div>
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
-            <p className="text-lg text-yellow-200 font-semibold">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
           </div>
         </div>
-      </div>
-    }>
-      <LeaderboardHostPageContent />
-    </Suspense>
+      }>
+        <LeaderboardHostPageContent />
+      </Suspense>
+    </>
   )
 }
+
 
 function PixelBackgroundElements() {
   return (

@@ -12,8 +12,8 @@
   },
   "languages": {
     "en": "English",
-    "id": "Bahasa Indonesia",
-    "ar": "العربية"
+    "id": "Indonesian",
+    "ar": "Arabic"
   },
   "pwa": {
     "installApp": "INSTALL APP",
@@ -134,6 +134,10 @@
     "minutes": "MIN",
     "questions": "QUESTIONS",
     "questionsShort": "Questions",
+    "gameMode": "GAME MODE",
+    "easy": "EASY",
+    "medium": "MEDIUM",
+    "hard": "HARD",
     "back": "BACK",
     "createRoom": "CREATE ROOM",
     "creating": "CREATING...",

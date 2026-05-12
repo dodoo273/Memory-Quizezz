@@ -11,10 +11,9 @@
         "login": "تسجيل الدخول"
     },
     "languages": {
-        "en": "English",
-        "id": "Bahasa Indonesia",
-        "zh": "中文",
-        "ar": "العربية"
+        "en": "إنجليزي",
+        "id": "إندونيسي",
+        "ar": "عربي"
     },
     "selectQuiz": {
         "title": "اختر الاختبار",
@@ -129,6 +128,10 @@
         "minutes": "دقيقة",
         "questions": "أسئلة",
         "questionsShort": "أسئلة",
+        "gameMode": "وضع اللعبة",
+        "easy": "سهل",
+        "medium": "متوسط",
+        "hard": "صعب",
         "back": "رجوع",
         "createRoom": "إنشاء غرفة",
         "creating": "جاري الإنشاء...",

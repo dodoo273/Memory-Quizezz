@@ -12,10 +12,13 @@ import { quizApi, supabase } from "@/lib/supabase"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Clock, HelpCircle } from "lucide-react"
+import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageTitle } from '@/components/PageTitle'
+
+
 
 function QuizSettingsPageContent() {
 
@@ -25,6 +28,7 @@ function QuizSettingsPageContent() {
   const [hostId, setHostId] = useState<string | null>(null)
   const [timeLimit, setTimeLimit] = useState("5") // Default 5 menit
   const [questionCount, setQuestionCount] = useState("5") // Default 5 questions
+  const [gameMode, setGameMode] = useState<"easy" | "medium" | "hard">("easy") // Default easy
   const [quiz, setQuiz] = useState<any>(null)
   const [isCreatingRoom, setIsCreatingRoom] = useState(false)
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(true)
@@ -176,6 +180,7 @@ function QuizSettingsPageContent() {
       const room = await roomManager.createRoom(hostId, {
         questionCount: parseInt(questionCount),
         totalTimeLimit: parseInt(timeLimit),
+        gameMode: gameMode,
       }, selectedQuiz, quizTitle)
 
       if (!room) {
@@ -229,6 +234,7 @@ function QuizSettingsPageContent() {
           settings: {
             questionCount: parseInt(questionCount),
             totalTimeLimit: parseInt(timeLimit),
+            gameMode: gameMode,
           },
         }),
       )
@@ -348,7 +354,7 @@ function QuizSettingsPageContent() {
 
                 {/* Pixel Time Limit Section */}
                 <div className="bg-white border-2 border-black rounded p-3 sm:p-4 pixel-setting-section">
-                  <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <div className="flex items-center mb-3 sm:mb-4">
                     <div className="flex items-center gap-2">
                       <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-500 border border-black rounded flex items-center justify-center">
                         <Clock className="h-3 w-3 sm:h-4 sm:w-4 text-black" />
@@ -356,9 +362,6 @@ function QuizSettingsPageContent() {
                       <div className="inline-block bg-blue-500 border border-black rounded px-2 py-1">
                         <Label className="text-shadow-black font-bold text-[8px] sm:text-[10px] pixel-font">{t('quizSettings.timeLimit')}</Label>
                       </div>
-                    </div>
-                    <div className="bg-blue-500 border-2 border-black rounded px-2 sm:px-3 py-1">
-                      <span className="text-black font-bold text-[8px] sm:text-[10px] pixel-font">{timeLimit} {t('quizSettings.minutes')}</span>
                     </div>
                   </div>
                   <div className="relative">
@@ -380,7 +383,7 @@ function QuizSettingsPageContent() {
 
                 {/* Pixel Question Count Section */}
                 <div className="bg-white border-2 border-black rounded p-3 sm:p-4 pixel-setting-section">
-                  <div className="flex items-center justify-between mb-3 sm:mb-4">
+                  <div className="flex items-center mb-3 sm:mb-4">
                     <div className="flex items-center gap-2">
                       <div className="w-5 h-5 sm:w-6 sm:h-6 bg-blue-300 border border-black rounded flex items-center justify-center">
                         <HelpCircle className="h-3 w-3 sm:h-4 sm:w-4 text-black" />
@@ -388,9 +391,6 @@ function QuizSettingsPageContent() {
                       <div className="inline-block bg-blue-300 border border-black rounded px-2 py-1">
                         <Label className=" text-shadow-black font-bold text-[8px] sm:text-[10px] pixel-font">{t('quizSettings.questions')}</Label>
                       </div>
-                    </div>
-                    <div className="bg-blue-300 border-2 border-black rounded px-2 sm:px-3 py-1">
-                      <span className="text-black font-bold text-[8px] sm:text-[10px] pixel-font">{questionCount} </span>
                     </div>
                   </div>
                   <div className="relative">
@@ -402,6 +402,32 @@ function QuizSettingsPageContent() {
                         <SelectItem value="5" className="pixel-font text-[10px]">5 {t('quizSettings.questionsShort')}</SelectItem>
                         <SelectItem value="10" className="pixel-font text-[10px]">10 {t('quizSettings.questionsShort')}</SelectItem>
                         <SelectItem value="20" className="pixel-font text-[10px]">20 {t('quizSettings.questionsShort')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {/* Pixel Game Mode Section */}
+                <div className="bg-white border-2 border-black rounded p-3 sm:p-4 pixel-setting-section">
+                  <div className="flex items-center mb-3 sm:mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="w-5 h-5 sm:w-6 sm:h-6 bg-yellow-400 border border-black rounded flex items-center justify-center">
+                        <Zap className="h-3 w-3 sm:h-4 sm:w-4 text-black" />
+                      </div>
+                      <div className="inline-block bg-yellow-400 border border-black rounded px-2 py-1">
+                        <Label className="text-shadow-black font-bold text-[8px] sm:text-[10px] pixel-font">{t('quizSettings.gameMode')}</Label>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="relative">
+                    <Select value={gameMode} onValueChange={(val: any) => setGameMode(val)}>
+                      <SelectTrigger className="w-full bg-white border-2 border-black rounded-none shadow-lg font-bold text-[8px] sm:text-[10px] pixel-font text-black h-10 sm:h-12">
+                        <SelectValue placeholder="Select game mode" />
+                      </SelectTrigger>
+                      <SelectContent className="bg-white border-2 border-black">
+                        <SelectItem value="easy" className="pixel-font text-[10px]">{t('quizSettings.easy')}</SelectItem>
+                        <SelectItem value="medium" className="pixel-font text-[10px]">{t('quizSettings.medium')}</SelectItem>
+                        <SelectItem value="hard" className="pixel-font text-[10px]">{t('quizSettings.hard')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -534,23 +560,26 @@ function PixelBackgroundElements() {
 
 export default function QuizSettingsPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="relative z-10 text-center">
-          <div className="relative inline-block mb-6">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6">
-              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
-                <Settings className="h-8 w-8 text-black animate-spin" />
+    <>
+      <PageTitle title="Settings" />
+      <Suspense fallback={
+        <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+          <div className="relative z-10 text-center">
+            <div className="relative inline-block mb-6">
+              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+              <div className="relative bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6">
+                <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
+                  <Settings className="h-8 w-8 text-black animate-spin" />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
+                <p className="text-white/80 pixel-font-sm">PREPARING QUIZ SETTINGS</p>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">LOADING...</h3>
-              <p className="text-white/80 pixel-font-sm">PREPARING QUIZ SETTINGS</p>
             </div>
           </div>
         </div>
-      </div>
-    }>
-      <QuizSettingsPageContent />
-    </Suspense>
+      }>
+        <QuizSettingsPageContent />
+      </Suspense>
+    </>
   )
 }

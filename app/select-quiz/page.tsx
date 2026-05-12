@@ -3,7 +3,7 @@ import SelectQuizContent from "./SelectQuizContent"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Select Quiz | Memory Quiz",
+  title: "Select Quiz",
   description: "Browse and select from hundreds of educational and fun quizzes.",
 }
 
@@ -23,7 +23,7 @@ export default async function SelectQuizPage() {
     initialQuizzes = result.quizzes
     initialTotalCount = result.totalCount
     initialTotalPages = result.totalPages
-    
+
     console.log(`[SSR] Successfully pre-loaded ${initialQuizzes.length} quizzes from server side.`)
   } catch (error) {
     console.error("[SSR] Error fetching initial quizzes:", error)
@@ -31,10 +31,12 @@ export default async function SelectQuizPage() {
   }
 
   return (
-    <SelectQuizContent 
-      initialQuizzes={initialQuizzes}
-      initialTotalCount={initialTotalCount}
-      initialTotalPages={initialTotalPages}
-    />
+    <>
+      <SelectQuizContent
+        initialQuizzes={initialQuizzes}
+        initialTotalCount={initialTotalCount}
+        initialTotalPages={initialTotalPages}
+      />
+    </>
   )
 }

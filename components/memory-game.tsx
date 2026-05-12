@@ -20,7 +20,7 @@ const animalImages = [
 
 interface MemoryCard {
   id: number
-  image: { name: string; src: string }
+  image: { name: string; src: string; filter?: string }
   isFlipped: boolean
   isMatched: boolean
   isHidden: boolean
@@ -31,9 +31,10 @@ interface MemoryGameProps {
   onCorrectMatch: () => void
   disabled?: boolean
   roomCode?: string // Added for persistence
+  gameMode?: "easy" | "medium" | "hard"
 }
 
-export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: MemoryGameProps) {
+export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy" }: MemoryGameProps) {
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [showAll, setShowAll] = useState(true)
@@ -65,7 +66,11 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: Memor
       if (savedState) {
         try {
           const parsed = JSON.parse(savedState)
-          if (parsed.cards && Array.isArray(parsed.cards) && parsed.cards.length === 12) {
+          let expectedLength = 12
+          if (gameMode === "medium") expectedLength = 16
+          if (gameMode === "hard") expectedLength = 20
+          
+          if (parsed.cards && Array.isArray(parsed.cards) && parsed.cards.length === expectedLength) {
             // Restore saved cards state
             setCards(parsed.cards.map((c: any) => ({
               ...c,
@@ -90,8 +95,21 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: Memor
     }
 
     // No saved state or first time - generate new cards
-    const gameAnimals = animalImages.slice(0, 6)
-    const shuffledImages = [...gameAnimals, ...gameAnimals].sort(() => Math.random() - 0.5)
+    let pairsCount = 6
+    if (gameMode === "medium") pairsCount = 8
+    if (gameMode === "hard") pairsCount = 10
+
+    const gameAnimalsAdjusted = []
+    for (let i = 0; i < pairsCount; i++) {
+       const img = animalImages[i % animalImages.length]
+       gameAnimalsAdjusted.push({ 
+           name: i >= animalImages.length ? `${img.name}_2` : img.name, 
+           src: img.src,
+           filter: i >= animalImages.length ? 'hue-rotate(180deg) saturate(1.5)' : 'none'
+       })
+    }
+
+    const shuffledImages = [...gameAnimalsAdjusted, ...gameAnimalsAdjusted].sort(() => Math.random() - 0.5)
     const initialCards = shuffledImages.map((image, index) => ({
       id: index,
       image,
@@ -416,7 +434,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: Memor
         {!showAll && (
           <div className="flex justify-center items-center gap-2 flex-wrap">
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
-              MATCHES: {cards.filter(c => c.isMatched).length / 2} / 6
+              MATCHES: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
             </div>
             {combo > 1 && (
               <div className="text-xs text-yellow-400 bg-yellow-900/40 px-3 py-1 rounded-full border border-yellow-500/30 font-bold animate-pulse">
@@ -444,7 +462,8 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: Memor
       </div>
 
       <div className={cn(
-        "grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 p-3 sm:p-4 bg-gradient-to-br from-slate-900/80 to-slate-900/60 border-2 border-slate-700/50 rounded-xl backdrop-blur-md shadow-2xl transition-all duration-300",
+        "grid gap-2 sm:gap-3 p-3 sm:p-4 bg-gradient-to-br from-slate-900/80 to-slate-900/60 border-2 border-slate-700/50 rounded-xl backdrop-blur-md shadow-2xl transition-all duration-300",
+        gameMode === "easy" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4",
         isShuffling && "penalty-pulse border-orange-500/50"
       )}>
         {cards.map((card) => (
@@ -495,6 +514,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode }: Memor
                 src={card.image.src}
                 alt={card.image.name}
                 className="w-full h-full object-contain drop-shadow-md"
+                style={{ filter: card.image.filter }}
                 draggable={false}
               />
             </div>

@@ -27,6 +27,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { PageTitle } from '@/components/PageTitle'
 
 function LobbyPageContent() {
   const params = useParams()
@@ -1552,23 +1553,26 @@ function PixelBackgroundElements() {
 export default function LobbyPage() {
   const { t } = useTranslation()
   return (
-    <Suspense fallback={
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="relative z-10 text-center">
-          <div className="relative inline-block mb-6">
-            <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6">
-              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
-                <Users className="h-8 w-8 text-black animate-spin" />
+    <>
+      <PageTitle title="Host Lobby" />
+      <Suspense fallback={
+        <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+          <div className="relative z-10 text-center">
+            <div className="relative inline-block mb-6">
+              <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+              <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6">
+                <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
+                  <Users className="h-8 w-8 text-black animate-spin" />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
+                <p className="text-[10px] text-white/80 pixel-font">{t('lobby.preparingLobby')}</p>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
-              <p className="text-[10px] text-white/80 pixel-font">{t('lobby.preparingLobby')}</p>
             </div>
           </div>
         </div>
-      </div>
-    }>
-      <LobbyPageContent />
-    </Suspense>
+      }>
+        <LobbyPageContent />
+      </Suspense>
+    </>
   )
 }

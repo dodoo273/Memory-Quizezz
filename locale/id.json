@@ -11,9 +11,9 @@
     "login": "Masuk"
   },
   "languages": {
-    "en": "English",
-    "id": "Bahasa Indonesia",
-    "zh": "中文"
+    "en": "Inggris",
+    "id": "Indonesia",
+    "ar": "Arab"
   },
   "selectQuiz": {
     "title": "PILIH KUIS",
@@ -128,6 +128,10 @@
     "minutes": "MENIT",
     "questions": "PERTANYAAN",
     "questionsShort": "SOAL",
+    "gameMode": "MODE PERMAINAN",
+    "easy": "MUDAH",
+    "medium": "SEDANG",
+    "hard": "SULIT",
     "back": "KEMBALI",
     "createRoom": "BUAT ROOM",
     "creating": "MEMBUAT...",

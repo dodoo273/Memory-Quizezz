@@ -430,29 +430,36 @@ function JoinPageContent() {
 
                 <div className="bg-white border-2 border-black rounded p-3 sm:p-4">
                   <div className="flex items-center gap-3">
-                    {selectedAvatar ? (
-                      <Image
-                        src={selectedAvatar}
-                        alt="Selected Avatar"
-                        width={48}
-                        height={48}
-                        className="rounded-full border-2 border-black object-cover"
-                      />
-                    ) : userProfile?.avatar_url ? (
-                      <Image
-                        src={userProfile.avatar_url}
-                        alt="Google Avatar"
-                        width={48}
-                        height={48}
-                        className="rounded-full border-2 border-black "
-                      />
-                    ) : (
-                      <div className="w-12 h-12 bg-linear-to-br from-blue-400 to-purple-400 rounded-full flex items-center justify-center border-2 border-white">
-                        <span className="text-white text-xl font-bold pixel-font">
-                          {displayName.charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
+                    {/* Avatar dengan crop center 1:1 */}
+                    <div className="w-12 h-12 shrink-0">
+                      {selectedAvatar ? (
+                        <div className="relative w-full h-full rounded-full border-2 border-black overflow-hidden">
+                          <Image
+                            src={selectedAvatar}
+                            alt="Selected Avatar"
+                            fill
+                            className="object-cover"
+                            sizes="48px"
+                          />
+                        </div>
+                      ) : userProfile?.avatar_url ? (
+                        <div className="relative w-full h-full rounded-full border-2 border-black overflow-hidden">
+                          <Image
+                            src={userProfile.avatar_url}
+                            alt="Google Avatar"
+                            fill
+                            className="object-cover"
+                            sizes="48px"
+                          />
+                        </div>
+                      ) : (
+                        <div className="w-full h-full bg-linear-to-br from-blue-400 to-purple-400 rounded-full flex items-center justify-center border-2 border-white">
+                          <span className="text-white text-xl font-bold pixel-font">
+                            {displayName.charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                      )}
+                    </div>
                     <div className="flex-1">
                       <p className="text-black font-bold text-xs sm:text-sm">{t('join.playingAs')}</p>
                       <p className="text-black text-base sm:text-2xl font-bold mt-0.5">

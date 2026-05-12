@@ -30,6 +30,8 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [playerData, setPlayerData] = useState<any>(null)
   const { room } = useRoom(params.roomCode)
+  const gameMode = room?.settings?.gameMode || "easy"
+  const targetMatches = gameMode === "hard" ? 10 : gameMode === "medium" ? 8 : 6
 
   // Load player data from session manager
   useEffect(() => {
@@ -187,7 +189,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
               setCorrectMatches(matchedCount)
 
               // Check if game was already completed
-              if (matchedCount >= 6) {
+              if (matchedCount >= (parsed.cards.length / 2)) {
                 setGameCompleted(true)
               }
               return
@@ -338,12 +340,12 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     }
   }, [gameCompleted])
 
-  // Backup: Check if we somehow reached 6 matches but gameCompleted isn't true
+  // Backup: Check if we somehow reached targetMatches but gameCompleted isn't true
   useEffect(() => {
-    if (correctMatches >= 6 && !gameCompleted) {
+    if (correctMatches > 0 && correctMatches >= targetMatches && !gameCompleted) {
       setGameCompleted(true)
     }
-  }, [correctMatches, gameCompleted])
+  }, [correctMatches, gameCompleted, targetMatches])
 
 
   const handleCorrectMatch = async () => {
@@ -359,7 +361,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     setCorrectMatches(newCount)
 
     // Check if game is completed after this match
-    if (newCount >= 6) {
+    if (newCount >= targetMatches) {
       setGameCompleted(true)
       // Delay navigation slightly to let the final particle explosion finish
       // The useEffect above will handle the actual redirect
@@ -367,7 +369,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   }
 
 
-  if (loading) {
+  if (loading || !room) {
     return (
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         {/* Pixel Grid Background */}
@@ -496,7 +498,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         {/* Memory Game */}
         {!gameCompleted ? (
           <div className="max-w-2xl mx-auto">
-            <MemoryGame onCorrectMatch={handleCorrectMatch} disabled={gameCompleted} roomCode={params.roomCode} />
+            <MemoryGame onCorrectMatch={handleCorrectMatch} disabled={gameCompleted} roomCode={params.roomCode} gameMode={room?.settings?.gameMode || "easy"} />
           </div>
         ) : (
           <div className="max-w-md mx-auto text-center animate-fade-in-up">

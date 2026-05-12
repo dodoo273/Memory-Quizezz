@@ -16,6 +16,7 @@ import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { useTranslation } from "react-i18next"
+import { PageTitle } from '@/components/PageTitle'
 
 export default function WaitingRoomPage() {
   const { t } = useTranslation()
@@ -452,155 +453,158 @@ export default function WaitingRoomPage() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
-      <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
-      <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
+    <>
+      <PageTitle title="Waiting Room" />
+      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      <div className="relative z-10 w-full px-2 sm:px-4 pt-3 sm:pt-4 md:pt-6">
-        <div className="flex items-center justify-between gap-1 sm:gap-2">
-          <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
-            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-              <MemoryQuizLogo />
+        <div className="relative z-10 w-full px-2 sm:px-4 pt-3 sm:pt-4 md:pt-6">
+          <div className="flex items-center justify-between gap-1 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
+              <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+                <MemoryQuizLogo />
+              </div>
+            </div>
+            <div className="shrink-0">
+              <GameForSmartLogo />
             </div>
           </div>
-          <div className="shrink-0">
-            <GameForSmartLogo />
-          </div>
         </div>
-      </div>
 
-      <div className="relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
-        {/* New Player Joined Animation */}
-        {showPlayerJoinedAnimation && (
-          <div className="fixed top-2 sm:top-4 left-1/2 transform -translate-x-1/2 z-50 animate-bounce w-[90%] sm:w-auto max-w-sm">
-            <div className="relative inline-block w-full">
-              <div className="absolute inset-0 bg-linear-to-br from-green-600 to-green-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-              <div className="relative bg-linear-to-br from-green-500 to-green-600 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-2 sm:p-3 md:p-4">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white border-2 border-black rounded flex items-center justify-center shrink-0">
-                    <Users className="h-3 w-3 sm:h-5 sm:w-5 text-black animate-pulse" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-white font-bold text-xs sm:text-sm pixel-font truncate">{t('waitingRoom.newPlayerJoined')}</div>
-                    <div className="text-white/80 text-[10px] sm:text-xs pixel-font-sm truncate">{t('waitingRoom.refreshingPlayerList')}</div>
+        <div className="relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
+          {/* New Player Joined Animation */}
+          {showPlayerJoinedAnimation && (
+            <div className="fixed top-2 sm:top-4 left-1/2 transform -translate-x-1/2 z-50 animate-bounce w-[90%] sm:w-auto max-w-sm">
+              <div className="relative inline-block w-full">
+                <div className="absolute inset-0 bg-linear-to-br from-green-600 to-green-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                <div className="relative bg-linear-to-br from-green-500 to-green-600 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-2 sm:p-3 md:p-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white border-2 border-black rounded flex items-center justify-center shrink-0">
+                      <Users className="h-3 w-3 sm:h-5 sm:w-5 text-black animate-pulse" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-white font-bold text-xs sm:text-sm pixel-font truncate">{t('waitingRoom.newPlayerJoined')}</div>
+                      <div className="text-white/80 text-[10px] sm:text-xs pixel-font-sm truncate">{t('waitingRoom.refreshingPlayerList')}</div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4 md:space-y-6">
-          <div className="relative pixel-waiting-container">
-            <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-waiting-card">
-              <div className="p-3 sm:p-4 md:p-6 relative">
-                {/* Leave Room Button - Top Right Corner */}
-                <div className="absolute top-2 right-2 sm:top-4 sm:right-4 md:top-6 md:right-6 z-10">
-                  <div className="relative pixel-button-container">
-                    <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold text-[10px] sm:text-xs md:text-sm px-2 py-1 sm:px-3 sm:py-2 md:px-4 md:py-2 min-h-[32px] sm:min-h-[36px] md:min-h-[44px]">
-                          <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
-                          <span className="pixel-font-sm hidden sm:inline">{t('waitingRoom.leaveRoom')}</span>
-                          <span className="pixel-font-sm sm:hidden">{t('waitingRoom.leaveRoomShort')}</span>
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-linear-to-br from-blue-500 to-purple-500 border-2 sm:border-4 border-black shadow-2xl pixel-dialog max-w-[90vw] sm:max-w-md">
-                        <AlertDialogHeader>
-                          <div className="text-center mb-3 sm:mb-4">
-                            <div className="inline-block bg-white border-2 border-black rounded px-3 py-1.5 sm:px-4 sm:py-2 mb-2 sm:mb-3">
-                              <AlertDialogTitle className="text-black font-bold text-sm sm:text-base md:text-lg pixel-font">{t('waitingRoom.leaveRoomTitle')}</AlertDialogTitle>
+          <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4 md:space-y-6">
+            <div className="relative pixel-waiting-container">
+              <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+              <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-waiting-card">
+                <div className="p-3 sm:p-4 md:p-6 relative">
+                  {/* Leave Room Button - Top Right Corner */}
+                  <div className="absolute top-2 right-2 sm:top-4 sm:right-4 md:top-6 md:right-6 z-10">
+                    <div className="relative pixel-button-container">
+                      <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold text-[10px] sm:text-xs md:text-sm px-2 py-1 sm:px-3 sm:py-2 md:px-4 md:py-2 min-h-[32px] sm:min-h-[36px] md:min-h-[44px]">
+                            <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                            <span className="pixel-font-sm hidden sm:inline">{t('waitingRoom.leaveRoom')}</span>
+                            <span className="pixel-font-sm sm:hidden">{t('waitingRoom.leaveRoomShort')}</span>
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent className="bg-linear-to-br from-blue-500 to-purple-500 border-2 sm:border-4 border-black shadow-2xl pixel-dialog max-w-[90vw] sm:max-w-md">
+                          <AlertDialogHeader>
+                            <div className="text-center mb-3 sm:mb-4">
+                              <div className="inline-block bg-white border-2 border-black rounded px-3 py-1.5 sm:px-4 sm:py-2 mb-2 sm:mb-3">
+                                <AlertDialogTitle className="text-black font-bold text-sm sm:text-base md:text-lg pixel-font">{t('waitingRoom.leaveRoomTitle')}</AlertDialogTitle>
+                              </div>
                             </div>
-                          </div>
-                          <div className="bg-black/20 border border-white/30 rounded px-3 py-2 sm:px-4 sm:py-3 text-center">
-                            <AlertDialogDescription className="text-white text-xs sm:text-sm pixel-font-sm">
-                              {t('waitingRoom.leaveRoomDesc')}
-                            </AlertDialogDescription>
-                          </div>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center mt-4 sm:mt-6">
-                          <div className="relative pixel-button-container w-full sm:w-auto">
-                            <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                            <AlertDialogCancel className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]">
-                              {t('common.close')}
-                            </AlertDialogCancel>
-                          </div>
-                          <div className="relative pixel-button-container w-full sm:w-auto">
-                            <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                            <AlertDialogAction
-                              onClick={handleLeaveRoom}
-                              className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
-                            >
-                              {t('common.leave')}
-                            </AlertDialogAction>
-                          </div>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                            <div className="bg-black/20 border border-white/30 rounded px-3 py-2 sm:px-4 sm:py-3 text-center">
+                              <AlertDialogDescription className="text-white text-xs sm:text-sm pixel-font-sm">
+                                {t('waitingRoom.leaveRoomDesc')}
+                              </AlertDialogDescription>
+                            </div>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center mt-4 sm:mt-6">
+                            <div className="relative pixel-button-container w-full sm:w-auto">
+                              <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                              <AlertDialogCancel className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]">
+                                {t('common.close')}
+                              </AlertDialogCancel>
+                            </div>
+                            <div className="relative pixel-button-container w-full sm:w-auto">
+                              <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                              <AlertDialogAction
+                                onClick={handleLeaveRoom}
+                                className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
+                              >
+                                {t('common.leave')}
+                              </AlertDialogAction>
+                            </div>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
                   </div>
-                </div>
 
-                {/* Pixel Header */}
-                <div className="text-center mb-3 sm:mb-4 md:mb-6">
-                  <div className="inline-block bg-white border-2 border-black rounded px-2 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2">
-                    <h2 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-black pixel-font">{t('waitingRoom.title')}</h2>
+                  {/* Pixel Header */}
+                  <div className="text-center mb-3 sm:mb-4 md:mb-6">
+                    <div className="inline-block bg-white border-2 border-black rounded px-2 py-1 sm:px-3 sm:py-1.5 md:px-4 md:py-2">
+                      <h2 className="text-xs sm:text-sm md:text-base lg:text-lg font-bold text-black pixel-font">{t('waitingRoom.title')}</h2>
+                    </div>
                   </div>
-                </div>
 
-                {/* Current Player Card */}
-                {playerInfo && (
-                  <div className="mb-3 sm:mb-4 md:mb-6">
-                    <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card">
-                      <div className="flex items-center gap-2 sm:gap-3">
-                        <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center overflow-hidden shrink-0">
-                          <RobustGoogleAvatar
-                            avatarUrl={playerInfo.avatar}
-                            alt={`${playerInfo.nickname} avatar`}
-                            className="w-full h-full"
-                            width={40}
-                            height={40}
-                          />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="font-bold text-black text-xs sm:text-sm truncate">
-                            <span className="truncate block">{playerInfo.nickname.toUpperCase()}</span>
+                  {/* Current Player Card */}
+                  {playerInfo && (
+                    <div className="mb-3 sm:mb-4 md:mb-6">
+                      <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center overflow-hidden shrink-0">
+                            <RobustGoogleAvatar
+                              avatarUrl={playerInfo.avatar}
+                              alt={`${playerInfo.nickname} avatar`}
+                              className="w-full h-full"
+                              width={40}
+                              height={40}
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="font-bold text-black text-xs sm:text-sm truncate">
+                              <span className="truncate block">{playerInfo.nickname.toUpperCase()}</span>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
+                  )}
+
+                  {/* Other Players Section */}
+                  <div className="mb-3 sm:mb-4 md:mb-6">
+                    <VirtualizedPlayerList
+                      players={room.players
+                        .filter(player => player.nickname !== playerInfo?.nickname)
+                        .map(player => ({
+                          id: player.id,
+                          nickname: player.nickname,
+                          avatar: player.avatar,
+                          isHost: player.isHost
+                        }))}
+                      currentPlayerId={playerInfo?.playerId}
+                    />
                   </div>
-                )}
 
-                {/* Other Players Section */}
-                <div className="mb-3 sm:mb-4 md:mb-6">
-                  <VirtualizedPlayerList
-                    players={room.players
-                      .filter(player => player.nickname !== playerInfo?.nickname)
-                      .map(player => ({
-                        id: player.id,
-                        nickname: player.nickname,
-                        avatar: player.avatar,
-                        isHost: player.isHost
-                      }))}
-                    currentPlayerId={playerInfo?.playerId}
-                  />
-                </div>
-
-                {/* Status Section */}
-                <div className="bg-black/20 border border-white/30 rounded p-3 sm:p-4 text-center">
-                  <p className="text-white text-xs sm:text-sm pixel-font-sm leading-tight sm:leading-normal">
-                    {room.gameStarted ? t('waitingRoom.gameStartingSoon') : t('waitingRoom.waitingForHost')}
-                  </p>
+                  {/* Status Section */}
+                  <div className="bg-black/20 border border-white/30 rounded p-3 sm:p-4 text-center">
+                    <p className="text-white text-xs sm:text-sm pixel-font-sm leading-tight sm:leading-normal">
+                      {room.gameStarted ? t('waitingRoom.gameStartingSoon') : t('waitingRoom.waitingForHost')}
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </>
   )
 }
 
