@@ -566,7 +566,15 @@ function QuizDetailDialog({
 
   const totalQuestions = quiz.questions?.length || 0
   const timesPlayed = quiz.played || quiz.times_played || 0
-  const language = quiz.language || "Indonesia"
+  const getLanguageName = (code: string) => {
+    if (!code) return t('languages.id') || "Indonesia"
+    const lowerCode = code.toLowerCase()
+    if (lowerCode === 'id' || lowerCode === 'indonesia') return t('languages.id') || "Indonesia"
+    if (lowerCode === 'en' || lowerCode === 'english') return t('languages.en') || "English"
+    if (lowerCode === 'ar' || lowerCode === 'arabic') return t('languages.ar') || "Arabic"
+    return code
+  }
+  const language = getLanguageName(quiz.language)
   const description = quiz.description || "No description available for this quiz."
 
   return (

@@ -30,6 +30,7 @@ interface Room {
   settings: {
     questionCount: number
     totalTimeLimit: number
+    gameMode?: string
   }
   status: "waiting" | "countdown" | "quiz" | "memory" | "finished"
   createdAt: string
@@ -287,6 +288,7 @@ function LeaderboardHostPageContent() {
         {
           questionCount: room.settings.questionCount,
           totalTimeLimit: room.settings.totalTimeLimit,
+          gameMode: room.settings.gameMode,
         },
         room.quizId,
         room.quizTitle

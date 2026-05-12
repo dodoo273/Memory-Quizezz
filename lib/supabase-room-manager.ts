@@ -24,6 +24,7 @@ export interface Room {
   settings: {
     questionCount: number
     totalTimeLimit: number
+    gameMode?: "easy" | "medium" | "hard"
   }
   status: "waiting" | "countdown" | "quiz" | "memory" | "finished"
   createdAt: string
@@ -239,7 +240,8 @@ class SupabaseRoomManager {
             description: quizData?.description || '',
             category: quizData?.category || '',
             language: quizData?.language || 'id',
-            image: quizData?.image_url || ''
+            image: quizData?.image_url || '',
+            gameMode: settings.gameMode || 'easy'
           },
           total_time_minutes: settings.totalTimeLimit,
           question_limit: settings.questionCount === 0 ? 'all' : settings.questionCount.toString(),
@@ -328,6 +330,7 @@ class SupabaseRoomManager {
 
     // Extract quiz title and question count
     const quizTitle = sessionData.quiz_detail?.title || ''
+    const gameMode = sessionData.quiz_detail?.gameMode || 'easy'
     const questionCount = sessionData.question_limit === 'all' ? 0 : parseInt(sessionData.question_limit || '0')
 
     return {
@@ -336,7 +339,8 @@ class SupabaseRoomManager {
       players,
       settings: {
         questionCount,
-        totalTimeLimit: sessionData.total_time_minutes || 60
+        totalTimeLimit: sessionData.total_time_minutes || 60,
+        gameMode
       },
       status: this.mapSessionStatusToRoomStatus(sessionData.status, sessionData.countdown_started_at, sessionData.started_at),
       createdAt: sessionData.created_at,
@@ -424,6 +428,7 @@ class SupabaseRoomManager {
 
       // 🔧 FIX: ALWAYS try to get quiz title from Supabase A if available, don't set to undefined
       const quizTitle = sessionDataA?.quiz_detail?.title || sessionData?.quiz_title || ''
+      const gameMode = sessionDataA?.quiz_detail?.gameMode || 'easy'
       const questionLimit = sessionB ? sessionB.question_limit : (sessionDataA?.question_limit === 'all' ? 0 : parseInt(sessionDataA?.question_limit || '0'))
       const timeLimit = sessionB ? (sessionB.total_time_minutes || 5) : (sessionDataA?.total_time_minutes || 30)
 
@@ -433,7 +438,8 @@ class SupabaseRoomManager {
         players,
         settings: {
           questionCount: questionLimit,
-          totalTimeLimit: timeLimit
+          totalTimeLimit: timeLimit,
+          gameMode
         },
         status: this.mapSessionStatusToRoomStatus(sessionData.status, sessionData.countdown_started_at, sessionData.started_at),
         createdAt: sessionData.created_at,
