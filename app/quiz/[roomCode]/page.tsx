@@ -398,6 +398,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       }
     }
   }, [isHost, params.roomCode])
+  
+  // 🕒 ACCURATE TIMING: Mark player as started when the quiz actually begins
+  useEffect(() => {
+    if (room?.status === 'quiz' && playerId && params.roomCode) {
+      console.log('[Quiz] 🕒 Game is active, marking player as started for timing accuracy...')
+      participantsApi.markStarted(params.roomCode, playerId)
+    }
+  }, [room?.status, playerId, params.roomCode])
 
   // Function to shuffle questions deterministically based on a seed (playerId)
   function shuffleQuestionsWithSeed(questions: Question[], seedStr: string): Question[] {
@@ -754,11 +762,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           try {
             // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
             if (isHost) {
-              console.log('[Quiz] Host calling updateGameStatus after memory return...')
-              await roomManager.updateGameStatus(params.roomCode, "finished")
+              console.log('[Quiz] Host redirecting to leaderboard after memory return...')
               window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
             } else {
-              // Player: Just redirect, don't update game status
+              // Player: Just redirect
               console.log('[Quiz] Player redirecting to result after memory return...')
               window.location.href = `/result?roomCode=${params.roomCode}`
             }
@@ -982,51 +989,101 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setShowResult(false)
       setCountdownToNext(0)
     } else {
-      // CRITICAL: Quiz completed - final sync sebelum redirect
+      // CRITICAL: Quiz completed — sync then redirect
       if (redirecting) return
       setRedirecting(true)
       setGameFinished(true)
 
+      const resultUrl = `/result?roomCode=${params.roomCode}`
+      const leaderboardUrl = `/host/leaderboad?roomCode=${params.roomCode}`
 
+      const broadcastProgress = () => {
+        try {
+          if (typeof window === 'undefined' || !playerId) return
+          const progressChannel = new BroadcastChannel(`progress-update-${params.roomCode}`)
+          progressChannel.postMessage({
+            type: 'progress-update',
+            playerId,
+            updateData: { questionsAnswered, quizScore: score },
+            timestamp: Date.now()
+          })
+          progressChannel.close()
+        } catch {
+          // non-fatal
+        }
+      }
 
       try {
-        // 🚀 OPTIMIZED: Flush all pending queue updates before final sync
+        // Pemain biasa: selesai lebih dulu → flush + mark sekali, lalu langsung ke /result (tanpa jeda 1.5s / retry panjang)
+        if (!isHost && playerId) {
+          console.log('[Quiz] 🏁 Player completed quiz — fast path to result')
+          await scoreUpdateQueue.flushNow()
+          await roomManager.markPlayerFinished(
+            params.roomCode,
+            playerId,
+            score,
+            questionsAnswered,
+            correctCount
+          )
+          try {
+            const raw = typeof window !== 'undefined' ? localStorage.getItem('currentPlayer') : null
+            const cp = raw ? JSON.parse(raw) : null
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(
+                `quiz-last-result-${params.roomCode}`,
+                JSON.stringify({
+                  at: Date.now(),
+                  id: playerId,
+                  nickname: cp?.nickname || '',
+                  avatar: cp?.avatar || '',
+                  quizScore: score,
+                  questionsAnswered,
+                  correctCount
+                })
+              )
+            }
+          } catch {
+            // ignore
+          }
+          broadcastProgress()
+          window.location.href = resultUrl
+          return
+        }
+
+        // Host (atau edge tanpa playerId): tetap pakai sinkronisasi lebih ketat + leaderboard
+        if (playerId) {
+          console.log('[Quiz] 🏁 Quiz completed (host path), marking player as finished...')
+          roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctCount)
+        }
+
         await scoreUpdateQueue.flushNow()
 
         if (playerId) {
-          // 🚀 IMPROVED: Multiple verification attempts for final update
           const finalUpdate = async (attempt = 1, maxAttempts = 3) => {
             try {
-
-
-              const success = await roomManager.updatePlayerScore(
+              const success = await roomManager.markPlayerFinished(
                 params.roomCode,
                 playerId,
                 score,
-                questionsAnswered
+                questionsAnswered,
+                correctCount
               )
 
               if (success) {
-
-
-                // 🚀 CRITICAL: Verify the update was actually applied
                 const verifyRoom = await roomManager.getRoom(params.roomCode)
                 const currentPlayer = verifyRoom?.players.find(p => p.id === playerId)
 
                 if (currentPlayer && (currentPlayer.questionsAnswered || 0) >= questionsAnswered) {
-
                   return true
-                } else {
-
-                  throw new Error(`Verification failed on attempt ${attempt}`)
                 }
+
+                throw new Error(`Verification failed on attempt ${attempt}`)
               }
               throw new Error(`Final update failed on attempt ${attempt}`)
             } catch (error) {
               console.error(`[Quiz] ❌ Final update failed (attempt ${attempt}):`, error)
               if (attempt < maxAttempts) {
-                const delay = attempt * 1000 // Progressive delay: 1s, 2s, 3s
-
+                const delay = attempt * 1000
                 await new Promise(resolve => setTimeout(resolve, delay))
                 return finalUpdate(attempt + 1, maxAttempts)
               }
@@ -1036,82 +1093,27 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
           const updateSuccess = await finalUpdate()
           if (!updateSuccess) {
-            console.error("[Quiz] 💥 All final update attempts failed, but continuing with redirect...")
+            console.error('[Quiz] 💥 All final update attempts failed, but continuing with redirect...')
           }
-
-          // 🚀 IMPROVED: Extra wait time for database sync
 
           await new Promise(resolve => setTimeout(resolve, 1500))
         }
 
-        // 🚀 IMPROVED: Broadcast progress update before game end
-        let progressChannel: BroadcastChannel | null = null
-        try {
-          if (typeof window !== 'undefined') {
-            progressChannel = new BroadcastChannel(`progress-update-${params.roomCode}`)
-            progressChannel.postMessage({
-              type: 'progress-update',
-              playerId,
-              updateData: { questionsAnswered, quizScore: score },
-              timestamp: Date.now()
-            })
+        broadcastProgress()
 
-          }
-        } finally {
-          if (progressChannel) {
-            progressChannel.close()
-          }
-        }
-
-        // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
         if (isHost) {
-          try {
-            console.log("[Quiz] Host calling updateGameStatus to finish game (final sync)...")
-            const statusUpdated = await roomManager.updateGameStatus(params.roomCode, "finished")
-            if (statusUpdated) {
-              console.log("[Quiz] ✅ Game status updated to finished")
-            } else {
-              console.warn("[Quiz] ⚠️ Failed to update game status to finished")
-            }
-          } catch (error) {
-            console.error("[Quiz] Error updating game status:", error)
-          }
-
-          // 🚀 OPTIMIZED: No delay - immediate redirect
-          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+          console.log('[Quiz] Host finished quiz, redirecting to leaderboard...')
+          window.location.href = leaderboardUrl
         } else {
-          // Player: Wait for host to finish the game, then redirect
-          console.log("[Quiz] Player waiting for host to finish game...")
-
-          // 🚀 OPTIMIZED: Reduced polling - 100ms interval, max 1 second wait
-          let attempts = 0
-          const maxAttempts = 10 // 10 * 100ms = 1 second max wait
-
-          while (attempts < maxAttempts) {
-            await new Promise(resolve => setTimeout(resolve, 100))
-            attempts++
-
-            try {
-              const currentRoom = await roomManager.getRoom(params.roomCode)
-              if (currentRoom?.status === 'finished') {
-                console.log("[Quiz] Game finished by host, redirecting to result...")
-                break
-              }
-            } catch (error) {
-              console.error("[Quiz] Error checking game status:", error)
-            }
-          }
-
-          console.log("[Quiz] Player redirecting to result page (final sync)...")
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          window.location.href = resultUrl
         }
       } catch (error) {
-        console.error("[Quiz] ❌ Error in final sync:", error)
+        console.error('[Quiz] ❌ Error in final sync:', error)
         await new Promise(resolve => setTimeout(resolve, 2000))
         if (isHost) {
-          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+          window.location.href = leaderboardUrl
         } else {
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          window.location.href = resultUrl
         }
       }
     }

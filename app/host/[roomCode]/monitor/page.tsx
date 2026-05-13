@@ -294,13 +294,13 @@ function MonitorPageContent() {
         const nonHostPlayers = currentRoom.players.filter(p => !p.isHost)
         const totalQuestions = currentRoom.questions?.length || currentRoom.settings.questionCount || 10
 
-        const hasPlayerCompleted = nonHostPlayers.some(player => {
+        const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
           const answered = player.questionsAnswered || 0
           return answered >= totalQuestions
         })
 
-        if (hasPlayerCompleted && nonHostPlayers.length > 0 && !redirecting && !lastVerifiedCompletion) {
-          console.log('[Monitor] 🎮 Polling detected player completed! Triggering game end...')
+        if (allPlayersCompleted && !redirecting && !lastVerifiedCompletion) {
+          console.log('[Monitor] 🎮 Polling detected all players completed! Triggering game end...')
 
           setLastVerifiedCompletion(true)
           setRedirecting(true)
@@ -345,7 +345,11 @@ function MonitorPageContent() {
       const sortedPlayers = [...players].sort((a, b) => {
         const aTotal = a.quizScore || 0
         const bTotal = b.quizScore || 0
-        return bTotal - aTotal
+        if (bTotal !== aTotal) return bTotal - aTotal
+        // Tie-breaker: faster time (lower duration) is better
+        const aTime = a.timeSpent || 999999
+        const bTime = b.timeSpent || 999999
+        return aTime - bTime
       })
 
       const newRankings: { [key: string]: number } = {}
@@ -403,12 +407,13 @@ function MonitorPageContent() {
       const nonHostPlayers = room.players.filter(p => !p.isHost)
       const totalQuestions = room.questions?.length || room.settings.questionCount || 10
 
-      const hasPlayerCompleted = nonHostPlayers.some(player => {
+      const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
         const answered = player.questionsAnswered || 0
         return answered >= totalQuestions
       })
 
-      if (hasPlayerCompleted && nonHostPlayers.length > 0) {
+      if (allPlayersCompleted) {
+        console.log('[Monitor] 🏁 All players completed! Starting final sync...')
         const verifyAndForceFinish = async (attempt = 1, maxAttempts = 3) => {
           if (!roomCode) return
           try {
@@ -432,11 +437,12 @@ function MonitorPageContent() {
 
             const forceFinishPromises = playersToForceFinish.map(async (player) => {
               const currentScore = player.quizScore || 0
-              return roomManager.updatePlayerScore(
+              return roomManager.markPlayerFinished(
                 roomCode!,
                 player.id,
                 currentScore,
-                totalQuestions
+                totalQuestions,
+                player.correctAnswers
               )
             })
 
@@ -624,7 +630,11 @@ function MonitorPageContent() {
   const sortedPlayers = [...players].sort((a, b) => {
     const aTotal = (a.quizScore || 0)
     const bTotal = (b.quizScore || 0)
-    return bTotal - aTotal
+    if (bTotal !== aTotal) return bTotal - aTotal
+    // Tie-breaker: faster time (lower duration) is better
+    const aTime = a.timeSpent || 999999
+    const bTime = b.timeSpent || 999999
+    return aTime - bTime
   })
 
   if (redirecting) {
@@ -768,11 +778,12 @@ function MonitorPageContent() {
                         const quizScore = player.quizScore || 0
                         const totalScore = quizScore
                         const questionsAnswered = player.questionsAnswered || 0
+                        const isEliminated = room.status === "finished" && questionsAnswered < quizSettings.questionCount
                         const quizProgress = Math.min((questionsAnswered / quizSettings.questionCount) * 100, 100)
                         const rankingChange = rankingChanges[player.id]
 
                         return (
-                          <div key={player.id} className="relative bg-linear-to-br from-white/10 to-white/5 border-2 border-white/20 rounded-lg p-3 sm:p-4 pixel-player-card hover:bg-white/15 transition-all duration-300">
+                          <div key={player.id} className={`relative border-2 rounded-lg p-3 sm:p-4 pixel-player-card transition-all duration-300 ${isEliminated ? 'bg-linear-to-br from-red-600/25 to-rose-700/20 border-red-400/60' : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'}`}>
                             <div className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-2 mb-2 sm:mb-3">
                               <div className="flex items-center gap-1 flex-shrink-0">
                                 <div
@@ -793,13 +804,13 @@ function MonitorPageContent() {
                                 />
                               </div>
                               <div className="min-w-0 overflow-hidden">
-                                <h3 className="font-bold text-sm sm:text-base text-white truncate" title={player.nickname}>
+                                <h3 className={`font-bold text-sm sm:text-base truncate ${isEliminated ? 'text-red-300' : 'text-white'}`} title={player.nickname}>
                                   {player.nickname}
                                 </h3>
                               </div>
-                              <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-2 py-1 flex-shrink-0 min-w-[50px]">
+                              <div className={`${isEliminated ? 'bg-red-500/25 border-red-500/60' : 'bg-yellow-500/20 border-yellow-500/50'} border-2 rounded-lg px-2 py-1 flex-shrink-0 min-w-[50px]`}>
                                 <div className="text-center">
-                                  <span className="text-yellow-400 font-bold text-xs sm:text-sm block leading-tight">{totalScore}</span>
+                                  <span className={`${isEliminated ? 'text-red-300' : 'text-yellow-400'} font-bold text-xs sm:text-sm block leading-tight`}>{totalScore}</span>
                                 </div>
                               </div>
                             </div>

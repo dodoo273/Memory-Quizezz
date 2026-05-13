@@ -21,6 +21,7 @@ interface Player {
   quizScore?: number
   isHost: boolean
   timeSpent?: number
+  questionsAnswered?: number
 }
 
 interface Room {
@@ -201,12 +202,12 @@ function LeaderboardHostPageContent() {
                   return {
                     ...player,
                     avatar: sessionData.user_data.avatar || player.avatar,
-                    timeSpent: sessionData.user_data.timeSpent || Math.floor(Math.random() * 300)
+                    timeSpent: player.timeSpent || sessionData.user_data.timeSpent || 0
                   }
                 }
-                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
+                return { ...player, timeSpent: player.timeSpent || 0 }
               } catch (error) {
-                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
+                return { ...player, timeSpent: player.timeSpent || 0 }
               }
             })
           )
@@ -263,6 +264,7 @@ function LeaderboardHostPageContent() {
   }
 
   const playersToUse = playersWithCorrectAvatars.length > 0 ? playersWithCorrectAvatars : (room?.players.filter(p => !p.isHost) || [])
+  const isEliminatedPlayer = (player: Player) => room.status === "finished" && (player.questionsAnswered || 0) < room.settings.questionCount
   const sortedPlayers = [...playersToUse]
     .sort((a, b) => {
       const aTotal = a.quizScore || 0
@@ -283,12 +285,16 @@ function LeaderboardHostPageContent() {
     if (!room || !hostId || !room.quizId || !room.quizTitle || isRestarting) return
     setIsRestarting(true)
     try {
+      const validGameMode = (room.settings.gameMode === 'easy' || room.settings.gameMode === 'medium' || room.settings.gameMode === 'hard')
+        ? room.settings.gameMode as 'easy' | 'medium' | 'hard'
+        : undefined
+
       const newRoom = await roomManager.createRoom(
         hostId,
         {
           questionCount: room.settings.questionCount,
           totalTimeLimit: room.settings.totalTimeLimit,
-          gameMode: room.settings.gameMode,
+          gameMode: validGameMode,
         },
         room.quizId,
         room.quizTitle
@@ -522,18 +528,19 @@ function LeaderboardHostPageContent() {
           <div className="space-y-2 relative z-10">
             {sortedPlayers.map((player, index) => {
               const rank = index + 1
+              const isEliminated = isEliminatedPlayer(player)
               let rankColor = "text-white"
               if (rank === 1) rankColor = "text-yellow-400"
               if (rank === 2) rankColor = "text-gray-300"
               if (rank === 3) rankColor = "text-orange-400"
 
               return (
-                <div key={player.id} className="bg-gradient-to-r from-slate-800/80 to-slate-900/80 backdrop-blur-sm border border-slate-600/50 rounded-lg p-3 shadow-md">
+                <div key={player.id} className={`${isEliminated ? 'bg-gradient-to-r from-red-900/70 to-rose-900/70 border-red-500/60' : 'bg-gradient-to-r from-slate-800/80 to-slate-900/80 border-slate-600/50'} backdrop-blur-sm border rounded-lg p-3 shadow-md`}>
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
                       <span className={`text-lg font-black ${rankColor} w-8`}>#{rank}</span>
                       <div className="relative group">
-                        <span className="text-white font-bold text-sm truncate max-w-[120px]" title={player.nickname}>
+                        <span className={`${isEliminated ? 'text-red-300' : 'text-white'} font-bold text-sm truncate max-w-[120px]`} title={player.nickname}>
                           {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '...' : player.nickname}
                         </span>
                         {player.nickname.length > 12 && (
@@ -547,8 +554,8 @@ function LeaderboardHostPageContent() {
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center gap-1"><Clock className="w-3 h-3 text-cyan-400" /><span className="text-cyan-300 font-bold text-xs">{formatTime(player.timeSpent || 0)}</span></div>
-                      <span className="text-yellow-400 font-black text-lg">{Math.min(player.quizScore || 0, 100)}</span>
+                      <div className="flex items-center gap-1"><Clock className={`w-3 h-3 ${isEliminated ? 'text-red-300' : 'text-cyan-400'}`} /><span className={`${isEliminated ? 'text-red-300' : 'text-cyan-300'} font-bold text-xs`}>{formatTime(player.timeSpent || 0)}</span></div>
+                      <span className={`${isEliminated ? 'text-red-300' : 'text-yellow-400'} font-black text-lg`}>{Math.min(player.quizScore || 0, 100)}</span>
                     </div>
                   </div>
                   <div className="w-full bg-black/30 rounded-full h-1"><div className="bg-gradient-to-r from-yellow-400 to-amber-500 h-1 rounded-full" style={{ width: `${Math.min((player.quizScore || 0), 100)}%` }}></div></div>
@@ -648,6 +655,7 @@ function LeaderboardHostPageContent() {
               <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
                 {sortedPlayers.map((player, index) => {
                   const rank = index + 1
+                  const isEliminated = isEliminatedPlayer(player)
                   return (
                     <div key={player.id} className="group relative">
                       <div className="absolute inset-0 bg-gradient-to-r from-indigo-400/20 to-purple-400/20 rounded-lg blur-md group-hover:blur-lg transition-all duration-500 opacity-0 group-hover:opacity-100"></div>
@@ -662,7 +670,7 @@ function LeaderboardHostPageContent() {
                               {/^https?:\/\//.test(player.avatar) ? (<RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-white font-bold text-sm">{player.nickname.charAt(0).toUpperCase()}</span></div>)}
                             </div>
                             <div className="relative group/name min-w-0 flex-1">
-                              <h4 className="font-bold text-sm text-white truncate cursor-help">
+                              <h4 className={`font-bold text-sm truncate cursor-help ${isEliminated ? 'text-red-300' : 'text-white'}`}>
                                 {player.nickname.length > 25 ? player.nickname.substring(0, 23) + '...' : player.nickname}
                               </h4>
                               {player.nickname.length > 25 && (
@@ -677,10 +685,10 @@ function LeaderboardHostPageContent() {
                           </div>
 
                           {/* Score */}
-                          <div className="text-center"><div className="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-lg px-3 py-1 inline-block"><span className="text-white font-bold text-base">{Math.min(player.quizScore || 0, 100)}</span></div></div>
+                          <div className="text-center"><div className={`${isEliminated ? 'bg-gradient-to-r from-red-700 to-rose-700' : 'bg-gradient-to-r from-indigo-500 to-purple-600'} rounded-lg px-3 py-1 inline-block`}><span className="text-white font-bold text-base">{Math.min(player.quizScore || 0, 100)}</span></div></div>
 
                           {/* Time */}
-                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className="w-3.5 h-3.5 text-cyan-400" /><span className="text-cyan-300 font-bold text-sm">{formatTime(player.timeSpent || 0)}</span></div>
+                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className={`w-3.5 h-3.5 ${isEliminated ? 'text-red-300' : 'text-cyan-400'}`} /><span className={`${isEliminated ? 'text-red-300' : 'text-cyan-300'} font-bold text-sm`}>{formatTime(player.timeSpent || 0)}</span></div>
                         </div>
                       </div>
                     </div>

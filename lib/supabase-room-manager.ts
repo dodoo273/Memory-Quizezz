@@ -15,6 +15,7 @@ export interface Player {
   correctAnswers?: number
   currentQuestion?: number
   answers?: any[]
+  timeSpent?: number
 }
 
 export interface Room {
@@ -298,6 +299,7 @@ class SupabaseRoomManager {
       currentQuestion: p.current_question || 0,
       correctAnswers: p.correct || 0,
       answers: p.answers || [],
+      timeSpent: p.duration || 0,
       memoryScore: 0
     }
   }
@@ -324,6 +326,7 @@ class SupabaseRoomManager {
         isHost: false,
         quizScore: p.score || p.quiz_score || 0,
         questionsAnswered: p.current_question || p.questions_answered || 0,
+        timeSpent: p.time_spent || p.duration || 0,
         memoryScore: p.memory_score || 0
       }))
     }
@@ -774,6 +777,81 @@ class SupabaseRoomManager {
     return this.updateGameProgress(roomCode, playerId, { quizScore, questionsAnswered })
   }
 
+  async markPlayerFinished(
+    roomCode: string,
+    playerId: string,
+    quizScore: number,
+    questionsAnswered: number,
+    correctAnswers?: number,
+    forcedDurationSeconds?: number
+  ): Promise<boolean> {
+    if (isPlayersSupabaseConfigured()) {
+      try {
+        const success = await participantsApi.markFinished(
+          roomCode,
+          playerId,
+          quizScore,
+          questionsAnswered,
+          correctAnswers,
+          forcedDurationSeconds
+        )
+        return success
+      } catch (error) {
+        console.warn('[SupabaseRoomManager] Players DB markFinished failed:', error)
+      }
+    }
+    return this.updatePlayerScore(roomCode, playerId, quizScore, questionsAnswered, undefined, correctAnswers)
+  }
+
+  /**
+   * When the session ends before everyone finishes all questions, persist finished_at + duration
+   * for players still in progress (host ends early, timer, etc.) so time is not 00:00 on results/leaderboard.
+   */
+  private async finalizeIncompleteQuizPlayers(roomCode: string): Promise<void> {
+    if (!isPlayersSupabaseConfigured()) return
+
+    try {
+      const room = await this.getRoom(roomCode)
+      if (!room?.players?.length) return
+
+      const totalQuestions =
+        (room.questions && room.questions.length > 0)
+          ? room.questions.length
+          : (room.settings?.questionCount || 10)
+
+      const incomplete = room.players.filter(
+        (p) => (p.questionsAnswered || 0) < totalQuestions
+      )
+
+      if (incomplete.length === 0) return
+
+      const session = await sessionsApi.getSession(roomCode)
+      const startedAt = session?.started_at || room.startedAt || null
+      const forcedDurationSeconds = startedAt
+        ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000))
+        : 0
+
+      console.log(
+        `[SupabaseRoomManager] 🕒 Finalizing ${incomplete.length} incomplete player(s) before game finished...`
+      )
+
+      await Promise.all(
+        incomplete.map((player) =>
+          this.markPlayerFinished(
+            roomCode,
+            player.id,
+            player.quizScore ?? 0,
+            player.questionsAnswered ?? 0,
+            player.correctAnswers,
+            forcedDurationSeconds
+          )
+        )
+      )
+    } catch (error) {
+      console.error('[SupabaseRoomManager] finalizeIncompleteQuizPlayers error:', error)
+    }
+  }
+
   async startCountdown(roomCode: string, hostId: string, duration: number = 10): Promise<boolean> {
     try {
       const countdownStartTime = new Date().toISOString()
@@ -858,6 +936,10 @@ class SupabaseRoomManager {
 
   async updateGameStatus(roomCode: string, status: Room["status"]): Promise<boolean> {
     try {
+      if (status === 'finished') {
+        await this.finalizeIncompleteQuizPlayers(roomCode)
+      }
+
       // Map Room status to DB status
       let dbStatus = 'waiting'
       if (status === 'quiz' || status === 'memory') dbStatus = 'active'
@@ -897,6 +979,16 @@ class SupabaseRoomManager {
             const participantsForJsonb = playersFromB.map(p => {
               const totalQ = p.current_question || 0
               const correctCount = p.correct || 0
+              const calculatedDuration = (() => {
+                if (p.duration && p.duration > 0) return p.duration
+                if (p.started_at) {
+                  const start = new Date(p.started_at).getTime()
+                  const end = new Date().getTime()
+                  return Math.max(0, Math.floor((end - start) / 1000))
+                }
+                return 0
+              })()
+
               return {
                 id: p.id,
                 user_id: p.user_id || null,
@@ -904,34 +996,39 @@ class SupabaseRoomManager {
                 avatar: p.avatar || '/avatars/default.webp',
                 joined_at: p.joined_at,
                 started: p.started_at,
-                ended: p.finished_at,
+                ended: p.finished_at || (p.started_at ? new Date().toISOString() : null),
                 is_ready: true,
                 is_host: false,
                 score: p.score || 0,
                 correct: correctCount,
                 current_question: totalQ,
                 total_question: totalQ,
+                duration: calculatedDuration,
+                time_spent: calculatedDuration,
                 accuracy: totalQ > 0 ? ((correctCount / totalQ) * 100).toFixed(2) : "0.00"
               }
             })
 
             // 🆕 Build responses array with answers for history
             const responsesForJsonb = playersFromB
-              .map(p => ({
-                id: p.id,
-                user_id: p.user_id || null, // Include user_id from profiles table
-                participant: p.id,
-                nickname: p.nickname,
-                score: p.score || 0,
-                answers: p.answers || [],
-                correct: p.correct || 0,
-                total_question: p.current_question || 0,
-                accuracy: p.current_question > 0
-                  ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
-                  : "0.00",
-                completion: true,
-                duration: p.duration || 0
-              }))
+              .map((p, index) => {
+                const calculatedDuration = participantsForJsonb[index].duration
+                return {
+                  id: p.id,
+                  user_id: p.user_id || null, // Include user_id from profiles table
+                  participant: p.id,
+                  nickname: p.nickname,
+                  score: p.score || 0,
+                  answers: p.answers || [],
+                  correct: p.correct || 0,
+                  total_question: p.current_question || 0,
+                  accuracy: p.current_question > 0
+                    ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
+                    : "0.00",
+                  completion: calculatedDuration > 0 || (p.current_question || 0) > 0,
+                  duration: calculatedDuration
+                }
+              })
 
             // Add to update data
             updateData.participants = participantsForJsonb

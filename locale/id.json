@@ -75,7 +75,8 @@
     "search": "CARI",
     "Leave": "KELUAR",
     "prev": "SEBELUMNYA",
-    "kick": "KELUARKAN"
+    "kick": "KELUARKAN",
+    "tryAgain": "Coba Lagi"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -349,11 +350,35 @@
     "redirectingToGame": "MENGALIHKAN KE PERMAINAN",
     "newPlayerJoined": "PEMAIN BARU BERGABUNG!",
     "refreshingPlayerList": "MEMPERBARUI DAFTAR PEMAIN...",
-    "leaveRoom": "TINGGALKAN RUANG",
+    "leaveRoom": "KELUAR RUANG",
     "leaveRoomShort": "KELUAR",
-    "leaveRoomTitle": "TINGGALKAN RUANG?",
+    "leaveRoomTitle": "KELUAR RUANG?",
     "leaveRoomDesc": "APAKAH ANDA YAKIN INGIN MENINGGALKAN RUANG INI?",
     "gameStartingSoon": "PERMAINAN AKAN SEGERA DIMULAI...",
     "waitingForHost": "MENUNGGU HOST MEMULAI PERMAINAN..."
+  },
+  "result": {
+    "roomCodeNotFound": "Kode room tidak ditemukan",
+    "syncingProgress": "Menyinkronkan progres Anda... (Percobaan {{attempt}}/{{maxAttempts}})",
+    "calculatingRank": "Menghitung peringkat Anda... Mohon tunggu sebentar sementara pemain lain menyelesaikan.",
+    "playerDataNotFound": "Data pemain tidak ditemukan. Pastikan Anda telah menyelesaikan kuis.",
+    "noPlayerSession": "Tidak ada sesi pemain ditemukan. Silakan bergabung lagi ke game.",
+    "connectingToServer": "Menghubungkan ke server hasil... ({{attempt}}/{{maxAttempts}})",
+    "roomNotFound": "Room tidak ditemukan. Game mungkin telah berakhir atau ditutup oleh host.",
+    "failedToLoad": "Gagal memuat hasil. Silakan coba lagi.",
+    "secondPlace": "JUARA 2",
+    "thirdPlace": "JUARA 3",
+    "rankPlace": "PERINGKAT {{rank}}",
+    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}\n\nPastikan Anda telah menyelesaikan game dan sesi tersimpan.",
+    "noRoomCode": "Tidak ada kode room tersedia",
+    "loadingResults": "MEMUAT HASIL...",
+    "calculatingScore": "Menghitung skor Anda",
+    "resultsNotFound": "HASIL TIDAK DITEMUKAN",
+    "redirectingToHome": "Mengalihkan ke beranda...",
+    "champion": "JUARA",
+    "gameResults": "HASIL GAME",
+    "backToHome": "KEMBALI KE BERANDA",
+    "loading": "MEMUAT...",
+    "preparingResults": "Menyiapkan hasil"
   }
 }

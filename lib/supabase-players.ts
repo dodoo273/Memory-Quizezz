@@ -199,6 +199,17 @@ export const participantsApi = {
      */
     async markStarted(gamePin: string, playerId: string): Promise<boolean> {
         try {
+            // First check if already started to avoid overwriting the original start time
+            const { data: current } = await supabasePlayers
+                .from('participants')
+                .select('started_at')
+                .eq('id', playerId)
+                .maybeSingle()
+
+            if (current?.started_at) {
+                return true
+            }
+
             const { error } = await supabasePlayers
                 .from('participants')
                 .update({
@@ -290,20 +301,36 @@ export const participantsApi = {
     /**
      * Mark player as finished
      */
-    async markFinished(gamePin: string, playerId: string, finalScore: number): Promise<boolean> {
+    async markFinished(
+        gamePin: string,
+        playerId: string,
+        finalScore: number,
+        questionsAnswered?: number,
+        correct?: number,
+        forcedDurationSeconds?: number
+    ): Promise<boolean> {
         try {
             const current = await this.getParticipant(gamePin, playerId)
             let duration = 0
             const now = new Date()
 
-            if (current && current.started_at) {
+            if (typeof forcedDurationSeconds === 'number') {
+                duration = Math.max(0, Math.floor(forcedDurationSeconds))
+            } else if (current?.started_at) {
                 duration = Math.floor((now.getTime() - new Date(current.started_at).getTime()) / 1000)
+            } else if (current && Array.isArray(current.answers) && current.answers.length > 0) {
+                const firstTs = current.answers[0]?.timestamp
+                if (typeof firstTs === 'number' && firstTs > 0) {
+                    duration = Math.max(0, Math.floor((now.getTime() - firstTs) / 1000))
+                }
             }
 
             const { error } = await supabasePlayers
                 .from('participants')
                 .update({
                     score: finalScore,
+                    current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
+                    correct: correct !== undefined ? correct : current?.correct,
                     finished_at: now.toISOString(),
                     duration
                 })
