@@ -21,6 +21,7 @@ interface Player {
   quizScore?: number
   isHost: boolean
   timeSpent?: number
+  questionsAnswered?: number
 }
 
 interface Room {
@@ -98,7 +99,43 @@ function ResultPageContent() {
         }
 
         if (player) {
-          const allPlayers = roomData.players.filter(p => !p.isHost)
+          let allPlayers = roomData.players.filter(p => !p.isHost)
+
+          // Pemain yang selesai duluan bisa sampai ke /result sebelum baris mereka muncul di getRoom — gabung snapshot lokal
+          let finishSnap: {
+            id: string
+            nickname: string
+            avatar: string
+            quizScore: number
+            questionsAnswered: number
+          } | null = null
+          try {
+            const raw = typeof window !== 'undefined'
+              ? localStorage.getItem(`quiz-last-result-${roomCode}`)
+              : null
+            if (raw) finishSnap = JSON.parse(raw)
+          } catch {
+            finishSnap = null
+          }
+
+          if (
+            finishSnap &&
+            finishSnap.id === player.id &&
+            !allPlayers.some((p) => p.id === finishSnap!.id)
+          ) {
+            allPlayers = [
+              ...allPlayers,
+              {
+                id: finishSnap.id,
+                nickname: finishSnap.nickname || player.nickname || 'Player',
+                avatar: finishSnap.avatar || player.avatar || '/ava1.webp',
+                quizScore: finishSnap.quizScore ?? 0,
+                isHost: false,
+                timeSpent: 0,
+                questionsAnswered: finishSnap.questionsAnswered ?? 0
+              }
+            ]
+          }
 
           // Sort players by total score
           const sortedPlayers = [...allPlayers].sort((a, b) => {
@@ -128,6 +165,13 @@ function ResultPageContent() {
               totalScore: playerObj.quizScore || 0,
               player: playerWithCorrectAvatar
             })
+            try {
+              if (typeof window !== 'undefined' && roomCode) {
+                localStorage.removeItem(`quiz-last-result-${roomCode}`)
+              }
+            } catch {
+              // ignore
+            }
           } else {
             // Player tidak ditemukan di room, coba lagi dengan pesan syncing
             if (attempt < maxAttempts) {

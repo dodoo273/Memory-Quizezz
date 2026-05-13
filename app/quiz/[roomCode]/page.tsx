@@ -989,24 +989,76 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setShowResult(false)
       setCountdownToNext(0)
     } else {
-      // CRITICAL: Quiz completed - final sync sebelum redirect
+      // CRITICAL: Quiz completed — sync then redirect
       if (redirecting) return
       setRedirecting(true)
       setGameFinished(true)
 
-      // 🕒 ACCURATE TIMING: Mark player as finished
-      if (playerId) {
-        console.log('[Quiz] 🏁 Quiz completed, marking player as finished...')
-        // markPlayerFinished handles both score and duration/finished_at
-        roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctCount)
+      const resultUrl = `/result?roomCode=${params.roomCode}`
+      const leaderboardUrl = `/host/leaderboad?roomCode=${params.roomCode}`
+
+      const broadcastProgress = () => {
+        try {
+          if (typeof window === 'undefined' || !playerId) return
+          const progressChannel = new BroadcastChannel(`progress-update-${params.roomCode}`)
+          progressChannel.postMessage({
+            type: 'progress-update',
+            playerId,
+            updateData: { questionsAnswered, quizScore: score },
+            timestamp: Date.now()
+          })
+          progressChannel.close()
+        } catch {
+          // non-fatal
+        }
       }
 
       try {
-        // 🚀 OPTIMIZED: Flush all pending queue updates before final sync
+        // Pemain biasa: selesai lebih dulu → flush + mark sekali, lalu langsung ke /result (tanpa jeda 1.5s / retry panjang)
+        if (!isHost && playerId) {
+          console.log('[Quiz] 🏁 Player completed quiz — fast path to result')
+          await scoreUpdateQueue.flushNow()
+          await roomManager.markPlayerFinished(
+            params.roomCode,
+            playerId,
+            score,
+            questionsAnswered,
+            correctCount
+          )
+          try {
+            const raw = typeof window !== 'undefined' ? localStorage.getItem('currentPlayer') : null
+            const cp = raw ? JSON.parse(raw) : null
+            if (typeof window !== 'undefined') {
+              localStorage.setItem(
+                `quiz-last-result-${params.roomCode}`,
+                JSON.stringify({
+                  at: Date.now(),
+                  id: playerId,
+                  nickname: cp?.nickname || '',
+                  avatar: cp?.avatar || '',
+                  quizScore: score,
+                  questionsAnswered,
+                  correctCount
+                })
+              )
+            }
+          } catch {
+            // ignore
+          }
+          broadcastProgress()
+          window.location.href = resultUrl
+          return
+        }
+
+        // Host (atau edge tanpa playerId): tetap pakai sinkronisasi lebih ketat + leaderboard
+        if (playerId) {
+          console.log('[Quiz] 🏁 Quiz completed (host path), marking player as finished...')
+          roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctCount)
+        }
+
         await scoreUpdateQueue.flushNow()
 
         if (playerId) {
-          // 🚀 IMPROVED: Multiple verification attempts for final update
           const finalUpdate = async (attempt = 1, maxAttempts = 3) => {
             try {
               const success = await roomManager.markPlayerFinished(
@@ -1018,26 +1070,20 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               )
 
               if (success) {
-
-
-                // 🚀 CRITICAL: Verify the update was actually applied
                 const verifyRoom = await roomManager.getRoom(params.roomCode)
                 const currentPlayer = verifyRoom?.players.find(p => p.id === playerId)
 
                 if (currentPlayer && (currentPlayer.questionsAnswered || 0) >= questionsAnswered) {
-
                   return true
-                } else {
-
-                  throw new Error(`Verification failed on attempt ${attempt}`)
                 }
+
+                throw new Error(`Verification failed on attempt ${attempt}`)
               }
               throw new Error(`Final update failed on attempt ${attempt}`)
             } catch (error) {
               console.error(`[Quiz] ❌ Final update failed (attempt ${attempt}):`, error)
               if (attempt < maxAttempts) {
-                const delay = attempt * 1000 // Progressive delay: 1s, 2s, 3s
-
+                const delay = attempt * 1000
                 await new Promise(resolve => setTimeout(resolve, delay))
                 return finalUpdate(attempt + 1, maxAttempts)
               }
@@ -1047,51 +1093,27 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
           const updateSuccess = await finalUpdate()
           if (!updateSuccess) {
-            console.error("[Quiz] 💥 All final update attempts failed, but continuing with redirect...")
+            console.error('[Quiz] 💥 All final update attempts failed, but continuing with redirect...')
           }
-
-          // 🚀 IMPROVED: Extra wait time for database sync
 
           await new Promise(resolve => setTimeout(resolve, 1500))
         }
 
-        // 🚀 IMPROVED: Broadcast progress update before game end
-        let progressChannel: BroadcastChannel | null = null
-        try {
-          if (typeof window !== 'undefined') {
-            progressChannel = new BroadcastChannel(`progress-update-${params.roomCode}`)
-            progressChannel.postMessage({
-              type: 'progress-update',
-              playerId,
-              updateData: { questionsAnswered, quizScore: score },
-              timestamp: Date.now()
-            })
-
-          }
-        } finally {
-          if (progressChannel) {
-            progressChannel.close()
-          }
-        }
+        broadcastProgress()
 
         if (isHost) {
-          // Host: Redirect to leaderboard, but don't finish the game session yet
-          // The game will only finish when ALL players are done (handled by Monitor page)
-          // or if the host manually ends it from the monitor.
-          console.log("[Quiz] Host finished quiz, redirecting to leaderboard...")
-          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+          console.log('[Quiz] Host finished quiz, redirecting to leaderboard...')
+          window.location.href = leaderboardUrl
         } else {
-          // Player: Redirect to result page immediately
-          console.log("[Quiz] Player finished quiz, redirecting to result page...")
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          window.location.href = resultUrl
         }
       } catch (error) {
-        console.error("[Quiz] ❌ Error in final sync:", error)
+        console.error('[Quiz] ❌ Error in final sync:', error)
         await new Promise(resolve => setTimeout(resolve, 2000))
         if (isHost) {
-          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+          window.location.href = leaderboardUrl
         } else {
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          window.location.href = resultUrl
         }
       }
     }
