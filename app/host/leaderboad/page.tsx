@@ -201,12 +201,12 @@ function LeaderboardHostPageContent() {
                   return {
                     ...player,
                     avatar: sessionData.user_data.avatar || player.avatar,
-                    timeSpent: sessionData.user_data.timeSpent || Math.floor(Math.random() * 300)
+                    timeSpent: player.timeSpent || sessionData.user_data.timeSpent || 0
                   }
                 }
-                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
+                return { ...player, timeSpent: player.timeSpent || 0 }
               } catch (error) {
-                return { ...player, timeSpent: Math.floor(Math.random() * 300) }
+                return { ...player, timeSpent: player.timeSpent || 0 }
               }
             })
           )
@@ -283,12 +283,16 @@ function LeaderboardHostPageContent() {
     if (!room || !hostId || !room.quizId || !room.quizTitle || isRestarting) return
     setIsRestarting(true)
     try {
+      const validGameMode = (room.settings.gameMode === 'easy' || room.settings.gameMode === 'medium' || room.settings.gameMode === 'hard')
+        ? room.settings.gameMode as 'easy' | 'medium' | 'hard'
+        : undefined
+
       const newRoom = await roomManager.createRoom(
         hostId,
         {
           questionCount: room.settings.questionCount,
           totalTimeLimit: room.settings.totalTimeLimit,
-          gameMode: room.settings.gameMode,
+          gameMode: validGameMode,
         },
         room.quizId,
         room.quizTitle

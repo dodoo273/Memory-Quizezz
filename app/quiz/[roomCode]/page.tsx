@@ -398,6 +398,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       }
     }
   }, [isHost, params.roomCode])
+  
+  // 🕒 ACCURATE TIMING: Mark player as started when the quiz actually begins
+  useEffect(() => {
+    if (room?.status === 'quiz' && playerId && params.roomCode) {
+      console.log('[Quiz] 🕒 Game is active, marking player as started for timing accuracy...')
+      participantsApi.markStarted(params.roomCode, playerId)
+    }
+  }, [room?.status, playerId, params.roomCode])
 
   // Function to shuffle questions deterministically based on a seed (playerId)
   function shuffleQuestionsWithSeed(questions: Question[], seedStr: string): Question[] {
@@ -987,7 +995,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setRedirecting(true)
       setGameFinished(true)
 
-
+      // 🕒 ACCURATE TIMING: Mark player as finished
+      if (playerId) {
+        console.log('[Quiz] 🏁 Quiz completed, marking player as finished...')
+        participantsApi.markFinished(params.roomCode, playerId, score)
+      }
 
       try {
         // 🚀 OPTIMIZED: Flush all pending queue updates before final sync

@@ -20,6 +20,7 @@ interface Player {
   avatar: string
   quizScore?: number
   isHost: boolean
+  timeSpent?: number
 }
 
 interface Room {
@@ -402,11 +403,19 @@ function ResultPageContent() {
               </div>
             </div>
 
-            {/* Score Display with Glow */}
+            {/* Score and Time Display with Glow */}
             <div className="bg-gradient-to-r from-slate-700/60 to-slate-800/70 backdrop-blur-sm rounded-lg px-8 py-4 mb-6 relative border border-slate-400/30 shadow-lg">
               <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/15 to-blue-400/15 rounded-lg blur-sm"></div>
               <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
-              <div className="text-4xl font-bold text-cyan-100 relative z-10 drop-shadow-lg">{playerRanking.totalScore}</div>
+              <div className="flex flex-col items-center gap-2 relative z-10">
+                <div className="text-4xl font-bold text-cyan-100 drop-shadow-lg">{playerRanking.totalScore}</div>
+                {playerRanking.player.timeSpent !== undefined && (
+                  <div className="flex items-center gap-2 text-cyan-300/80 font-bold text-sm">
+                    <span className="w-4 h-4">⏱️</span>
+                    <span>{Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:{(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}</span>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -15,6 +15,7 @@ export interface Player {
   correctAnswers?: number
   currentQuestion?: number
   answers?: any[]
+  timeSpent?: number
 }
 
 export interface Room {
@@ -298,6 +299,7 @@ class SupabaseRoomManager {
       currentQuestion: p.current_question || 0,
       correctAnswers: p.correct || 0,
       answers: p.answers || [],
+      timeSpent: p.duration || 0,
       memoryScore: 0
     }
   }
@@ -324,6 +326,7 @@ class SupabaseRoomManager {
         isHost: false,
         quizScore: p.score || p.quiz_score || 0,
         questionsAnswered: p.current_question || p.questions_answered || 0,
+        timeSpent: p.time_spent || p.duration || 0,
         memoryScore: p.memory_score || 0
       }))
     }
@@ -929,8 +932,16 @@ class SupabaseRoomManager {
                 accuracy: p.current_question > 0
                   ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
                   : "0.00",
-                completion: true,
-                duration: p.duration || 0
+                completion: p.duration > 0 || (p.current_question || 0) > 0,
+                duration: (() => {
+                  if (p.duration && p.duration > 0) return p.duration
+                  if (p.started_at) {
+                    const start = new Date(p.started_at).getTime()
+                    const end = new Date().getTime()
+                    return Math.max(0, Math.floor((end - start) / 1000))
+                  }
+                  return 0
+                })()
               }))
 
             // Add to update data
