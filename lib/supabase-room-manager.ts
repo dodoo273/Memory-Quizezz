@@ -777,6 +777,24 @@ class SupabaseRoomManager {
     return this.updateGameProgress(roomCode, playerId, { quizScore, questionsAnswered })
   }
 
+  async markPlayerFinished(roomCode: string, playerId: string, quizScore: number, questionsAnswered: number, correctAnswers?: number): Promise<boolean> {
+    if (isPlayersSupabaseConfigured()) {
+      try {
+        const success = await participantsApi.markFinished(
+          roomCode,
+          playerId,
+          quizScore,
+          questionsAnswered,
+          correctAnswers
+        )
+        return success
+      } catch (error) {
+        console.warn('[SupabaseRoomManager] Players DB markFinished failed:', error)
+      }
+    }
+    return this.updatePlayerScore(roomCode, playerId, quizScore, questionsAnswered, undefined, correctAnswers)
+  }
+
   async startCountdown(roomCode: string, hostId: string, duration: number = 10): Promise<boolean> {
     try {
       const countdownStartTime = new Date().toISOString()
@@ -900,6 +918,16 @@ class SupabaseRoomManager {
             const participantsForJsonb = playersFromB.map(p => {
               const totalQ = p.current_question || 0
               const correctCount = p.correct || 0
+              const calculatedDuration = (() => {
+                if (p.duration && p.duration > 0) return p.duration
+                if (p.started_at) {
+                  const start = new Date(p.started_at).getTime()
+                  const end = new Date().getTime()
+                  return Math.max(0, Math.floor((end - start) / 1000))
+                }
+                return 0
+              })()
+
               return {
                 id: p.id,
                 user_id: p.user_id || null,
@@ -907,42 +935,39 @@ class SupabaseRoomManager {
                 avatar: p.avatar || '/avatars/default.webp',
                 joined_at: p.joined_at,
                 started: p.started_at,
-                ended: p.finished_at,
+                ended: p.finished_at || (p.started_at ? new Date().toISOString() : null),
                 is_ready: true,
                 is_host: false,
                 score: p.score || 0,
                 correct: correctCount,
                 current_question: totalQ,
                 total_question: totalQ,
+                duration: calculatedDuration,
+                time_spent: calculatedDuration,
                 accuracy: totalQ > 0 ? ((correctCount / totalQ) * 100).toFixed(2) : "0.00"
               }
             })
 
             // 🆕 Build responses array with answers for history
             const responsesForJsonb = playersFromB
-              .map(p => ({
-                id: p.id,
-                user_id: p.user_id || null, // Include user_id from profiles table
-                participant: p.id,
-                nickname: p.nickname,
-                score: p.score || 0,
-                answers: p.answers || [],
-                correct: p.correct || 0,
-                total_question: p.current_question || 0,
-                accuracy: p.current_question > 0
-                  ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
-                  : "0.00",
-                completion: p.duration > 0 || (p.current_question || 0) > 0,
-                duration: (() => {
-                  if (p.duration && p.duration > 0) return p.duration
-                  if (p.started_at) {
-                    const start = new Date(p.started_at).getTime()
-                    const end = new Date().getTime()
-                    return Math.max(0, Math.floor((end - start) / 1000))
-                  }
-                  return 0
-                })()
-              }))
+              .map((p, index) => {
+                const calculatedDuration = participantsForJsonb[index].duration
+                return {
+                  id: p.id,
+                  user_id: p.user_id || null, // Include user_id from profiles table
+                  participant: p.id,
+                  nickname: p.nickname,
+                  score: p.score || 0,
+                  answers: p.answers || [],
+                  correct: p.correct || 0,
+                  total_question: p.current_question || 0,
+                  accuracy: p.current_question > 0
+                    ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
+                    : "0.00",
+                  completion: calculatedDuration > 0 || (p.current_question || 0) > 0,
+                  duration: calculatedDuration
+                }
+              })
 
             // Add to update data
             updateData.participants = participantsForJsonb

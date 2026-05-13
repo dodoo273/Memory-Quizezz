@@ -349,9 +349,9 @@
     "redirectingToGame": "MENGALIHKAN KE PERMAINAN",
     "newPlayerJoined": "PEMAIN BARU BERGABUNG!",
     "refreshingPlayerList": "MEMPERBARUI DAFTAR PEMAIN...",
-    "leaveRoom": "TINGGALKAN RUANG",
+    "leaveRoom": "KELUAR RUANG",
     "leaveRoomShort": "KELUAR",
-    "leaveRoomTitle": "TINGGALKAN RUANG?",
+    "leaveRoomTitle": "KELUAR RUANG?",
     "leaveRoomDesc": "APAKAH ANDA YAKIN INGIN MENINGGALKAN RUANG INI?",
     "gameStartingSoon": "PERMAINAN AKAN SEGERA DIMULAI...",
     "waitingForHost": "MENUNGGU HOST MEMULAI PERMAINAN..."

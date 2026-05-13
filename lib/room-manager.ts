@@ -40,6 +40,10 @@ class RoomManager {
     return await supabaseRoomManager.updatePlayerScore(roomCode, playerId, quizScore, questionsAnswered, currentQuestion, correctAnswers)
   }
 
+  async markPlayerFinished(roomCode: string, playerId: string, quizScore: number, questionsAnswered: number, correctAnswers?: number): Promise<boolean> {
+    return await supabaseRoomManager.markPlayerFinished(roomCode, playerId, quizScore, questionsAnswered, correctAnswers)
+  }
+
   updateLocalPlayerProgress(roomCode: string, playerId: string, updateData: { nickname?: string, quizScore?: number, questionsAnswered?: number, currentQuestion?: number, correctAnswers?: number, answers?: any[] }) {
     return supabaseRoomManager.updateLocalPlayerProgress(roomCode, playerId, updateData)
   }

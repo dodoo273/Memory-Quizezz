@@ -104,7 +104,11 @@ function ResultPageContent() {
           const sortedPlayers = [...allPlayers].sort((a, b) => {
             const aTotal = a.quizScore || 0
             const bTotal = b.quizScore || 0
-            return bTotal - aTotal
+            if (bTotal !== aTotal) return bTotal - aTotal
+            // Tie-breaker: faster time (lower duration) is better
+            const aTime = a.timeSpent || 999999
+            const bTime = b.timeSpent || 999999
+            return aTime - bTime
           })
 
           const playerIndex = sortedPlayers.findIndex(p =>
@@ -130,7 +134,7 @@ function ResultPageContent() {
               setError(`Syncing your progress... (Attempt ${attempt}/${maxAttempts})`)
               setTimeout(() => fetchRoom(attempt + 1), 1500)
             } else {
-              setError("Player data not found. Please ensure you completed the quiz and wait for host to finish.")
+              setError(roomData.status !== "finished" ? "Calculating your rank... Please wait a moment while other players finish." : "Player data not found. Please ensure you completed the quiz.")
             }
           }
         } else {
@@ -280,10 +284,10 @@ function ResultPageContent() {
 
   // Get rank display
   const getRankDisplay = (rank: number) => {
-    if (rank === 1) return { text: t('lobby.champion'), icon: "🥇", color: "from-yellow-400 to-amber-400", borderColor: "border-yellow-400/50" }
-    if (rank === 2) return { text: "2ND PLACE", icon: "🥈", color: "from-gray-400 to-gray-500", borderColor: "border-gray-400/50" }
-    if (rank === 3) return { text: "3RD PLACE", icon: "🥉", color: "from-amber-600 to-orange-600", borderColor: "border-amber-600/50" }
-    return { text: `${rank}TH PLACE`, icon: "🏅", color: "from-blue-400 to-purple-400", borderColor: "border-blue-400/50" }
+    if (rank === 1) return { text: t('lobby.champion'), icon: "#1", color: "from-yellow-400 to-amber-400", borderColor: "border-yellow-400/50" }
+    if (rank === 2) return { text: "2ND PLACE", icon: "#2", color: "from-gray-400 to-gray-500", borderColor: "border-gray-400/50" }
+    if (rank === 3) return { text: "3RD PLACE", icon: "#3", color: "from-amber-600 to-orange-600", borderColor: "border-amber-600/50" }
+    return { text: `${rank}TH PLACE`, icon: `#${rank}`, color: "from-blue-400 to-purple-400", borderColor: "border-blue-400/50" }
   }
 
   const rankDisplay = getRankDisplay(playerRanking.rank)
@@ -411,7 +415,7 @@ function ResultPageContent() {
                 <div className="text-4xl font-bold text-cyan-100 drop-shadow-lg">{playerRanking.totalScore}</div>
                 {playerRanking.player.timeSpent !== undefined && (
                   <div className="flex items-center gap-2 text-cyan-300/80 font-bold text-sm">
-                    <span className="w-4 h-4">⏱️</span>
+                    {/* <span className="w-4 h-4">⏱️</span> */}
                     <span>{Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:{(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}</span>
                   </div>
                 )}

@@ -301,7 +301,7 @@ export const participantsApi = {
     /**
      * Mark player as finished
      */
-    async markFinished(gamePin: string, playerId: string, finalScore: number): Promise<boolean> {
+    async markFinished(gamePin: string, playerId: string, finalScore: number, questionsAnswered?: number, correct?: number): Promise<boolean> {
         try {
             const current = await this.getParticipant(gamePin, playerId)
             let duration = 0
@@ -315,6 +315,8 @@ export const participantsApi = {
                 .from('participants')
                 .update({
                     score: finalScore,
+                    current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
+                    correct: correct !== undefined ? correct : current?.correct,
                     finished_at: now.toISOString(),
                     duration
                 })

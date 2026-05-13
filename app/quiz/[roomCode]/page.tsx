@@ -762,11 +762,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           try {
             // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
             if (isHost) {
-              console.log('[Quiz] Host calling updateGameStatus after memory return...')
-              await roomManager.updateGameStatus(params.roomCode, "finished")
+              console.log('[Quiz] Host redirecting to leaderboard after memory return...')
               window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
             } else {
-              // Player: Just redirect, don't update game status
+              // Player: Just redirect
               console.log('[Quiz] Player redirecting to result after memory return...')
               window.location.href = `/result?roomCode=${params.roomCode}`
             }
@@ -998,7 +997,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // 🕒 ACCURATE TIMING: Mark player as finished
       if (playerId) {
         console.log('[Quiz] 🏁 Quiz completed, marking player as finished...')
-        participantsApi.markFinished(params.roomCode, playerId, score)
+        // markPlayerFinished handles both score and duration/finished_at
+        roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctCount)
       }
 
       try {
@@ -1009,13 +1009,12 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           // 🚀 IMPROVED: Multiple verification attempts for final update
           const finalUpdate = async (attempt = 1, maxAttempts = 3) => {
             try {
-
-
-              const success = await roomManager.updatePlayerScore(
+              const success = await roomManager.markPlayerFinished(
                 params.roomCode,
                 playerId,
                 score,
-                questionsAnswered
+                questionsAnswered,
+                correctCount
               )
 
               if (success) {
@@ -1075,46 +1074,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           }
         }
 
-        // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
         if (isHost) {
-          try {
-            console.log("[Quiz] Host calling updateGameStatus to finish game (final sync)...")
-            const statusUpdated = await roomManager.updateGameStatus(params.roomCode, "finished")
-            if (statusUpdated) {
-              console.log("[Quiz] ✅ Game status updated to finished")
-            } else {
-              console.warn("[Quiz] ⚠️ Failed to update game status to finished")
-            }
-          } catch (error) {
-            console.error("[Quiz] Error updating game status:", error)
-          }
-
-          // 🚀 OPTIMIZED: No delay - immediate redirect
+          // Host: Redirect to leaderboard, but don't finish the game session yet
+          // The game will only finish when ALL players are done (handled by Monitor page)
+          // or if the host manually ends it from the monitor.
+          console.log("[Quiz] Host finished quiz, redirecting to leaderboard...")
           window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
         } else {
-          // Player: Wait for host to finish the game, then redirect
-          console.log("[Quiz] Player waiting for host to finish game...")
-
-          // 🚀 OPTIMIZED: Reduced polling - 100ms interval, max 1 second wait
-          let attempts = 0
-          const maxAttempts = 10 // 10 * 100ms = 1 second max wait
-
-          while (attempts < maxAttempts) {
-            await new Promise(resolve => setTimeout(resolve, 100))
-            attempts++
-
-            try {
-              const currentRoom = await roomManager.getRoom(params.roomCode)
-              if (currentRoom?.status === 'finished') {
-                console.log("[Quiz] Game finished by host, redirecting to result...")
-                break
-              }
-            } catch (error) {
-              console.error("[Quiz] Error checking game status:", error)
-            }
-          }
-
-          console.log("[Quiz] Player redirecting to result page (final sync)...")
+          // Player: Redirect to result page immediately
+          console.log("[Quiz] Player finished quiz, redirecting to result page...")
           window.location.href = `/result?roomCode=${params.roomCode}`
         }
       } catch (error) {

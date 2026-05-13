@@ -294,13 +294,13 @@ function MonitorPageContent() {
         const nonHostPlayers = currentRoom.players.filter(p => !p.isHost)
         const totalQuestions = currentRoom.questions?.length || currentRoom.settings.questionCount || 10
 
-        const hasPlayerCompleted = nonHostPlayers.some(player => {
+        const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
           const answered = player.questionsAnswered || 0
           return answered >= totalQuestions
         })
 
-        if (hasPlayerCompleted && nonHostPlayers.length > 0 && !redirecting && !lastVerifiedCompletion) {
-          console.log('[Monitor] 🎮 Polling detected player completed! Triggering game end...')
+        if (allPlayersCompleted && !redirecting && !lastVerifiedCompletion) {
+          console.log('[Monitor] 🎮 Polling detected all players completed! Triggering game end...')
 
           setLastVerifiedCompletion(true)
           setRedirecting(true)
@@ -345,7 +345,11 @@ function MonitorPageContent() {
       const sortedPlayers = [...players].sort((a, b) => {
         const aTotal = a.quizScore || 0
         const bTotal = b.quizScore || 0
-        return bTotal - aTotal
+        if (bTotal !== aTotal) return bTotal - aTotal
+        // Tie-breaker: faster time (lower duration) is better
+        const aTime = a.timeSpent || 999999
+        const bTime = b.timeSpent || 999999
+        return aTime - bTime
       })
 
       const newRankings: { [key: string]: number } = {}
@@ -403,12 +407,13 @@ function MonitorPageContent() {
       const nonHostPlayers = room.players.filter(p => !p.isHost)
       const totalQuestions = room.questions?.length || room.settings.questionCount || 10
 
-      const hasPlayerCompleted = nonHostPlayers.some(player => {
+      const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
         const answered = player.questionsAnswered || 0
         return answered >= totalQuestions
       })
 
-      if (hasPlayerCompleted && nonHostPlayers.length > 0) {
+      if (allPlayersCompleted) {
+        console.log('[Monitor] 🏁 All players completed! Starting final sync...')
         const verifyAndForceFinish = async (attempt = 1, maxAttempts = 3) => {
           if (!roomCode) return
           try {
@@ -432,11 +437,12 @@ function MonitorPageContent() {
 
             const forceFinishPromises = playersToForceFinish.map(async (player) => {
               const currentScore = player.quizScore || 0
-              return roomManager.updatePlayerScore(
+              return roomManager.markPlayerFinished(
                 roomCode!,
                 player.id,
                 currentScore,
-                totalQuestions
+                totalQuestions,
+                player.correctAnswers
               )
             })
 
@@ -624,7 +630,11 @@ function MonitorPageContent() {
   const sortedPlayers = [...players].sort((a, b) => {
     const aTotal = (a.quizScore || 0)
     const bTotal = (b.quizScore || 0)
-    return bTotal - aTotal
+    if (bTotal !== aTotal) return bTotal - aTotal
+    // Tie-breaker: faster time (lower duration) is better
+    const aTime = a.timeSpent || 999999
+    const bTime = b.timeSpent || 999999
+    return aTime - bTime
   })
 
   if (redirecting) {
