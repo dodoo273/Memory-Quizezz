@@ -59,7 +59,7 @@ function ResultPageContent() {
   const fetchRoom = async (attempt = 1, maxAttempts = 10) => {
     try {
       if (!roomCode) {
-        setError("Room code not found")
+        setError(t('result.roomCodeNotFound'))
         return
       }
 
@@ -131,22 +131,22 @@ function ResultPageContent() {
           } else {
             // Player tidak ditemukan di room, coba lagi dengan pesan syncing
             if (attempt < maxAttempts) {
-              setError(`Syncing your progress... (Attempt ${attempt}/${maxAttempts})`)
+              setError(t('result.syncingProgress', { attempt, maxAttempts }))
               setTimeout(() => fetchRoom(attempt + 1), 1500)
             } else {
-              setError(roomData.status !== "finished" ? "Calculating your rank... Please wait a moment while other players finish." : "Player data not found. Please ensure you completed the quiz.")
+              setError(roomData.status !== "finished" ? t('result.calculatingRank') : t('result.playerDataNotFound'))
             }
           }
         } else {
-          setError("No player session found. Please join the game again.")
+          setError(t('result.noPlayerSession'))
         }
       } else {
         // Room not found, could be syncing or already deleted
         if (attempt < maxAttempts) {
-          setError(`Connecting to result server... (${attempt}/${maxAttempts})`)
+          setError(t('result.connectingToServer', { attempt, maxAttempts }))
           setTimeout(() => fetchRoom(attempt + 1), 1500)
         } else {
-          setError("Room not found. The game may have ended or been closed by host.")
+          setError(t('result.roomNotFound'))
         }
       }
     } catch (error) {
@@ -154,7 +154,7 @@ function ResultPageContent() {
       if (attempt < maxAttempts) {
         setTimeout(() => fetchRoom(attempt + 1), 1000 * attempt)
       } else {
-        setError("Failed to load results. Please try again.")
+        setError(t('result.failedToLoad'))
       }
     } finally {
       if (attempt === 1) {
@@ -196,7 +196,7 @@ function ResultPageContent() {
 
         if (error) {
           console.error("[ResultPage] Supabase error:", error)
-          alert(`Database error: ${error.message}`)
+          alert(`${t('common.error')}: ${error.message}`)
           return
         }
 
@@ -207,14 +207,14 @@ function ResultPageContent() {
           window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
         } else {
           console.warn("[ResultPage] ❌ No session found for game_pin:", roomCode)
-          alert(`Session not found for game PIN: ${roomCode}\n\nMake sure you have completed the game and the session is saved.`)
+          alert(t('result.sessionNotFound', { roomCode }))
         }
       } catch (err) {
         console.error("[ResultPage] Error:", err)
-        alert(`Error: ${err}`)
+        alert(`${t('common.error')}: ${err}`)
       }
     } else {
-      alert("No room code available")
+      alert(t('result.noRoomCode'))
     }
   }
 
@@ -227,7 +227,7 @@ function ResultPageContent() {
             <div className="w-16 h-16 bg-red-400 rounded-full flex items-center justify-center mx-auto mb-4">
               <span className="text-white text-2xl">⚠️</span>
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">ERROR</h2>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.error')}</h2>
             <p className="text-red-200 mb-4">{error}</p>
             <button
               onClick={() => {
@@ -237,7 +237,7 @@ function ResultPageContent() {
               }}
               className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 border-2 border-white/30 rounded-lg px-6 py-3 text-white font-bold transition-all duration-300"
             >
-              Try Again
+              {t('common.tryAgain')}
             </button>
           </div>
         </div>
@@ -261,8 +261,8 @@ function ResultPageContent() {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Trophy className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">{t('lobby.loadingResults')}</h2>
-            <p className="text-sm text-blue-200">Calculating your score</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('result.loadingResults')}</h2>
+            <p className="text-sm text-blue-200">{t('result.calculatingScore')}</p>
           </div>
         </div>
       </div>
@@ -274,8 +274,8 @@ function ResultPageContent() {
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <h2 className="text-xl font-bold text-white mb-2">RESULTS NOT FOUND</h2>
-            <p className="text-sm text-red-200">Redirecting to home...</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('result.resultsNotFound')}</h2>
+            <p className="text-sm text-red-200">{t('result.redirectingToHome')}</p>
           </div>
         </div>
       </div>
@@ -284,10 +284,44 @@ function ResultPageContent() {
 
   // Get rank display
   const getRankDisplay = (rank: number) => {
-    if (rank === 1) return { text: t('lobby.champion'), icon: "#1", color: "from-yellow-400 to-amber-400", borderColor: "border-yellow-400/50" }
-    if (rank === 2) return { text: "2ND PLACE", icon: "#2", color: "from-gray-400 to-gray-500", borderColor: "border-gray-400/50" }
-    if (rank === 3) return { text: "3RD PLACE", icon: "#3", color: "from-amber-600 to-orange-600", borderColor: "border-amber-600/50" }
-    return { text: `${rank}TH PLACE`, icon: `#${rank}`, color: "from-blue-400 to-purple-400", borderColor: "border-blue-400/50" }
+    if (rank === 1) {
+      return {
+        text: t('result.champion'),
+        icon: "#1",
+        color: "from-amber-400 to-yellow-500",
+        borderColor: "border-amber-400/60",
+        glowColor: "shadow-amber-400/30",
+        badgeClass: "bg-gradient-to-r from-amber-500 to-yellow-500"
+      }
+    }
+    if (rank === 2) {
+      return {
+        text: t('result.secondPlace'),
+        icon: "#2",
+        color: "from-slate-300 to-slate-400",
+        borderColor: "border-slate-400/50",
+        glowColor: "shadow-slate-300/20",
+        badgeClass: "bg-gradient-to-r from-slate-400 to-slate-500"
+      }
+    }
+    if (rank === 3) {
+      return {
+        text: t('result.thirdPlace'),
+        icon: "#3",
+        color: "from-orange-500 to-amber-600",
+        borderColor: "border-orange-500/50",
+        glowColor: "shadow-orange-500/25",
+        badgeClass: "bg-gradient-to-r from-orange-500 to-amber-600"
+      }
+    }
+    return {
+      text: t('result.rankPlace', { rank }),
+      icon: `#${rank}`,
+      color: "from-cyan-400 to-blue-500",
+      borderColor: "border-cyan-400/50",
+      glowColor: "shadow-cyan-400/20",
+      badgeClass: "bg-gradient-to-r from-cyan-500 to-blue-500"
+    }
   }
 
   const rankDisplay = getRankDisplay(playerRanking.rank)
@@ -362,7 +396,7 @@ function ResultPageContent() {
             <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-amber-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain">
               <Trophy className="w-6 h-6 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-white pixel-header-title">{t('lobby.gameResults')}</h1>
+            <h1 className="text-3xl font-bold text-white pixel-header-title">{t('result.gameResults')}</h1>
           </div>
         </div>
 
@@ -401,8 +435,10 @@ function ResultPageContent() {
 
             {/* Rank Display */}
             <div className="mb-6">
-              <div className="text-6xl mb-2">{rankDisplay.icon}</div>
-              <div className={`text-2xl font-bold bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent drop-shadow-sm`}>
+              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor}`}>
+                <span className="text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
+              </div>
+              <div className={`text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
                 {rankDisplay.text}
               </div>
             </div>
@@ -415,7 +451,6 @@ function ResultPageContent() {
                 <div className="text-4xl font-bold text-cyan-100 drop-shadow-lg">{playerRanking.totalScore}</div>
                 {playerRanking.player.timeSpent !== undefined && (
                   <div className="flex items-center gap-2 text-cyan-300/80 font-bold text-sm">
-                    {/* <span className="w-4 h-4">⏱️</span> */}
                     <span>{Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:{(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}</span>
                   </div>
                 )}
@@ -443,7 +478,7 @@ function ResultPageContent() {
             }}
           >
             <Home className="w-5 h-5" />
-            {t('lobby.back')}
+            {t('result.backToHome')}
           </button>
         </div>
       </div>
@@ -454,6 +489,7 @@ function ResultPageContent() {
 }
 
 export default function ResultPage() {
+  const { t } = useTranslation()
   return (
     <>
       <PageTitle title="Result" />
@@ -464,8 +500,8 @@ export default function ResultPage() {
               <div className="w-12 h-12 bg-gradient-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
                 <Trophy className="w-6 h-6 text-white" />
               </div>
-              <h2 className="text-xl font-bold text-white mb-2">LOADING...</h2>
-              <p className="text-sm text-blue-200">Preparing results</p>
+              <h2 className="text-xl font-bold text-white mb-2">{t('result.loading')}</h2>
+              <p className="text-sm text-blue-200">{t('result.preparingResults')}</p>
             </div>
           </div>
         </div>

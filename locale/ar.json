@@ -75,7 +75,8 @@
         "search": "بحث",
         "leave": "مغادرة",
         "kick": "طرد",
-        "prev": "السابق"
+        "prev": "السابق",
+        "tryAgain": "حاول مرة أخرى"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -362,5 +363,29 @@
         "leaveRoomDesc": "هل أنت متأكد أنك تريد مغادرة هذه الغرفة؟",
         "gameStartingSoon": "ستبدأ اللعبة قريباً...",
         "waitingForHost": "في انتظار المضيف لبدء اللعبة..."
+    },
+    "result": {
+        "roomCodeNotFound": "رمز الغرفة غير موجود",
+        "syncingProgress": "مزامنة تقدمك... (محاولة {{attempt}}/{{maxAttempts}})",
+        "calculatingRank": "حساب ترتيبك... يرجى الانتظار لحظة بينما ينتهي اللاعبون الآخرون.",
+        "playerDataNotFound": "بيانات اللاعب غير موجودة. تأكد من إكمال الاختبار.",
+        "noPlayerSession": "لم يتم العثور على جلسة لاعب. يرجى الانضمام إلى اللعبة مرة أخرى.",
+        "connectingToServer": "الاتصال بخادم النتائج... ({{attempt}}/{{maxAttempts}})",
+        "roomNotFound": "الغرفة غير موجودة. قد تكون اللعبة انتهت أو تم إغلاقها من قبل المضيف.",
+        "failedToLoad": "فشل تحميل النتائج. يرجى المحاولة مرة أخرى.",
+        "secondPlace": "المركز الثاني",
+        "thirdPlace": "المركز الثالث",
+        "rankPlace": "المركز {{rank}}",
+        "sessionNotFound": "لم يتم العثور على جلسة لرمز اللعبة: {{roomCode}}\n\nتأكد من إكمال اللعبة وحفظ الجلسة.",
+        "noRoomCode": "لا يوجد رمز غرفة متاح",
+        "loadingResults": "جاري تحميل النتائج...",
+        "calculatingScore": "حساب نتيجتك",
+        "resultsNotFound": "النتائج غير موجودة",
+        "redirectingToHome": "جاري التوجيه إلى الرئيسية...",
+        "champion": "بطل",
+        "gameResults": "نتائج اللعبة",
+        "backToHome": "العودة إلى الرئيسية",
+        "loading": "جاري التحميل...",
+        "preparingResults": "تجهيز النتائج"
     }
 }

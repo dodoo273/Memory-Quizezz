@@ -81,7 +81,8 @@
     "search": "SEARCH",
     "leave": "LEAVE",
     "prev": "PREV",
-    "kick": "KICK"
+    "kick": "KICK",
+    "tryAgain": "Try Again"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",
@@ -362,5 +363,29 @@
     "leaveRoomDesc": "ARE YOU SURE YOU WANT TO LEAVE THIS ROOM?",
     "gameStartingSoon": "GAME STARTING SOON...",
     "waitingForHost": "WAITING FOR HOST TO START THE GAME..."
+  },
+  "result": {
+    "roomCodeNotFound": "Room code not found",
+    "syncingProgress": "Syncing your progress... (Attempt {{attempt}}/{{maxAttempts}})",
+    "calculatingRank": "Calculating your rank... Please wait a moment while other players finish.",
+    "playerDataNotFound": "Player data not found. Please ensure you completed the quiz.",
+    "noPlayerSession": "No player session found. Please join the game again.",
+    "connectingToServer": "Connecting to result server... ({{attempt}}/{{maxAttempts}})",
+    "roomNotFound": "Room not found. The game may have ended or been closed by host.",
+    "failedToLoad": "Failed to load results. Please try again.",
+    "secondPlace": "2ND PLACE",
+    "thirdPlace": "3RD PLACE",
+    "rankPlace": "{{rank}}TH PLACE",
+    "sessionNotFound": "Session not found for game PIN: {{roomCode}}\n\nMake sure you have completed the game and the session is saved.",
+    "noRoomCode": "No room code available",
+    "loadingResults": "LOADING RESULTS...",
+    "calculatingScore": "Calculating your score",
+    "resultsNotFound": "RESULTS NOT FOUND",
+    "redirectingToHome": "Redirecting to home...",
+    "champion": "CHAMPION",
+    "gameResults": "GAME RESULTS",
+    "backToHome": "BACK TO HOME",
+    "loading": "LOADING...",
+    "preparingResults": "Preparing results"
   }
 }
