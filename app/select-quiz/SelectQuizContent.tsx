@@ -396,7 +396,7 @@ export default function SelectQuizContent({
                   className="pl-10 sm:pl-12 h-10 bg-white border-2 border-black rounded-none shadow-lg text-black placeholder:text-gray-500 placeholder:text-[9px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 w-full"
                 />
                 <Button onClick={executeSearch} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 bg-blue-500 hover:bg-blue-600 text-white font-bold border-2 border-black opacity-0 invisible group-focus-within:opacity-100 group-focus-within:visible">
-                  <span className="hidden sm:inline pixel-font text-[10px]">Search</span>
+                  <span className="hidden sm:inline pixel-font text-[10px]">{t("selectQuiz.searchLabel")}</span>
                   <Search className="sm:hidden h-3 w-3 text-white" />
                 </Button>
               </div>

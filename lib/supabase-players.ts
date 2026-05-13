@@ -301,14 +301,28 @@ export const participantsApi = {
     /**
      * Mark player as finished
      */
-    async markFinished(gamePin: string, playerId: string, finalScore: number, questionsAnswered?: number, correct?: number): Promise<boolean> {
+    async markFinished(
+        gamePin: string,
+        playerId: string,
+        finalScore: number,
+        questionsAnswered?: number,
+        correct?: number,
+        forcedDurationSeconds?: number
+    ): Promise<boolean> {
         try {
             const current = await this.getParticipant(gamePin, playerId)
             let duration = 0
             const now = new Date()
 
-            if (current && current.started_at) {
+            if (typeof forcedDurationSeconds === 'number') {
+                duration = Math.max(0, Math.floor(forcedDurationSeconds))
+            } else if (current?.started_at) {
                 duration = Math.floor((now.getTime() - new Date(current.started_at).getTime()) / 1000)
+            } else if (current && Array.isArray(current.answers) && current.answers.length > 0) {
+                const firstTs = current.answers[0]?.timestamp
+                if (typeof firstTs === 'number' && firstTs > 0) {
+                    duration = Math.max(0, Math.floor((now.getTime() - firstTs) / 1000))
+                }
             }
 
             const { error } = await supabasePlayers

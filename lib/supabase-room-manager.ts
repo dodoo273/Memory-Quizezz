@@ -777,7 +777,14 @@ class SupabaseRoomManager {
     return this.updateGameProgress(roomCode, playerId, { quizScore, questionsAnswered })
   }
 
-  async markPlayerFinished(roomCode: string, playerId: string, quizScore: number, questionsAnswered: number, correctAnswers?: number): Promise<boolean> {
+  async markPlayerFinished(
+    roomCode: string,
+    playerId: string,
+    quizScore: number,
+    questionsAnswered: number,
+    correctAnswers?: number,
+    forcedDurationSeconds?: number
+  ): Promise<boolean> {
     if (isPlayersSupabaseConfigured()) {
       try {
         const success = await participantsApi.markFinished(
@@ -785,7 +792,8 @@ class SupabaseRoomManager {
           playerId,
           quizScore,
           questionsAnswered,
-          correctAnswers
+          correctAnswers,
+          forcedDurationSeconds
         )
         return success
       } catch (error) {
@@ -793,6 +801,55 @@ class SupabaseRoomManager {
       }
     }
     return this.updatePlayerScore(roomCode, playerId, quizScore, questionsAnswered, undefined, correctAnswers)
+  }
+
+  /**
+   * When the session ends before everyone finishes all questions, persist finished_at + duration
+   * for players still in progress (host ends early, timer, etc.) so time is not 00:00 on results/leaderboard.
+   */
+  private async finalizeIncompleteQuizPlayers(roomCode: string): Promise<void> {
+    if (!isPlayersSupabaseConfigured()) return
+
+    try {
+      const room = await this.getRoom(roomCode)
+      if (!room?.players?.length) return
+
+      const totalQuestions =
+        (room.questions && room.questions.length > 0)
+          ? room.questions.length
+          : (room.settings?.questionCount || 10)
+
+      const incomplete = room.players.filter(
+        (p) => (p.questionsAnswered || 0) < totalQuestions
+      )
+
+      if (incomplete.length === 0) return
+
+      const session = await sessionsApi.getSession(roomCode)
+      const startedAt = session?.started_at || room.startedAt || null
+      const forcedDurationSeconds = startedAt
+        ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000))
+        : 0
+
+      console.log(
+        `[SupabaseRoomManager] 🕒 Finalizing ${incomplete.length} incomplete player(s) before game finished...`
+      )
+
+      await Promise.all(
+        incomplete.map((player) =>
+          this.markPlayerFinished(
+            roomCode,
+            player.id,
+            player.quizScore ?? 0,
+            player.questionsAnswered ?? 0,
+            player.correctAnswers,
+            forcedDurationSeconds
+          )
+        )
+      )
+    } catch (error) {
+      console.error('[SupabaseRoomManager] finalizeIncompleteQuizPlayers error:', error)
+    }
   }
 
   async startCountdown(roomCode: string, hostId: string, duration: number = 10): Promise<boolean> {
@@ -879,6 +936,10 @@ class SupabaseRoomManager {
 
   async updateGameStatus(roomCode: string, status: Room["status"]): Promise<boolean> {
     try {
+      if (status === 'finished') {
+        await this.finalizeIncompleteQuizPlayers(roomCode)
+      }
+
       // Map Room status to DB status
       let dbStatus = 'waiting'
       if (status === 'quiz' || status === 'memory') dbStatus = 'active'
