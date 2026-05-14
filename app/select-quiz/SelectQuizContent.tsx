@@ -139,6 +139,7 @@ export default function SelectQuizContent({
   const [currentUserProfileId, setCurrentUserProfileId] = useState<string | null>(null)
   const [myQuizzes, setMyQuizzes] = useState<any[]>([])
   const [loadingMyQuizzes, setLoadingMyQuizzes] = useState(false)
+  const [dialogLoading, setDialogLoading] = useState(false)
 
   // Dialog states
   const [selectedQuiz, setSelectedQuiz] = useState<any>(null)
@@ -334,11 +335,19 @@ export default function SelectQuizContent({
   const handleNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages))
   const handlePageClick = (pageNumber: number) => setCurrentPage(pageNumber)
 
-  const handleQuizClick = (quiz: any) => {
+  const handleQuizClick = async (quiz: any) => {
     console.log('🖱️ Quiz clicked:', quiz.id)
+
+    // Set loading state BEFORE opening dialog
+    setDialogLoading(true)
     setSelectedQuiz(quiz)
     setDialogOpen(true)
-    fetchTotalFavorites(quiz.id)
+
+    // Fetch favorites count while loading
+    await fetchTotalFavorites(quiz.id)
+
+    // Turn off loading after fetch complete
+    setDialogLoading(false)
   }
 
   const handleStartQuiz = () => {
@@ -535,6 +544,7 @@ export default function SelectQuizContent({
         onStart={handleStartQuiz}
         getCategoryColor={getCategoryColor}
         favoriteCount={selectedQuiz ? totalFavorites[selectedQuiz.id] || 0 : 0}
+        isLoading={dialogLoading}
       />
     </div>
   )
@@ -547,7 +557,8 @@ function QuizDetailDialog({
   quiz,
   onStart,
   getCategoryColor,
-  favoriteCount = 0
+  favoriteCount = 0,
+  isLoading = false
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -555,6 +566,7 @@ function QuizDetailDialog({
   onStart: () => void;
   getCategoryColor: (category: string) => string;
   favoriteCount?: number;
+  isLoading?: boolean;
 }) {
   const { t } = useTranslation()
 
@@ -562,10 +574,11 @@ function QuizDetailDialog({
     return translateCategoryFn(category, t)
   }
 
-  if (!quiz) return null
+  // Jangan return null jika sedang loading
+  if (!quiz && !isLoading) return null
 
-  const totalQuestions = quiz.questions?.length || 0
-  const timesPlayed = quiz.played || quiz.times_played || 0
+  const totalQuestions = quiz?.questions?.length || 0
+  const timesPlayed = quiz?.played || quiz?.times_played || 0
   const getLanguageName = (code: string) => {
     if (!code) return t('languages.id') || "Indonesia"
     const lowerCode = code.toLowerCase()
@@ -574,103 +587,119 @@ function QuizDetailDialog({
     if (lowerCode === 'ar' || lowerCode === 'arabic') return t('languages.ar') || "Arabic"
     return code
   }
-  const language = getLanguageName(quiz.language)
-  const description = quiz.description || "No description available for this quiz."
+  const language = getLanguageName(quiz?.language)
+  const description = quiz?.description || "No description available for this quiz."
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="bg-linear-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden [&>button:last-child]:hidden"
       >
-        <div className={`h-2 ${getCategoryColor(quiz.category)}`}></div>
+        <div className={`h-2 ${getCategoryColor(quiz?.category || 'general')}`}></div>
 
-        <div className="p-6 pt-1">
-          <div className="mb-4">
-            <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz.category)} text-white uppercase`}>
-              <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz.category)}`}>
-                {translateCategory(quiz.category)}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div>
-                <h3 className="text-white text-3xl font-bold pixel-font wrap-break-word uppercase">
-                  {quiz.title}
-                </h3>
-              </div>
-              <div>
-                <p className="text-white/70 text-sm pixel-font-sm leading-relaxed">
-                  {description}
-                </p>
-              </div>
-            </div>
-
-            <Separator className="bg-white/30" />
-
-            <div className="space-y-2">
-              <div className="grid grid-cols-2 gap-1">
-                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <HelpCircle className="h-4 w-4 text-white" />
-                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                      {t('selectQuiz.dialog.questions')}
-                    </span>
-                  </div>
-                  <p className="text-white text-3xl font-bold pixel-font">{totalQuestions}</p>
-                </div>
-
-                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Star className="h-4 w-4 text-yellow-400" />
-                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                      {t('selectQuiz.dialog.favorites')}
-                    </span>
-                  </div>
-                  <p className="text-white text-3xl font-bold pixel-font">{favoriteCount}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1">
-                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Languages className="h-4 w-4 text-white" />
-                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                      {t('selectQuiz.dialog.language')}
-                    </span>
-                  </div>
-                  <p className="text-white text-base font-bold pixel-font">{language}</p>
-                </div>
-
-                <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                  <div className="flex items-center gap-2 mb-1">
-                    <Play className="h-4 w-4 text-white" />
-                    <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                      {t('selectQuiz.dialog.played')}
-                    </span>
-                  </div>
-                  <p className="text-white text-3xl font-bold pixel-font">{timesPlayed}</p>
+        {isLoading ? (
+          // Loading state - spinner muter
+          <div className="p-12 text-center">
+            <div className="flex flex-col items-center justify-center">
+              <div className="relative">
+                {/* Outer ring spinner */}
+                <div className="w-12 h-12 border-3 border-white/20 border-t-white rounded-full animate-spin"></div>
+                {/* Inner icon */}
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="w-4 h-4 bg-white rounded-sm animate-pulse"></div>
                 </div>
               </div>
             </div>
           </div>
+        ) : (
+          <div className="p-6 pt-1">
+            <div className="mb-4">
+              <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz?.category || 'general')} text-white uppercase`}>
+                <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz?.category || 'general')}`}>
+                  {translateCategory(quiz?.category)}
+                </span>
+              </div>
+            </div>
 
-          <div className="flex gap-3 mt-6">
-            <Button
-              onClick={() => onOpenChange(false)}
-              className="flex-1 bg-gray-600 hover:bg-gray-700 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105"
-            >
-              {t('common.close')}
-            </Button>
-            <Button
-              onClick={onStart}
-              className={`flex-1 hover:brightness-110 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105 ${getCategoryColor(quiz.category)}`}
-            >
-              {t('common.startQuiz')}
-            </Button>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <div>
+                  <h3 className="text-white text-3xl font-bold pixel-font wrap-break-word uppercase">
+                    {quiz?.title}
+                  </h3>
+                </div>
+                <div>
+                  <p className="text-white/70 text-sm pixel-font-sm leading-relaxed">
+                    {description}
+                  </p>
+                </div>
+              </div>
+
+              <Separator className="bg-white/30" />
+
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-1">
+                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <HelpCircle className="h-4 w-4 text-white" />
+                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                        {t('selectQuiz.dialog.questions')}
+                      </span>
+                    </div>
+                    <p className="text-white text-3xl font-bold pixel-font">{totalQuestions}</p>
+                  </div>
+
+                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Star className="h-4 w-4 text-yellow-400" />
+                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                        {t('selectQuiz.dialog.favorites')}
+                      </span>
+                    </div>
+                    <p className="text-white text-3xl font-bold pixel-font">{favoriteCount}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1">
+                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Languages className="h-4 w-4 text-white" />
+                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                        {t('selectQuiz.dialog.language')}
+                      </span>
+                    </div>
+                    <p className="text-white text-base font-bold pixel-font">{language}</p>
+                  </div>
+
+                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Play className="h-4 w-4 text-white" />
+                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
+                        {t('selectQuiz.dialog.played')}
+                      </span>
+                    </div>
+                    <p className="text-white text-3xl font-bold pixel-font">{timesPlayed}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3 mt-6">
+              <Button
+                onClick={() => onOpenChange(false)}
+                className="flex-1 bg-gray-600 hover:bg-gray-700 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105"
+              >
+                {t('common.close')}
+              </Button>
+              <Button
+                onClick={onStart}
+                className={`flex-1 hover:brightness-110 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105 ${getCategoryColor(quiz?.category || 'general')}`}
+              >
+                {t('common.startQuiz')}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </DialogContent>
     </Dialog>
   )
