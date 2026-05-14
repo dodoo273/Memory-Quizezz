@@ -545,7 +545,7 @@ function ResultPageContent() {
 
             {/* Rank Display */}
             <div className="mb-6">
-              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white b`}>
+              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white border-3`}>
                 <span className="text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
               </div>
               <div className={`text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
