@@ -1,5 +1,9 @@
 export interface Question {
   id: number
+  /** ID soal di bank data (untuk statistik GameForSmart / integrasi eksternal) */
+  statsQuestionId?: string | number
+  /** ID opsi per indeks `options`, selaras dengan statsQuestionId */
+  optionStatsIds?: (string | number)[]
   question: string
   options: (string | { text: string; image?: string })[]
   correct: number

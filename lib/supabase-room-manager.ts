@@ -1013,13 +1013,22 @@ class SupabaseRoomManager {
             const responsesForJsonb = playersFromB
               .map((p, index) => {
                 const calculatedDuration = participantsForJsonb[index].duration
+                const normalizedAnswers = Array.isArray(p.answers)
+                  ? p.answers.map((a: any) => ({
+                      id: a.id,
+                      correct: !!a.correct,
+                      answer_id: a.answer_id !== undefined && a.answer_id !== null ? String(a.answer_id) : '',
+                      question_id: a.question_id !== undefined && a.question_id !== null ? String(a.question_id) : '',
+                      timestamp: a.timestamp
+                    }))
+                  : []
                 return {
                   id: p.id,
                   user_id: p.user_id || null, // Include user_id from profiles table
                   participant: p.id,
                   nickname: p.nickname,
                   score: p.score || 0,
-                  answers: p.answers || [],
+                  answers: normalizedAnswers,
                   correct: p.correct || 0,
                   total_question: p.current_question || 0,
                   accuracy: p.current_question > 0
