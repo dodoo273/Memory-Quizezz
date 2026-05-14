@@ -109,6 +109,8 @@ function ResultPageContent() {
             quizScore: number
             questionsAnswered: number
           } | null = null
+          let localProgress: { quizScore?: number; questionsAnswered?: number; timeSpent?: number } | null = null
+
           try {
             const raw = typeof window !== 'undefined'
               ? localStorage.getItem(`quiz-last-result-${roomCode}`)
@@ -116,6 +118,15 @@ function ResultPageContent() {
             if (raw) finishSnap = JSON.parse(raw)
           } catch {
             finishSnap = null
+          }
+
+          try {
+            const rawProgress = typeof window !== 'undefined'
+              ? localStorage.getItem(`quiz-progress-${roomCode}`)
+              : null
+            if (rawProgress) localProgress = JSON.parse(rawProgress)
+          } catch {
+            localProgress = null
           }
 
           if (
@@ -132,7 +143,9 @@ function ResultPageContent() {
                 quizScore: finishSnap.quizScore ?? 0,
                 isHost: false,
                 timeSpent: 0,
-                questionsAnswered: finishSnap.questionsAnswered ?? 0
+                questionsAnswered: finishSnap.questionsAnswered ?? 0,
+                joinedAt: new Date().toISOString(),
+                isReady: true
               }
             ]
           }
@@ -154,23 +167,76 @@ function ResultPageContent() {
           )
           if (playerIndex !== -1) {
             const playerObj = sortedPlayers[playerIndex]
-            setError(null)
-            // Use the avatar from session data (player) instead of room data
+            const adjustedQuizScore = localProgress?.quizScore != null && localProgress.quizScore > (playerObj.quizScore || 0)
+              ? localProgress.quizScore
+              : (playerObj.quizScore || 0)
+            const adjustedTimeSpent = localProgress?.timeSpent != null
+              ? localProgress.timeSpent
+              : playerObj.timeSpent
             const playerWithCorrectAvatar = {
               ...playerObj,
-              avatar: player.avatar || playerObj.avatar
+              avatar: player.avatar || playerObj.avatar,
+              quizScore: adjustedQuizScore,
+              timeSpent: adjustedTimeSpent
             }
+
+            setError(null)
             setPlayerRanking({
               rank: playerIndex + 1,
-              totalScore: playerObj.quizScore || 0,
+              totalScore: adjustedQuizScore,
               player: playerWithCorrectAvatar
             })
             try {
               if (typeof window !== 'undefined' && roomCode) {
                 localStorage.removeItem(`quiz-last-result-${roomCode}`)
+                if (localProgress) {
+                  localStorage.removeItem(`quiz-progress-${roomCode}`)
+                }
               }
             } catch {
               // ignore
+            }
+          } else if (localProgress) {
+            // If room data is still syncing, show the player's local progress
+            allPlayers = [
+              ...allPlayers,
+              {
+                id: player.id || `local-${player.nickname}`,
+                nickname: player.nickname || 'Player',
+                avatar: player.avatar || '/ava1.webp',
+                quizScore: localProgress.quizScore || 0,
+                isHost: false,
+                timeSpent: localProgress.timeSpent || 0,
+                questionsAnswered: localProgress.questionsAnswered || 0,
+                joinedAt: new Date().toISOString(),
+                isReady: true
+              }
+            ]
+            const fallbackSortedPlayers = [...allPlayers].sort((a, b) => {
+              const aTotal = a.quizScore || 0
+              const bTotal = b.quizScore || 0
+              if (bTotal !== aTotal) return bTotal - aTotal
+              const aTime = a.timeSpent || 999999
+              const bTime = b.timeSpent || 999999
+              return aTime - bTime
+            })
+            const fallbackIndex = fallbackSortedPlayers.findIndex(p => p.id === (player.id || `local-${player.nickname}`))
+            if (fallbackIndex !== -1) {
+              const playerObj = fallbackSortedPlayers[fallbackIndex]
+              setError(null)
+              setPlayerRanking({
+                rank: fallbackIndex + 1,
+                totalScore: playerObj.quizScore || 0,
+                player: playerObj
+              })
+              try {
+                if (typeof window !== 'undefined' && roomCode) {
+                  localStorage.removeItem(`quiz-progress-${roomCode}`)
+                }
+              } catch {
+                // ignore
+              }
+              return
             }
           } else {
             // Player tidak ditemukan di room, coba lagi dengan pesan syncing
@@ -479,7 +545,7 @@ function ResultPageContent() {
 
             {/* Rank Display */}
             <div className="mb-6">
-              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor}`}>
+              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white b`}>
                 <span className="text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
               </div>
               <div className={`text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
