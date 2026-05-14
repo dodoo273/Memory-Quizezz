@@ -47,12 +47,13 @@ function generateXID(): string {
     return result
 }
 
-// Type definitions for answer
+// Type definitions for answer (GameForSmart mengharapkan question_id / answer_id seperti bank soal, bisa string UUID)
 export interface QuizAnswer {
+    id?: string
     correct: boolean
-    answer_id: number
+    answer_id: string | number
     timestamp: number
-    question_id: number
+    question_id: string | number
 }
 
 // Type definitions for participants table (matches actual Supabase B schema)
@@ -430,15 +431,18 @@ export const participantsApi = {
             const currentAnswers = Array.isArray(participant?.answers) ? participant.answers : []
             const currentCorrect = participant?.correct || 0
 
-            // Pastikan ID dikonversi ke number dengan aman
-            const safeQuestionId = typeof answer.question_id === 'string' ? parseInt(answer.question_id, 10) : answer.question_id
-            const safeAnswerId = typeof answer.answer_id === 'string' ? parseInt(answer.answer_id, 10) : answer.answer_id
+            const normalizeStatId = (v: string | number | undefined | null): string | number => {
+                if (v === undefined || v === null) return ''
+                if (typeof v === 'number' && Number.isFinite(v)) return v
+                return String(v).trim()
+            }
 
             const newAnswer: QuizAnswer = {
+                id: generateXID(),
                 correct: answer.is_correct,
-                answer_id: isNaN(safeAnswerId as number) ? 0 : (safeAnswerId as number),
+                answer_id: normalizeStatId(answer.answer_id as string | number),
                 timestamp: Date.now(),
-                question_id: isNaN(safeQuestionId as number) ? 0 : (safeQuestionId as number)
+                question_id: normalizeStatId(answer.question_id as string | number)
             }
 
             const updates: any = {

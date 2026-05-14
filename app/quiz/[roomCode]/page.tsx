@@ -496,42 +496,43 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         const distractorPool = Array.from(allPotentialAnswers)
 
         return rawQuestions.map((q: any, index) => {
-          // 1. Robust Option Extraction
+          // 1. Robust Option Extraction (+ parallel IDs untuk statistik GameForSmart)
           let rawOptions = q.options || q.choices || q.answers || []
           let options: (string | { text: string; image?: string })[] = []
+          let optionStatsIds: (string | number)[] = []
 
           if (Array.isArray(rawOptions)) {
-            options = rawOptions.map((opt: any) => {
+            for (let i = 0; i < rawOptions.length; i++) {
+              const opt = rawOptions[i]
+              let mapped: string | { text: string; image?: string }
+
               if (typeof opt === 'object' && opt !== null) {
-                // Check for explicit properties
                 const imageVal = opt.image || opt.img || opt.imageUrl || opt.src || opt.url
                 const textVal = opt.answer || opt.text || opt.value || opt.label || ""
 
-                // Case A: Both Text and Image
                 if (imageVal && textVal && textVal !== '.' && textVal.trim() !== '') {
-                  return { text: String(textVal), image: String(imageVal) }
+                  mapped = { text: String(textVal), image: String(imageVal) }
+                } else if (imageVal && (!textVal || textVal === '.' || textVal.trim() === '')) {
+                  mapped = { text: "", image: String(imageVal) }
+                } else {
+                  mapped = String(textVal || imageVal || "")
                 }
-
-                // Case B: Only Image (or text is placeholder)
-                if (imageVal && (!textVal || textVal === '.' || textVal.trim() === '')) {
-                  // If just image, return URL string OR object with empty text if checking for object elsewhere
-                  // To be consistent with rendering logic that checks `typeof option === 'object'`, let's return object is safer if we want to ensure image prop is seen
-                  return { text: "", image: String(imageVal) }
-                }
-
-                // Case C: Only Text
-                return String(textVal || imageVal || "")
+              } else {
+                mapped = String(opt)
               }
-              return String(opt)
-            }).filter(opt => {
-              if (typeof opt === 'string') return opt !== ""
-              return true
-            })
+
+              if (typeof mapped === 'string' && mapped === '') continue
+
+              const statId = typeof opt === 'object' && opt !== null && opt.id != null ? opt.id : i
+              options.push(mapped)
+              optionStatsIds.push(statId)
+            }
           }
 
           // Handle True/False without explicit options
           if (options.length === 0 && (q.type === 'true_false' || q.question.toLowerCase().includes('true') || q.question.toLowerCase().includes('false'))) {
             options = ["True", "False"]
+            optionStatsIds = [0, 1]
           }
 
           // 2. Robust Correct Answer Extraction
@@ -571,6 +572,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             }
             if (correctIndex === -1) {
               options.push(correctStr)
+              optionStatsIds.push(correctStr)
               correctIndex = options.length - 1
             }
           } else {
@@ -584,6 +586,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               const randomDistractor = distractorPool[Math.floor(Math.random() * distractorPool.length)]
               if (randomDistractor && !options.includes(randomDistractor)) {
                 options.push(randomDistractor)
+                optionStatsIds.push(`pool:${randomDistractor}`)
               }
               attempts++
             }
@@ -596,7 +599,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             for (const offset of offsets) {
               if (options.length >= 4) break
               const dist = String(num + offset)
-              if (!options.includes(dist)) options.push(dist)
+              if (!options.includes(dist)) {
+                options.push(dist)
+                optionStatsIds.push(`num:${dist}`)
+              }
             }
           }
 
@@ -604,11 +610,24 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           if (options.length === 0) {
             console.warn(`[Quiz] ⚠️ Question ${index + 1} has NO options. Adding placeholders.`)
             options = ["Option A", "Option B", "Option C", "Option D"]
+            optionStatsIds = ['opt-a', 'opt-b', 'opt-c', 'opt-d']
             correctIndex = 0
           }
 
+          while (optionStatsIds.length < options.length) {
+            optionStatsIds.push(`idx:${optionStatsIds.length}`)
+          }
+          if (optionStatsIds.length > options.length) {
+            optionStatsIds = optionStatsIds.slice(0, options.length)
+          }
+
+          const bankQuestionId = q.id ?? q.question_id ?? (index + 1)
+          const numericQuestionId = Number(bankQuestionId)
+
           return {
-            id: index + 1,
+            id: Number.isFinite(numericQuestionId) ? numericQuestionId : index + 1,
+            statsQuestionId: bankQuestionId,
+            optionStatsIds,
             question: q.question,
             image: q.image || q.img || q.imageUrl,
             options: options,
@@ -823,14 +842,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     const newQuestionsAnswered = questionsAnswered + 1
     setQuestionsAnswered(newQuestionsAnswered)
 
-    // 🆕 Save answer to Supabase B for history
-    if (playerId && questions[currentQuestion]) {
+    const cq = questions[currentQuestion]
+    const statsQuestionId = cq.statsQuestionId ?? cq.id
+    const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
+
+    // 🆕 Save answer to Supabase B for history (IDs selaras bank soal untuk GameForSmart stats)
+    if (playerId && cq) {
       participantsApi.addAnswer(
         params.roomCode,
         playerId,
         {
-          question_id: String(questions[currentQuestion].id),
-          answer_id: String(originalIndex),
+          question_id: statsQuestionId,
+          answer_id: statsAnswerId,
           is_correct: isCorrect,
           points_earned: pointsEarned
         },
