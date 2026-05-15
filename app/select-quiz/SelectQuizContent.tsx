@@ -569,10 +569,30 @@ function QuizDetailDialog({
   isLoading?: boolean;
 }) {
   const { t } = useTranslation()
+  const [showContent, setShowContent] = useState(false)
 
   const translateCategory = (category: string | undefined) => {
     return translateCategoryFn(category, t)
   }
+
+  // Trigger animation when loading finishes - removed delay for instant transition
+  useEffect(() => {
+    if (!isLoading && quiz) {
+      // Use requestAnimationFrame for smoother transition
+      requestAnimationFrame(() => {
+        setShowContent(true)
+      })
+    } else {
+      setShowContent(false)
+    }
+  }, [isLoading, quiz])
+
+  // Reset animation when dialog closes
+  useEffect(() => {
+    if (!open) {
+      setShowContent(false)
+    }
+  }, [open])
 
   // Jangan return null jika sedang loading
   if (!quiz && !isLoading) return null
@@ -598,8 +618,8 @@ function QuizDetailDialog({
         <div className={`h-2 ${getCategoryColor(quiz?.category || 'general')}`}></div>
 
         {isLoading ? (
-          // Loading state - spinner muter
-          <div className="p-12 text-center">
+          // Loading state
+          <div className="p-6 pt-1 min-h-80 flex items-center justify-center">
             <div className="flex flex-col items-center justify-center">
               <div className="relative">
                 {/* Outer ring spinner */}
@@ -612,7 +632,13 @@ function QuizDetailDialog({
             </div>
           </div>
         ) : (
-          <div className="p-6 pt-1">
+          // Content state - hanya efek scale, durasi lebih lambat (300ms)
+          <div
+            className={`p-6 pt-1 transition-all duration-300 ease-out ${showContent
+              ? 'scale-100 opacity-100'
+              : 'scale-95 opacity-0'
+              }`}
+          >
             <div className="mb-4">
               <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz?.category || 'general')} text-white uppercase`}>
                 <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz?.category || 'general')}`}>
