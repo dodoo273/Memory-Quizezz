@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { FullscreenButton } from "@/components/FullscreenButton"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -37,7 +38,6 @@ export default function HomePage() {
   const router = useRouter()
   const dragCardRef = useRef<HTMLDivElement | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const [isFullscreen, setIsFullscreen] = useState(false)
   const { user, profile, loading, isRestoringSession } = useAuth()
   const { t } = useTranslation()
   const pathname = usePathname()
@@ -113,69 +113,7 @@ export default function HomePage() {
     }
   }, [isMenuOpen])
 
-  // Check fullscreen status
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).mozFullScreenElement ||
-        (document as any).msFullscreenElement
-      )
-      setIsFullscreen(isFullscreenActive)
-    }
 
-    document.addEventListener('fullscreenchange', handleFullscreenChange)
-    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
-    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
-    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
-
-    return () => {
-      document.removeEventListener('fullscreenchange', handleFullscreenChange)
-      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
-      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
-    }
-  }, [])
-
-  // Toggle fullscreen
-  const toggleFullscreen = async () => {
-    try {
-      const doc = document.documentElement as any
-      const isFullscreenActive = !!(
-        document.fullscreenElement ||
-        doc.webkitFullscreenElement ||
-        doc.mozFullScreenElement ||
-        doc.msFullscreenElement
-      )
-
-      if (!isFullscreenActive) {
-        if (doc.requestFullscreen) {
-          await doc.requestFullscreen()
-        } else if (doc.webkitRequestFullscreen) {
-          doc.webkitRequestFullscreen()
-        } else if (doc.mozRequestFullScreen) {
-          doc.mozRequestFullScreen()
-        } else if (doc.msRequestFullscreen) {
-          doc.msRequestFullscreen()
-        }
-        setIsFullscreen(true)
-      } else {
-        if (document.exitFullscreen) {
-          await document.exitFullscreen()
-        } else if ((document as any).webkitExitFullscreen) {
-          (document as any).webkitExitFullscreen()
-        } else if ((document as any).mozCancelFullScreen) {
-          (document as any).mozCancelFullScreen()
-        } else if ((document as any).msExitFullscreen) {
-          (document as any).msExitFullscreen()
-        }
-        setIsFullscreen(false)
-      }
-    } catch (error) {
-      console.error('Error toggling fullscreen:', error)
-    }
-  }
 
   // Show loading screen while checking auth
   if (loading) {
@@ -274,24 +212,6 @@ export default function HomePage() {
                   <div className="border-t border-purple-500/40 my-1"></div>
                 </>
               )}
-
-              {/* Fullscreen Toggle */}
-              <button
-                onClick={() => {
-                  toggleFullscreen()
-                  setIsMenuOpen(false)
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-4 h-4 text-white" />
-                ) : (
-                  <Maximize2 className="w-4 h-4 text-white" />
-                )}
-                <span className="text-white font-bold text-[10px] pixel-font">
-                  {isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
-                </span>
-              </button>
 
               {/* Divider */}
               <div className="border-t border-purple-500/40 my-1"></div>
@@ -466,19 +386,6 @@ export default function HomePage() {
         onCancel={cancelLogout}
         userName={profile?.nickname || profile?.fullname || profile?.username || user?.email}
       />
-
-      {/* Fullscreen Button - Bottom Right */}
-      <button
-        onClick={toggleFullscreen}
-        className="fixed bottom-4 right-4 z-50 w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl group"
-        aria-label={isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')}
-      >
-        {isFullscreen ? (
-          <Minimize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
-        ) : (
-          <Maximize2 className="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
-        )}
-      </button>
 
       {/* PWA Banner - Bottom Left */}
       {showPrompt && pathname === "/" && (
@@ -696,6 +603,17 @@ export default function HomePage() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <FullscreenButton
+        position="bottom-right"
+        offsetX={24}
+        offsetY={24}
+        showTooltip={true}
+        tooltipText={{
+          enter: "FULLSCREEN",
+          exit: "EXIT FULLSCREEN"
+        }}
+      />
 
     </div>
   )
