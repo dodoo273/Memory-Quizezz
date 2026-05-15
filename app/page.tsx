@@ -608,11 +608,6 @@ export default function HomePage() {
         position="bottom-right"
         offsetX={24}
         offsetY={24}
-        showTooltip={true}
-        tooltipText={{
-          enter: "FULLSCREEN",
-          exit: "EXIT FULLSCREEN"
-        }}
       />
 
     </div>
