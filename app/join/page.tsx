@@ -166,10 +166,19 @@ function JoinPageContent() {
       setRoomCode(extractedCode)
       setShowScanner(false)
       setRoomCodeError("")
+
+      // Auto-join with this room code!
+      const avatar = selectedAvatar || userProfile?.avatar_url || "/ava1.webp"
+      if (!selectedAvatar) {
+        setSelectedAvatar(avatar)
+      }
+
+      console.log("[QRScan] Auto-joining room:", extractedCode, "with avatar:", avatar)
+      handleJoinRoom(extractedCode, avatar)
     }
   }
 
-  const handleJoinRoom = useCallback(async () => {
+  const handleJoinRoom = useCallback(async (codeToJoin?: string, avatarToUse?: string) => {
     setRoomCodeError("")
     setRoomError("")
 
@@ -178,7 +187,10 @@ function JoinPageContent() {
       return
     }
 
-    if (!roomCode.trim()) {
+    const activeCode = (codeToJoin || roomCode).trim().toUpperCase()
+    const activeAvatar = avatarToUse || selectedAvatar || "/ava1.webp"
+
+    if (!activeCode) {
       setRoomCodeError(t('join.roomCodeEmpty'))
       return
     }
@@ -195,7 +207,7 @@ function JoinPageContent() {
 
     await new Promise((resolve) => setTimeout(resolve, 500))
 
-    const room = await roomManager.getRoom(roomCode)
+    const room = await roomManager.getRoom(activeCode)
 
     if (!room) {
       setRoomError(t('join.roomNotFound'))
@@ -214,7 +226,7 @@ function JoinPageContent() {
     }
 
     const existingPlayer = room.players.find((p: any) =>
-      p.nickname === displayName.trim() && p.avatar === selectedAvatar
+      p.nickname === displayName.trim() && p.avatar === activeAvatar
     )
 
     if (existingPlayer) {
@@ -227,10 +239,10 @@ function JoinPageContent() {
             {
               id: existingPlayer.id,
               nickname: displayName.trim(),
-              avatar: selectedAvatar,
-              roomCode,
+              avatar: activeAvatar,
+              roomCode: activeCode,
             },
-            roomCode
+            activeCode
           )
         }
       } catch (error) {
@@ -247,22 +259,22 @@ function JoinPageContent() {
 
     let success: boolean
     if (existingPlayer) {
-      success = await roomManager.rejoinRoom(roomCode, {
+      success = await roomManager.rejoinRoom(activeCode, {
         id: existingPlayer.id,
         nickname: displayName.trim(),
-        avatar: selectedAvatar,
+        avatar: activeAvatar,
       }, profileId || undefined)
     } else {
-      success = await roomManager.joinRoom(roomCode, {
+      success = await roomManager.joinRoom(activeCode, {
         nickname: displayName.trim(),
-        avatar: selectedAvatar,
+        avatar: activeAvatar,
       }, profileId || undefined)
     }
 
     if (success) {
-      const updatedRoom = await roomManager.getRoom(roomCode)
+      const updatedRoom = await roomManager.getRoom(activeCode)
       const actualPlayer = updatedRoom?.players.find((p: any) =>
-        p.nickname === displayName.trim() && p.avatar === selectedAvatar
+        p.nickname === displayName.trim() && p.avatar === activeAvatar
       )
       const finalPlayerId = actualPlayer?.id || existingPlayer?.id || playerId
 
@@ -272,10 +284,10 @@ function JoinPageContent() {
           {
             id: finalPlayerId,
             nickname: displayName.trim(),
-            avatar: selectedAvatar,
-            roomCode,
+            avatar: activeAvatar,
+            roomCode: activeCode,
           },
-          roomCode
+          activeCode
         )
         setSessionId(sessionId)
 
@@ -285,8 +297,8 @@ function JoinPageContent() {
             JSON.stringify({
               id: finalPlayerId,
               nickname: displayName.trim(),
-              avatar: selectedAvatar,
-              roomCode,
+              avatar: activeAvatar,
+              roomCode: activeCode,
             }),
           )
         }
@@ -298,8 +310,8 @@ function JoinPageContent() {
             JSON.stringify({
               id: finalPlayerId,
               nickname: displayName.trim(),
-              avatar: selectedAvatar,
-              roomCode,
+              avatar: activeAvatar,
+              roomCode: activeCode,
             }),
           )
         }
@@ -307,7 +319,7 @@ function JoinPageContent() {
       }
 
       await new Promise(resolve => setTimeout(resolve, 100))
-      router.push(`/waiting-room/${roomCode}`)
+      router.push(`/waiting-room/${activeCode}`)
     } else {
       setRoomError(t('join.failedToJoin'))
       setHasClickedJoin(false)
@@ -320,10 +332,18 @@ function JoinPageContent() {
   // Auto-join effect
   useEffect(() => {
     if (isFromUrl && !autoJoinAttempted && !authLoading && sessionChecked && isAuthenticated && displayName) {
-      if (roomCode && selectedAvatar && roomCode.length === 6) {
-        console.log("[AutoJoin] Triggering auto-join...")
+      const code = roomCode || searchParams.get("room") || ""
+      const cleanedCode = code.toUpperCase().trim()
+
+      if (cleanedCode.length === 6) {
+        const avatar = selectedAvatar || userProfile?.avatar_url || "/ava1.webp"
+        if (!selectedAvatar) {
+          setSelectedAvatar(avatar)
+        }
+
+        console.log("[AutoJoin] Triggering auto-join with code:", cleanedCode, "and avatar:", avatar)
         setAutoJoinAttempted(true)
-        handleJoinRoom()
+        handleJoinRoom(cleanedCode, avatar)
       } else {
         const timer = setTimeout(() => {
           setShowAutoJoinScreen(false)
@@ -340,6 +360,8 @@ function JoinPageContent() {
     authLoading,
     sessionChecked,
     isAuthenticated,
+    userProfile,
+    searchParams,
     handleJoinRoom
   ])
 
@@ -524,7 +546,7 @@ function JoinPageContent() {
                   <div className="pt-3 sm:pt-4">
                     <Button
                       className="w-full bg-green-500 hover:bg-green-600 border-2 border-black rounded-none shadow-lg font-bold text-black text-base sm:text-lg py-3 sm:py-3 transform hover:scale-105 transition-all duration-200 min-h-11"
-                      onClick={handleJoinRoom}
+                      onClick={() => handleJoinRoom()}
                       disabled={isJoining || hasClickedJoin || !roomCode.trim()}
                     >
                       {isJoining ? t('join.joining') : hasClickedJoin ? t('join.processing') : t('join.joinRoom')}
