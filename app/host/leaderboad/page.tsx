@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock } from "lucide-react"
+import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -81,6 +81,75 @@ function LeaderboardHostPageContent() {
   const [roomCode, setRoomCode] = useState<string | null>(roomCodeFromQuery)
   const [resolvingCode, setResolvingCode] = useState(true)
   const [sessionId, setSessionId] = useState<string | null>(null)
+
+  const [isMobile, setIsMobile] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768)
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+
+    const handleFullscreenChange = () => {
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isFullscreenActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    return () => {
+      window.removeEventListener('resize', handleResize)
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isFullscreenActive = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullscreenElement ||
+        doc.msFullscreenElement
+      )
+      if (!isFullscreenActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      }
+    } catch (error) {
+      console.error('Error toggling fullscreen:', error)
+    }
+  }
 
   useEffect(() => {
     const verifyHostAccess = async () => {
@@ -378,8 +447,8 @@ function LeaderboardHostPageContent() {
       <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
       <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) - TAMPIL DI SEMUA DEVICE ==================== */}
-      {typeof window !== 'undefined' && createPortal(
+      {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) - TAMPIL HANYA DI DESKTOP ==================== */}
+      {typeof window !== 'undefined' && !isMobile && createPortal(
         <div className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex flex-col gap-3 sm:gap-4">
           {/* Home Button */}
           <div className="relative group">
@@ -439,8 +508,8 @@ function LeaderboardHostPageContent() {
         document.body
       )}
 
-      {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
-      {typeof window !== 'undefined' && createPortal(
+      {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL HANYA DI DESKTOP ==================== */}
+      {typeof window !== 'undefined' && !isMobile && createPortal(
         <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
           <div className="relative group">
             <button
@@ -471,45 +540,226 @@ function LeaderboardHostPageContent() {
         document.body
       )}
 
+      {/* ==================== UNIFIED MOBILE BOTTOM FLOATING BAR (Home, Restart, Stats, Fullscreen) via React Portal ==================== */}
+      {typeof window !== 'undefined' && isMobile && createPortal(
+        <div
+          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[99999] flex items-center gap-3 bg-slate-950/80 border-2 border-black p-2.5 px-4 shadow-[4px_4px_0px_rgba(0,0,0,1)] backdrop-blur-md"
+          style={{
+            borderRadius: '0px',
+          }}
+        >
+          {/* Home */}
+          <button
+            onClick={() => router.push("/")}
+            className="w-10 h-10 flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            style={{
+              background: '#8b5cf6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
+            }}
+            aria-label="Home"
+          >
+            <Home className="h-4 w-4 text-white" />
+          </button>
+
+          {/* Restart */}
+          <button
+            onClick={handleRestart}
+            disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
+            className="w-10 h-10 flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 transition-all"
+            style={{
+              background: '#06b6d4',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
+            }}
+            aria-label="Restart"
+          >
+            <RotateCw className={`h-4 w-4 text-white ${isRestarting ? 'animate-spin' : ''}`} />
+          </button>
+
+          {/* Stats */}
+          <button
+            onClick={openStatistics}
+            className="w-10 h-10 flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            style={{
+              background: '#ec4899',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
+            }}
+            aria-label="Statistics"
+          >
+            <BarChart3 className="h-4 w-4 text-white" />
+          </button>
+
+          {/* Fullscreen */}
+          <button
+            onClick={toggleFullscreen}
+            className="w-10 h-10 flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 transition-all"
+            style={{
+              background: '#3b82f6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
+            }}
+            aria-label="Toggle Fullscreen"
+          >
+            {isFullscreen ? <Minimize2 className="h-4 w-4 text-white" /> : <Maximize2 className="h-4 w-4 text-white" />}
+          </button>
+        </div>,
+        document.body
+      )}
+
       {/* Logos */}
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20"><MemoryQuizLogo /></div>
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20"><GameForSmartLogo /></div>
 
       <div className="relative z-10 container mx-auto px-4 py-8 mt-16 sm:mt-20 md:mt-24 lg:mt-28">
-        {/* Title */}
-        {/* <div className="text-center mb-6 hidden md:block">
-          <div className="relative inline-block mb-4">
-            <div className="flex items-center justifyContent-center gap-6">
-              <div className="relative">
-                <div className="absolute inset-0 bg-yellow-400/50 blur-lg animate-pulse"></div>
-                <div className="relative w-16 h-16 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
-                  <Crown className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="relative">
-                <h1 className="text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-                  {t('lobby.champions') || 'CHAMPIONS'}
-                </h1>
-              </div>
-            </div>
-          </div>
-        </div> */}
 
         {/* Mobile Leaderboard */}
         <div className="md:hidden w-full max-w-md mx-auto pb-32 relative z-0">
-          <div className="text-center mb-6">
-            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-              {t('lobby.champions') || 'CHAMPIONS'}
-            </h1>
+          {/* Mobile Top 3 Podium - Redesigned */}
+          <div className="flex justify-center items-end gap-2 mb-8 pt-4 px-2">
+            {/* Rank 2 (Silver) - Left */}
+            {sortedPlayers[1] && (
+              <div className="flex flex-col items-center w-[30%] text-center">
+                {/* Avatar */}
+                <div className="relative mb-2">
+                  <div className="w-14 h-14 rounded-full border-3 border-slate-400 overflow-hidden shadow-lg bg-slate-800 flex items-center justify-center">
+                    {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (
+                      <RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
+                        <span className="text-white font-bold text-xl">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Username */}
+                <div className="relative group w-full mb-1 px-1">
+                  <p className="text-[11px] font-black text-slate-200 truncate cursor-help text-center" title={sortedPlayers[1].nickname}>
+                    {sortedPlayers[1].nickname.length > 10 ? sortedPlayers[1].nickname.substring(0, 9) + '...' : sortedPlayers[1].nickname}
+                  </p>
+                  {sortedPlayers[1].nickname.length > 10 && (
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[999] pointer-events-none">
+                      <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[9px] font-bold px-2 py-1 rounded-md border border-black shadow-md whitespace-nowrap">
+                        {sortedPlayers[1].nickname}
+                        <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-black"></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Score */}
+                <div className="bg-slate-700/85 border border-black/50 rounded-lg px-2 py-0.5 shadow-inner w-[85%] text-center mb-2">
+                  <span className="text-white font-black text-sm">{sortedPlayers[1].quizScore !== undefined && sortedPlayers[1].quizScore !== null ? Math.min(sortedPlayers[1].quizScore, 100) : 0}</span>
+                </div>
+
+                {/* Podium Bar with BIG Rank Number Inside */}
+                <div className="bg-gradient-to-t from-slate-600 to-slate-500 border-2 border-black w-full rounded-t-lg shadow-[4px_0px_0px_rgba(0,0,0,0.2),-4px_0px_0px_rgba(0,0,0,0.2),0px_-2px_0px_rgba(0,0,0,0.2)] flex flex-col items-center justify-center py-2" style={{ height: '80px' }}>
+                  <span className="text-4xl font-black text-white drop-shadow-md">2</span>
+                </div>
+              </div>
+            )}
+
+            {/* Rank 1 (Gold) - Center (Tallest) */}
+            {champion && (
+              <div className="flex flex-col items-center w-[36%] text-center -mt-4">
+                {/* Avatar - Larger */}
+                <div className="relative mb-2">
+                  <div className="w-20 h-20 rounded-full border-4 border-yellow-400 p-0.5 overflow-hidden shadow-xl bg-slate-800 flex items-center justify-center">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-slate-850">
+                      {/^https?:\/\//.test(champion.avatar) ? (
+                        <RobustGoogleAvatar avatarUrl={champion.avatar} alt={champion.nickname} width={80} height={80} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
+                          <span className="text-white font-bold text-3xl">{champion.nickname.charAt(0).toUpperCase()}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Username - Bold */}
+                <div className="relative group w-full mb-1 px-1">
+                  <p className="text-sm font-black text-yellow-200 truncate cursor-help text-center" title={champion.nickname}>
+                    {champion.nickname.length > 12 ? champion.nickname.substring(0, 11) + '...' : champion.nickname}
+                  </p>
+                  {champion.nickname.length > 12 && (
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[999] pointer-events-none">
+                      <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[9px] font-bold px-2 py-1 rounded-md border border-black shadow-md whitespace-nowrap">
+                        {champion.nickname}
+                        <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-black"></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Score - Highlighted */}
+                <div className="bg-amber-600 border border-black/50 rounded-lg px-3 py-0.5 shadow-inner w-[90%] text-center mb-2">
+                  <span className="text-white font-black text-base">{champion.quizScore !== undefined && champion.quizScore !== null ? Math.min(champion.quizScore, 100) : 0}</span>
+                </div>
+
+                {/* Podium Bar with BIG Rank Number Inside - Tallest */}
+                <div className="bg-gradient-to-t from-amber-600 to-yellow-500 border-2 border-black w-full rounded-t-lg shadow-[4px_0px_0px_rgba(0,0,0,0.2),-4px_0px_0px_rgba(0,0,0,0.2),0px_-2px_0px_rgba(0,0,0,0.2)] flex flex-col items-center justify-center py-2" style={{ height: '100px' }}>
+                  <span className="text-5xl font-black text-white drop-shadow-md">1</span>
+                </div>
+              </div>
+            )}
+
+            {/* Rank 3 (Bronze) - Right */}
+            {sortedPlayers[2] && (
+              <div className="flex flex-col items-center w-[30%] text-center">
+                {/* Avatar */}
+                <div className="relative mb-2">
+                  <div className="w-14 h-14 rounded-full border-3 border-amber-600 overflow-hidden shadow-lg bg-slate-800 flex items-center justify-center">
+                    {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (
+                      <RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                        <span className="text-white font-bold text-xl">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Username */}
+                <div className="relative group w-full mb-1 px-1">
+                  <p className="text-[11px] font-black text-amber-200 truncate cursor-help text-center" title={sortedPlayers[2].nickname}>
+                    {sortedPlayers[2].nickname.length > 10 ? sortedPlayers[2].nickname.substring(0, 9) + '...' : sortedPlayers[2].nickname}
+                  </p>
+                  {sortedPlayers[2].nickname.length > 10 && (
+                    <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[999] pointer-events-none">
+                      <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[9px] font-bold px-2 py-1 rounded-md border border-black shadow-md whitespace-nowrap">
+                        {sortedPlayers[2].nickname}
+                        <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[6px] border-t-black"></div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Score */}
+                <div className="bg-orange-700/85 border border-black/50 rounded-lg px-2 py-0.5 shadow-inner w-[85%] text-center mb-2">
+                  <span className="text-white font-black text-sm">{sortedPlayers[2].quizScore !== undefined && sortedPlayers[2].quizScore !== null ? Math.min(sortedPlayers[2].quizScore, 100) : 0}</span>
+                </div>
+
+                {/* Podium Bar with BIG Rank Number Inside - Shortest */}
+                <div className="bg-gradient-to-t from-orange-700 to-amber-600 border-2 border-black w-full rounded-t-lg shadow-[4px_0px_0px_rgba(0,0,0,0.2),-4px_0px_0px_rgba(0,0,0,0.2),0px_-2px_0px_rgba(0,0,0,0.2)] flex flex-col items-center justify-center py-2" style={{ height: '70px' }}>
+                  <span className="text-4xl font-black text-white drop-shadow-md">3</span>
+                </div>
+              </div>
+            )}
           </div>
+
+          {/* Rest of the leaderboard list (rank 4 and below) */}
           <div className="space-y-2 relative z-10">
-            {sortedPlayers.map((player, index) => {
-              const rank = index + 1
+            {sortedPlayers.slice(3).map((player, index) => {
+              const rank = index + 4
               const isEliminated = isEliminatedPlayer(player)
               let rankColor = "text-white"
-              if (rank === 1) rankColor = "text-yellow-400"
-              if (rank === 2) rankColor = "text-gray-300"
-              if (rank === 3) rankColor = "text-orange-400"
 
               return (
                 <div key={player.id} className={`${isEliminated ? 'bg-gradient-to-r from-red-900/70 to-rose-900/70 border-red-500/60' : 'bg-gradient-to-r from-slate-800/80 to-slate-900/80 border-slate-600/50'} backdrop-blur-sm border rounded-lg p-3 shadow-md`}>
@@ -517,7 +767,7 @@ function LeaderboardHostPageContent() {
                     <div className="flex items-center gap-2">
                       <span className={`text-lg font-black ${rankColor} w-8`}>#{rank}</span>
                       <div className="relative group">
-                        <span className={`${isEliminated ? 'text-red-300' : 'text-white'} font-bold text-sm truncate max-w-[120px]`} title={player.nickname}>
+                        <span className={`${isEliminated ? 'text-red-300' : 'text-white'} font-bold text-sm truncate max-w-[120px] cursor-help`} title={player.nickname}>
                           {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '...' : player.nickname}
                         </span>
                         {player.nickname.length > 12 && (
@@ -677,8 +927,8 @@ function LeaderboardHostPageContent() {
         </div>
       </div>
 
-      {/* Fullscreen Button Component - Bottom Right */}
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+      {/* Fullscreen Button Component - Bottom Right - Desktop Only */}
+      {!isMobile && <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />}
     </div>
   )
 }
