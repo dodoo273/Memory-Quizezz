@@ -382,6 +382,7 @@
     "preparingResults": "Menyiapkan hasil",
     "correctAnswers": "BENAR",
     "timeSpent": "WAKTU",
-    "accuracy": "AKURASI"
+    "accuracy": "AKURASI",
+    "eliminated": "TERELIMINASI"
   }
 }

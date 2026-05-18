@@ -389,6 +389,7 @@
         "preparingResults": "تجهيز النتائج",
         "correctAnswers": "إجابات صحيحة",
         "timeSpent": "الوقت المستغرق",
-        "accuracy": "الدقة"
+        "accuracy": "الدقة",
+        "eliminated": "مُستبعد"
     }
 }

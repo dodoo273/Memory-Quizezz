@@ -32,6 +32,7 @@ import {
   getTotalQuestions,
   hasCompletedAllQuizQuestions,
   isPlayerEliminated,
+  sortPlayersForLeaderboard,
 } from "@/lib/player-quiz-progress"
 
 function MonitorPageContent() {
@@ -345,15 +346,7 @@ function MonitorPageContent() {
   useEffect(() => {
     if (room) {
       const players = room.players.filter((p) => !p.isHost)
-      const sortedPlayers = [...players].sort((a, b) => {
-        const aTotal = a.quizScore || 0
-        const bTotal = b.quizScore || 0
-        if (bTotal !== aTotal) return bTotal - aTotal
-        // Tie-breaker: faster time (lower duration) is better
-        const aTime = a.timeSpent || 999999
-        const bTime = b.timeSpent || 999999
-        return aTime - bTime
-      })
+      const sortedPlayers = sortPlayersForLeaderboard(players, room)
 
       const newRankings: { [key: string]: number } = {}
       const changes: { [key: string]: "up" | "down" | null } = {}
@@ -630,15 +623,7 @@ function MonitorPageContent() {
   }
 
   const players = room.players.filter((p) => !p.isHost)
-  const sortedPlayers = [...players].sort((a, b) => {
-    const aTotal = (a.quizScore || 0)
-    const bTotal = (b.quizScore || 0)
-    if (bTotal !== aTotal) return bTotal - aTotal
-    // Tie-breaker: faster time (lower duration) is better
-    const aTime = a.timeSpent || 999999
-    const bTime = b.timeSpent || 999999
-    return aTime - bTime
-  })
+  const sortedPlayers = sortPlayersForLeaderboard(players, room)
 
   if (redirecting) {
     return (

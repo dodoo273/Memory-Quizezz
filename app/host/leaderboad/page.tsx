@@ -13,7 +13,7 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
-import { isPlayerEliminated } from "@/lib/player-quiz-progress"
+import { isPlayerEliminated, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
 
 interface Player {
   id: string
@@ -25,6 +25,7 @@ interface Player {
   questionsAnswered?: number
   currentQuestion?: number
   answers?: unknown[]
+  joinedAt?: string
 }
 
 interface Room {
@@ -267,15 +268,7 @@ function LeaderboardHostPageContent() {
 
   const playersToUse = playersWithCorrectAvatars.length > 0 ? playersWithCorrectAvatars : (room?.players.filter(p => !p.isHost) || [])
   const isEliminatedPlayer = (player: Player) => isPlayerEliminated(player, room)
-  const sortedPlayers = [...playersToUse]
-    .sort((a, b) => {
-      const aTotal = a.quizScore || 0
-      const bTotal = b.quizScore || 0
-      if (bTotal === aTotal) {
-        return (a.timeSpent || 999) - (b.timeSpent || 999)
-      }
-      return bTotal - aTotal
-    })
+  const sortedPlayers = sortPlayersForLeaderboard(playersToUse, room)
     .map(player => ({
       ...player,
       quizScore: Math.min(player.quizScore || 0, 100)

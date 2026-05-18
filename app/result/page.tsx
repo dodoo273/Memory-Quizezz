@@ -13,6 +13,11 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
+import {
+  getTotalQuestions,
+  isPlayerEliminated,
+  sortPlayersForLeaderboard,
+} from "@/lib/player-quiz-progress"
 
 
 interface Player {
@@ -24,12 +29,16 @@ interface Player {
   timeSpent?: number
   questionsAnswered?: number
   correctAnswers?: number
+  currentQuestion?: number
+  answers?: unknown[]
+  joinedAt?: string
 }
 
 interface Room {
   code: string
   hostId: string
   players: Player[]
+  questions?: unknown[]
   settings: {
     questionCount: number
     totalTimeLimit: number
@@ -154,16 +163,7 @@ function ResultPageContent() {
             ]
           }
 
-          // Sort players by total score
-          const sortedPlayers = [...allPlayers].sort((a, b) => {
-            const aTotal = a.quizScore || 0
-            const bTotal = b.quizScore || 0
-            if (bTotal !== aTotal) return bTotal - aTotal
-            // Tie-breaker: faster time (lower duration) is better
-            const aTime = a.timeSpent || 999999
-            const bTime = b.timeSpent || 999999
-            return aTime - bTime
-          })
+          const sortedPlayers = sortPlayersForLeaderboard(allPlayers, roomData)
 
           const playerIndex = sortedPlayers.findIndex(p =>
             p.id === player.id ||
@@ -216,14 +216,7 @@ function ResultPageContent() {
                 isReady: true
               }
             ]
-            const fallbackSortedPlayers = [...allPlayers].sort((a, b) => {
-              const aTotal = a.quizScore || 0
-              const bTotal = b.quizScore || 0
-              if (bTotal !== aTotal) return bTotal - aTotal
-              const aTime = a.timeSpent || 999999
-              const bTime = b.timeSpent || 999999
-              return aTime - bTime
-            })
+            const fallbackSortedPlayers = sortPlayersForLeaderboard(allPlayers, roomData)
             const fallbackIndex = fallbackSortedPlayers.findIndex(p => p.id === (player.id || `local-${player.nickname}`))
             if (fallbackIndex !== -1) {
               const playerObj = fallbackSortedPlayers[fallbackIndex]
@@ -307,16 +300,7 @@ function ResultPageContent() {
             if (player) {
               const allPlayers = updatedRoom.players.filter(p => !p.isHost)
               
-              // Sort players by total score
-              const sortedPlayers = [...allPlayers].sort((a, b) => {
-                const aTotal = a.quizScore || 0
-                const bTotal = b.quizScore || 0
-                if (bTotal !== aTotal) return bTotal - aTotal
-                // Tie-breaker: faster time (lower duration) is better
-                const aTime = a.timeSpent || 999999
-                const bTime = b.timeSpent || 999999
-                return aTime - bTime
-              })
+              const sortedPlayers = sortPlayersForLeaderboard(allPlayers, updatedRoom)
 
               const playerIndex = sortedPlayers.findIndex(p =>
                 p.id === player.id ||
@@ -512,9 +496,10 @@ function ResultPageContent() {
   }
 
   const rankDisplay = getRankDisplay(playerRanking.rank)
+  const isEliminated = isPlayerEliminated(playerRanking.player, room)
 
   // Calculate stats - PERBAIKAN
-  const totalQuestions = room.settings.questionCount
+  const totalQuestions = getTotalQuestions(room)
   const playerScore = playerRanking.player.quizScore || 0
   const totalQuestionsCount = totalQuestions
 
@@ -715,14 +700,39 @@ function ResultPageContent() {
             </div>
 
             {/* Player Name */}
-            <h2 className="text-xl sm:text-2xl font-bold text-white/95 mb-3 drop-shadow-lg line-clamp-2 leading-tight">{playerRanking.player.nickname}</h2>
+            <h2 className={`text-xl sm:text-2xl font-bold mb-3 drop-shadow-lg line-clamp-2 leading-tight ${isEliminated ? "text-red-200" : "text-white/95"}`}>
+              {playerRanking.player.nickname}
+            </h2>
+
+            {isEliminated && (
+              <div
+                className="inline-flex items-center justify-center mb-4 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
+                role="status"
+              >
+                <span className="text-sm sm:text-base font-black uppercase tracking-[0.2em] text-white">
+                  {t("result.eliminated")}
+                </span>
+              </div>
+            )}
 
             {/* Rank Display */}
             <div className="mb-4">
-              <div className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white border-2`}>
+              <div
+                className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${
+                  isEliminated
+                    ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
+                    : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
+                }`}
+              >
                 <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
               </div>
-              <div className={`text-lg sm:text-xl md:text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
+              <div
+                className={`text-lg sm:text-xl md:text-2xl font-bold drop-shadow-sm ${
+                  isEliminated
+                    ? "text-red-300"
+                    : `bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent`
+                }`}
+              >
                 {rankDisplay.text}
               </div>
             </div>

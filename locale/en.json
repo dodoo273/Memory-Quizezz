@@ -389,6 +389,7 @@
     "preparingResults": "Preparing results",
     "correctAnswers": "CORRECT",
     "timeSpent": "TIME SPENT",
-    "accuracy": "ACCURACY"
+    "accuracy": "ACCURACY",
+    "eliminated": "ELIMINATED"
   }
 }

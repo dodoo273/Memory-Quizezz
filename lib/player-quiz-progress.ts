@@ -49,3 +49,43 @@ export function isPlayerEliminated(
   if (room.status !== "finished") return false
   return !hasCompletedAllQuizQuestions(player, room)
 }
+
+export type LeaderboardSortPlayer = QuizProgressPlayer & {
+  quizScore?: number
+  timeSpent?: number
+  joinedAt?: string
+}
+
+/**
+ * Urutan leaderboard: tidak tereliminasi → skor (tinggi) → waktu (cepat) → masuk room lebih dulu.
+ */
+export function comparePlayersForLeaderboard(
+  a: LeaderboardSortPlayer,
+  b: LeaderboardSortPlayer,
+  room: Pick<QuizProgressRoom, "status" | "questions" | "settings">
+): number {
+  const aElim = isPlayerEliminated(a, room) ? 1 : 0
+  const bElim = isPlayerEliminated(b, room) ? 1 : 0
+  if (aElim !== bElim) return aElim - bElim
+
+  const aScore = a.quizScore ?? 0
+  const bScore = b.quizScore ?? 0
+  if (bScore !== aScore) return bScore - aScore
+
+  const aTime = a.timeSpent ?? 999999
+  const bTime = b.timeSpent ?? 999999
+  if (aTime !== bTime) return aTime - bTime
+
+  const aJoined = a.joinedAt ? Date.parse(a.joinedAt) : Number.MAX_SAFE_INTEGER
+  const bJoined = b.joinedAt ? Date.parse(b.joinedAt) : Number.MAX_SAFE_INTEGER
+  if (aJoined !== bJoined) return aJoined - bJoined
+
+  return 0
+}
+
+export function sortPlayersForLeaderboard<T extends LeaderboardSortPlayer>(
+  players: T[],
+  room: Pick<QuizProgressRoom, "status" | "questions" | "settings">
+): T[] {
+  return [...players].sort((a, b) => comparePlayersForLeaderboard(a, b, room))
+}
