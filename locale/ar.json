@@ -367,7 +367,7 @@
     "result": {
         "roomCodeNotFound": "رمز الغرفة غير موجود",
         "syncingProgress": "مزامنة تقدمك... (محاولة {{attempt}}/{{maxAttempts}})",
-        "calculatingRank": "حساب ترتيبك... يرجى الانتظار لحظة بينما ينتهي اللاعبون الآخرون.",
+        "calculatingRank": "حساب ترتيبك...",
         "playerDataNotFound": "بيانات اللاعب غير موجودة. تأكد من إكمال الاختبار.",
         "noPlayerSession": "لم يتم العثور على جلسة لاعب. يرجى الانضمام إلى اللعبة مرة أخرى.",
         "connectingToServer": "الاتصال بخادم النتائج... ({{attempt}}/{{maxAttempts}})",

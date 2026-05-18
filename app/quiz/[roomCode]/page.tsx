@@ -1046,7 +1046,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             playerId,
             score,
             questionsAnswered,
-            correctCount
+            correctAnswers
           )
           try {
             const raw = typeof window !== 'undefined' ? localStorage.getItem('currentPlayer') : null
@@ -1061,7 +1061,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   avatar: cp?.avatar || '',
                   quizScore: score,
                   questionsAnswered,
-                  correctCount
+                  correctAnswers
                 })
               )
             }
@@ -1076,7 +1076,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         // Host (atau edge tanpa playerId): tetap pakai sinkronisasi lebih ketat + leaderboard
         if (playerId) {
           console.log('[Quiz] 🏁 Quiz completed (host path), marking player as finished...')
-          roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctCount)
+          roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctAnswers)
         }
 
         await scoreUpdateQueue.flushNow()
@@ -1089,7 +1089,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                 playerId,
                 score,
                 questionsAnswered,
-                correctCount
+                correctAnswers
               )
 
               if (success) {

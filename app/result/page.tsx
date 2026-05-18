@@ -283,7 +283,70 @@ function ResultPageContent() {
       return
     }
 
-    fetchRoom()
+    let unsubscribe: (() => void) | null = null
+
+    const startSubscription = async () => {
+      try {
+        // Initial fetch to get auth data / session ID
+        await fetchRoom()
+
+        // Subscribe to real-time updates!
+        const unsub = await roomManager.subscribe(roomCode, (updatedRoom) => {
+          if (updatedRoom) {
+            setRoom(updatedRoom)
+            
+            // Find current player
+            let player = null
+            if (typeof window !== 'undefined') {
+              const playerData = localStorage.getItem("currentPlayer")
+              if (playerData) {
+                player = JSON.parse(playerData)
+              }
+            }
+
+            if (player) {
+              const allPlayers = updatedRoom.players.filter(p => !p.isHost)
+              
+              // Sort players by total score
+              const sortedPlayers = [...allPlayers].sort((a, b) => {
+                const aTotal = a.quizScore || 0
+                const bTotal = b.quizScore || 0
+                if (bTotal !== aTotal) return bTotal - aTotal
+                // Tie-breaker: faster time (lower duration) is better
+                const aTime = a.timeSpent || 999999
+                const bTime = b.timeSpent || 999999
+                return aTime - bTime
+              })
+
+              const playerIndex = sortedPlayers.findIndex(p =>
+                p.id === player.id ||
+                (p.nickname && player.nickname && p.nickname.trim().toLowerCase() === player.nickname.trim().toLowerCase())
+              )
+
+              if (playerIndex !== -1) {
+                const playerObj = sortedPlayers[playerIndex]
+                setPlayerRanking({
+                  rank: playerIndex + 1,
+                  totalScore: playerObj.quizScore || 0,
+                  player: playerObj
+                })
+              }
+            }
+          }
+        })
+        unsubscribe = unsub
+      } catch (err) {
+        console.error("[ResultPage] Subscription failed:", err)
+      }
+    }
+
+    startSubscription()
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe()
+      }
+    }
   }, [roomCode, router, retryCount])
 
   // ✅ Fungsi untuk membuka statistik player - VERSION FIX
@@ -398,6 +461,16 @@ function ResultPageContent() {
 
   // Get rank display
   const getRankDisplay = (rank: number) => {
+    if (room?.status !== "finished") {
+      return {
+        text: t('result.calculatingRank') || "Calculating Rank...",
+        icon: "?",
+        color: "from-slate-400 to-slate-500",
+        borderColor: "border-slate-400/50",
+        glowColor: "shadow-slate-400/20",
+        badgeClass: "bg-gradient-to-r from-slate-500 to-slate-600 border-dashed animate-pulse"
+      }
+    }
     if (rank === 1) {
       return {
         text: t('result.champion'),

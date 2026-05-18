@@ -367,7 +367,7 @@
   "result": {
     "roomCodeNotFound": "Room code not found",
     "syncingProgress": "Syncing your progress... (Attempt {{attempt}}/{{maxAttempts}})",
-    "calculatingRank": "Calculating your rank... Please wait a moment while other players finish.",
+    "calculatingRank": "Calculating your rank...",
     "playerDataNotFound": "Player data not found. Please ensure you completed the quiz.",
     "noPlayerSession": "No player session found. Please join the game again.",
     "connectingToServer": "Connecting to result server... ({{attempt}}/{{maxAttempts}})",

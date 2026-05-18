@@ -258,7 +258,7 @@
     "scan": "SCAN",
     "chooseAvatar": "PILIH AVATAR",
     "enterRoomCode": "Masukkan kode ruang 6 digit",
-    "joining": "MENGGABUNG...",
+    "joining": "BERGABUNG...",
     "processing": "MEMPROSES...",
     "checkingRoom": "MEMERIKSA RUANG...",
     "checkingAccount": "MEMERIKSA AKUN",
@@ -360,7 +360,7 @@
   "result": {
     "roomCodeNotFound": "Kode room tidak ditemukan",
     "syncingProgress": "Menyinkronkan progres Anda... (Percobaan {{attempt}}/{{maxAttempts}})",
-    "calculatingRank": "Menghitung peringkat Anda... Mohon tunggu sebentar sementara pemain lain menyelesaikan.",
+    "calculatingRank": "Menghitung peringkat Anda...",
     "playerDataNotFound": "Data pemain tidak ditemukan. Pastikan Anda telah menyelesaikan kuis.",
     "noPlayerSession": "Tidak ada sesi pemain ditemukan. Silakan bergabung lagi ke game.",
     "connectingToServer": "Menghubungkan ke server hasil... ({{attempt}}/{{maxAttempts}})",

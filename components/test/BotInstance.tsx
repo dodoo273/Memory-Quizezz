@@ -193,8 +193,8 @@ export function BotInstance({
 
                 while (questions.length === 0 && retries < maxRetries && mounted && !props.stopSignal.current) {
                     const session = await sessionsApi.getSession(props.gamePin);
-                    if (session?.questions?.length) {
-                        questions = session.questions;
+                    if (session?.current_questions?.length) {
+                        questions = session.current_questions;
                     } else {
                         retries++;
                         console.log(`[Bot ${botId}] No questions yet, retry ${retries}/${maxRetries}`);
