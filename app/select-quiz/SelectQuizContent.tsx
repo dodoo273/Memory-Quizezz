@@ -377,7 +377,7 @@ export default function SelectQuizContent({
       <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pt-0 pb-4 sm:pb-8">
         <div className="relative flex items-center justify-between gap-2 sm:gap-4 mb-0.5 sm:mb-1 pt-0">
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <BackButton href="/" />
+            {/* <BackButton href="/" /> */}
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 ">
               <MemoryQuizLogo />
             </div>

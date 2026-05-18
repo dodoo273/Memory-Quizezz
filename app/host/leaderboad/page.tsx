@@ -477,7 +477,7 @@ function LeaderboardHostPageContent() {
 
       <div className="relative z-10 container mx-auto px-4 py-8 mt-16 sm:mt-20 md:mt-24 lg:mt-28">
         {/* Title */}
-        <div className="text-center mb-6 hidden md:block">
+        {/* <div className="text-center mb-6 hidden md:block">
           <div className="relative inline-block mb-4">
             <div className="flex items-center justifyContent-center gap-6">
               <div className="relative">
@@ -493,7 +493,7 @@ function LeaderboardHostPageContent() {
               </div>
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Mobile Leaderboard */}
         <div className="md:hidden w-full max-w-md mx-auto pb-32 relative z-0">
