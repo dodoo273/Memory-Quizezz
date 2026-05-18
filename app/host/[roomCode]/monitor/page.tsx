@@ -540,37 +540,40 @@ function MonitorPageContent() {
     if (!roomCode) return
 
     console.log('[Monitor] End game button clicked...')
+    // 🚀 INSTANT FEEDBACK: Show the loading ending screen immediately to eliminate perceived sluggishness
+    setRedirecting(true)
 
     try {
-      console.log('[Monitor] Calling updateGameStatus to finish game (manual end)...')
-      const success = await roomManager.updateGameStatus(roomCode, "finished")
-      console.log('[Monitor] updateGameStatus result (manual end):', success)
+      console.log('[Monitor] Calling updateGameStatus and broadcast concurrently...')
 
-      if (success) {
-        await new Promise(resolve => setTimeout(resolve, 500))
+      const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
+      const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
-        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-        const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
+      const broadcastPromise = new Promise<void>((resolve) => {
         gameEndChannel.subscribe((status) => {
           if (status === 'SUBSCRIBED') {
             gameEndChannel.send({
               type: 'broadcast',
               event: 'game-ended',
               payload: { roomCode, timestamp: Date.now() }
-            }).finally(() => client.removeChannel(gameEndChannel))
+            }).finally(() => {
+              client.removeChannel(gameEndChannel)
+              resolve()
+            })
+          } else {
+            resolve()
           }
         })
+      })
 
-        console.log('[Monitor] Redirecting to leaderboard (manual end)...')
+      // Run both DB write and Supabase broadcast in parallel to maximize snappiness
+      await Promise.all([
+        roomManager.updateGameStatus(roomCode, "finished"),
+        broadcastPromise
+      ])
 
-        setTimeout(() => {
-          window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-        }, 300)
-      } else {
-        console.error('[Monitor] Failed to update game status')
-        window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-      }
+      console.log('[Monitor] Data synced and broadcast sent. Redirecting to leaderboard...')
+      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
     } catch (error) {
       console.error("Error ending game:", error)
       window.location.href = `/host/leaderboad?roomCode=${roomCode}`
@@ -671,35 +674,35 @@ function MonitorPageContent() {
         </div>
 
         <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 sm:mb-8 gap-4">
-            <div className="flex items-center gap-2 sm:gap-4">
-              <div className="relative">
+          {/* DIV Atas: Logo MemoryQuiz (kiri) & GameForSmart (kanan) */}
+          <div className="flex flex-row items-center justify-between w-full mb-6">
+            <MemoryQuizLogo className="pointer-events-none cursor-default" />
+            <GameForSmartLogo />
+          </div>
+
+          {/* DIV Bawah: Player Counter, Time, dan End Game (sejajar dengan jarak ideal) */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-6 sm:mb-8 gap-4">
+            {/* Kiri: Player Counter + Time */}
+            <div className="flex flex-row items-center gap-3">
+              <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2">
+                <span className="text-blue-400 font-bold text-xs sm:text-sm pixel-font">
+                  {players.length} {players.length === 1 ? (t('lobby.player') || 'PLAYER') : (t('lobby.players') || 'PLAYERS')}
+                </span>
               </div>
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                <div>
-                  <div className="flex flex-row sm:flex-row items-start sm:items-center gap-2 sm:gap-4">
-                    <MemoryQuizLogo />
-                    <GameForSmartLogo />
-                    <div className="flex flex-row sm:flex-row gap-2">
-                      <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2">
-                        <span className="text-blue-400 font-bold text-xs sm:text-sm">{players.length} {t('monitor.players')}</span>
-                      </div>
-                      <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-2`}>
-                        <Clock className={`w-3 h-3 sm:w-4 sm:h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
-                        <span className={`font-bold text-xs sm:text-sm ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
-                          {getTimerDisplayText(timerState)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+              <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2`}>
+                <Clock className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
+                <span className={`font-bold text-xs sm:text-sm pixel-font ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
+                  {getTimerDisplayText(timerState)}
+                </span>
               </div>
             </div>
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+
+            {/* Kanan: Tombol End Game */}
+            <div className="flex items-center w-full sm:w-auto">
               <AlertDialog>
                 <AlertDialogTrigger className="relative pixel-button-container w-full sm:w-auto">
                   <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <div className="relative bg-linear-to-br from-blue-500 to-cyan-500 border-2 sm:border-4 border-black rounded-lg shadow-2xl font-bold text-white text-sm sm:text-base lg:text-lg pixel-button-host transform hover:scale-105 transition-all duration-300 px-4 sm:px-6 py-2 sm:py-3 w-full sm:w-auto min-h-[44px] flex items-center justify-center">
+                  <div className="relative bg-linear-to-br from-blue-500 to-cyan-500 border-2 sm:border-4 border-black rounded-lg shadow-2xl font-bold text-white text-sm sm:text-base lg:text-lg pixel-button-host transform hover:scale-105 transition-all duration-300 px-4 sm:px-6 py-2 sm:py-2.5 w-full sm:w-auto min-h-[40px] flex items-center justify-center">
                     <div className="flex items-center justify-center gap-2">
                       <div className="w-4 h-4 sm:w-5 sm:h-5 bg-black rounded border-2 border-white flex items-center justify-center">
                         <span className="text-white font-bold text-xs sm:text-sm">✕</span>
