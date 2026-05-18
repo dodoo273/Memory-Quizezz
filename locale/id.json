@@ -89,7 +89,7 @@
       "step2": "Player bergabung menggunakan kode room",
       "step3": "Countdown 10 detik dimulai",
       "step4": "Kuis dimulai dengan timer",
-      "step5": "Setiap 3 jawaban benar → Memory Card Game",
+      "step5": "Memory dulu, lalu tiap 3 jawaban → memory lagi sampai kuis selesai",
       "step6": "Game selesai → Papan Peringkat & Hasil"
     },
     "slide2": {
@@ -99,7 +99,7 @@
       "rule1": "Setiap pertanyaan memiliki batas waktu",
       "rule2": "Jawaban benar = +10 poin",
       "rule3": "Jawaban salah = 0 poin",
-      "rule4": "Setiap 3 jawaban benar = Bonus Memory Game!"
+      "rule4": "Memory di awal, tiap 3 jawaban (benar/salah) → memory lagi, ulangi sampai selesai!"
     },
     "slide3": {
       "title": "PERMAINAN KARTU MEMORI",
@@ -228,7 +228,7 @@
     "invalidGameSession": "Sesi permainan tidak valid. Mengalihkan...",
     "getReady": "Bersiap!",
     "quizAboutToBegin": "Kuis akan segera dimulai!",
-    "remember": "Ingat: Jawab 3+ pertanyaan dengan benar untuk membuka mini-game memori",
+    "remember": "Ingat: Memory dulu, lalu tiap 3 jawaban kuis → memory lagi sampai selesai",
     "memoryGame": "PERMAINAN MEMORI",
     "findAllMatchingPairs": "Temukan semua pasangan yang cocok untuk melanjutkan!",
     "loadingQuiz": "Memuat kuis...",

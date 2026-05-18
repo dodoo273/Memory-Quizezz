@@ -24,6 +24,15 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import Image from "next/image"
 import { PageTitle } from '@/components/PageTitle'
+import {
+  getQuizProgress,
+  saveQuizProgress,
+  shouldRedirectToInitialMemory,
+  shouldTriggerMemoryGameAfterAnswers,
+  hasUnfinishedMemoryGame,
+  memoryChallengePath,
+  type QuizMemoryProgress
+} from "@/lib/quiz-memory-flow"
 
 interface QuizPageProps {
   params: {
@@ -200,49 +209,40 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     loadPlayerData()
   }, [])
 
-  // 🔒 PROTECTION: Redirect back to memory game if player hasn't completed it
+  // 🔒 PROTECTION: kembali ke memory jika belum selesai
   useEffect(() => {
     const checkMemoryGameStatus = () => {
-      if (typeof window === 'undefined') return
+      if (typeof window === "undefined" || isHost) return
 
-      // Check if there's an unfinished memory game
-      const memoryCardsState = localStorage.getItem(`memory-cards-state-${params.roomCode}`)
-      const quizProgress = localStorage.getItem(`quiz-progress-${params.roomCode}`)
-
-      if (memoryCardsState && quizProgress) {
-        try {
-          const cardsState = JSON.parse(memoryCardsState)
-          const progress = JSON.parse(quizProgress)
-
-          // Count matched cards
-          const matchedCount = cardsState.cards?.filter((c: any) => c.isMatched).length / 2 || 0
-
-          // If memory game was started but not completed (less than 6 matches)
-          // AND player was sent to memory game (correctAnswers is multiple of 3)
-          if (matchedCount < 6 && progress.correctAnswers > 0 && progress.correctAnswers % 3 === 0) {
-            console.log('[Quiz] 🔒 Unfinished memory game detected! Redirecting back...')
-            console.log('[Quiz] Matched:', matchedCount, '/ 6, Progress:', progress)
-
-            // Redirect back to memory game
-            window.location.href = `/game/${params.roomCode}/memory-challenge`
-            return
-          }
-        } catch (e) {
-          console.error('[Quiz] Error checking memory game status:', e)
-        }
+      if (hasUnfinishedMemoryGame(params.roomCode)) {
+        window.location.href = memoryChallengePath(params.roomCode)
       }
     }
 
-    // Check immediately and also on focus (in case user uses back button)
     checkMemoryGameStatus()
+    window.addEventListener("focus", checkMemoryGameStatus)
+    return () => window.removeEventListener("focus", checkMemoryGameStatus)
+  }, [params.roomCode, isHost])
 
-    const handleFocus = () => {
-      checkMemoryGameStatus()
+  // Memory game di awal sesi (sebelum soal pertama)
+  useEffect(() => {
+    if (typeof window === "undefined" || isHost || !gameStarted || !room) return
+    if (localStorage.getItem(`memory-return-${params.roomCode}`)) return
+
+    if (shouldRedirectToInitialMemory(params.roomCode)) {
+      const progress = getQuizProgress(params.roomCode) || {
+        currentQuestion: 0,
+        correctAnswers: 0,
+        quizScore: 0,
+        questionsAnswered: 0,
+        memoryGamesCompleted: 0,
+        questionsSinceLastMemory: 0,
+        pendingMemoryGame: true
+      }
+      saveQuizProgress(params.roomCode, { ...progress, pendingMemoryGame: true })
+      window.location.href = memoryChallengePath(params.roomCode)
     }
-
-    window.addEventListener('focus', handleFocus)
-    return () => window.removeEventListener('focus', handleFocus)
-  }, [params.roomCode])
+  }, [gameStarted, room, isHost, params.roomCode])
 
   // Handle timer expiration
   const handleTimeUp = useCallback(async () => {
@@ -744,6 +744,17 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           if (data.quizScore !== undefined) setScore(data.quizScore)
           if (data.correctAnswers !== undefined) setCorrectAnswers(data.correctAnswers)
           if (data.questionsAnswered !== undefined) setQuestionsAnswered(data.questionsAnswered)
+
+          const restored: QuizMemoryProgress = {
+            currentQuestion: data.resumeQuestion ?? 0,
+            correctAnswers: data.correctAnswers ?? 0,
+            quizScore: data.quizScore ?? 0,
+            questionsAnswered: data.questionsAnswered ?? 0,
+            memoryGamesCompleted: data.memoryGamesCompleted ?? 0,
+            questionsSinceLastMemory: data.questionsSinceLastMemory ?? 0,
+            pendingMemoryGame: false
+          }
+          saveQuizProgress(params.roomCode, restored)
         }
 
         // Then try to sync with Supabase for truth (background update)
@@ -865,10 +876,31 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
 
 
-    // Check for memory game trigger
-    if (isCorrect && newCorrectAnswers > 0 && newCorrectAnswers % 3 === 0 && currentQuestion < questions.length - 1) {
+    const prevProgress = getQuizProgress(params.roomCode) || {
+      currentQuestion: 0,
+      correctAnswers: 0,
+      quizScore: 0,
+      questionsAnswered: 0,
+      memoryGamesCompleted: 0,
+      questionsSinceLastMemory: 0
+    }
 
+    const newQuestionsSinceLastMemory = (prevProgress.questionsSinceLastMemory || 0) + 1
 
+    const progressData: QuizMemoryProgress = {
+      currentQuestion: currentQuestion + 1,
+      correctAnswers: newCorrectAnswers,
+      quizScore: newScore,
+      questionsAnswered: newQuestionsAnswered,
+      memoryGamesCompleted: prevProgress.memoryGamesCompleted || 0,
+      questionsSinceLastMemory: newQuestionsSinceLastMemory,
+      pendingMemoryGame: false
+    }
+
+    saveQuizProgress(params.roomCode, progressData)
+
+    // Memory game ke-2 setelah 3 soal (benar/salah tidak masalah)
+    if (shouldTriggerMemoryGameAfterAnswers(progressData, newQuestionsAnswered, questions.length)) {
       if (playerId) {
         await roomManager.updatePlayerScore(
           params.roomCode,
@@ -878,29 +910,25 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           currentQuestion + 1,
           newCorrectAnswers
         )
-      }
-
-      const progressData = {
-        currentQuestion: currentQuestion + 1,
-        correctAnswers: newCorrectAnswers,
-        quizScore: newScore,
-        questionsAnswered: newQuestionsAnswered
-      }
-
-      localStorage.setItem(`quiz-progress-${params.roomCode}`, JSON.stringify(progressData))
-
-      if (playerId) {
         try {
-          await supabaseRoomManager.updateGameProgress(params.roomCode, playerId, progressData)
-
+          await supabaseRoomManager.updateGameProgress(params.roomCode, playerId, {
+            currentQuestion: progressData.currentQuestion,
+            correctAnswers: progressData.correctAnswers,
+            quizScore: progressData.quizScore,
+            questionsAnswered: progressData.questionsAnswered
+          })
         } catch (error) {
           console.error("[Quiz] ❌ Error saving progress to Supabase:", error)
         }
       }
 
+      saveQuizProgress(params.roomCode, {
+        ...progressData,
+        pendingMemoryGame: true
+      })
 
       setTimeout(() => {
-        window.location.href = `/game/${params.roomCode}/memory-challenge`
+        window.location.href = memoryChallengePath(params.roomCode)
       }, 2000)
       return
     }

@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import { initQuizProgressForSession, memoryChallengePath } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
 
 interface CountdownPageProps {
@@ -95,9 +96,9 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
       window.location.replace(`/monitor?roomCode=${params.roomCode}`)
     } else {
-      // Player goes to quiz page
-
-      window.location.replace(`/quiz/${params.roomCode}`)
+      // Player: memory game dulu, baru kuis
+      initQuizProgressForSession(params.roomCode)
+      window.location.replace(memoryChallengePath(params.roomCode))
     }
   }
 

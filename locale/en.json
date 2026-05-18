@@ -95,7 +95,7 @@
       "step2": "Players join using room code",
       "step3": "10-second countdown begins",
       "step4": "Quiz starts with timer",
-      "step5": "Every 3 correct answers → Memory Card Game",
+      "step5": "Memory game first, then every 3 quiz answers → memory again until the quiz ends",
       "step6": "Game ends → Leaderboard & Results"
     },
     "slide2": {
@@ -105,7 +105,7 @@
       "rule1": "Each question has time limit",
       "rule2": "Correct answer = +10 points",
       "rule3": "Wrong answer = 0 points",
-      "rule4": "Every 3 correct answers = Bonus Memory Game!"
+      "rule4": "Memory at start, then every 3 answers (right or wrong) → memory again, repeat until done!"
     },
     "slide3": {
       "title": "MEMORY CARD GAME",
@@ -234,7 +234,7 @@
     "invalidGameSession": "Invalid game session. Redirecting...",
     "getReady": "Get Ready!",
     "quizAboutToBegin": "The quiz is about to begin!",
-    "remember": "Remember: Answer 3+ questions correctly to unlock the memory mini-game",
+    "remember": "Remember: Memory first, then every 3 quiz answers → memory again until finished",
     "memoryGame": "MEMORY GAME",
     "findAllMatchingPairs": "Find all matching pairs to continue!",
     "loadingQuiz": "Loading quiz...",

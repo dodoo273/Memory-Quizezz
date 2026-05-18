@@ -7,6 +7,12 @@ import { Target } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { useRoom } from "@/hooks/use-room"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import {
+  canAccessMemoryChallenge,
+  getQuizProgress,
+  saveQuizProgress,
+  type QuizMemoryProgress
+} from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
@@ -212,48 +218,25 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   }, [params.roomCode, playerId])
 
   useEffect(() => {
-    const checkAccess = async () => {
+    const checkAccess = () => {
       try {
-        // First check localStorage
-        const quizProgress = localStorage.getItem(`quiz-progress-${params.roomCode}`)
-
-        if (quizProgress) {
-          const progressData = JSON.parse(quizProgress)
-          if (progressData.correctAnswers >= 3) {
-
-            setHasAccess(true)
-            setLoading(false)
-            return
+        if (canAccessMemoryChallenge(params.roomCode)) {
+          const progress = getQuizProgress(params.roomCode)
+          if (progress) {
+            saveQuizProgress(params.roomCode, { ...progress, pendingMemoryGame: true })
           }
+          setHasAccess(true)
+          setLoading(false)
+          return
         }
-
-        // If localStorage doesn't have the data, check room data (Supabase A)
-        if (playerId) {
-          const currentRoom = await roomManager.getRoom(params.roomCode)
-          if (currentRoom) {
-            const currentP = currentRoom.players.find((p: any) => p.id === playerId)
-            if (currentP && (currentP.correctAnswers || 0) >= 3) {
-              setHasAccess(true)
-              setLoading(false)
-              return
-            }
-          }
-        }
-
-        // If neither localStorage nor Supabase has valid progress, redirect to quiz
 
         window.location.href = `/quiz/${params.roomCode}`
-        return
-
       } catch (error) {
         console.error("[Memory Challenge] Error checking access:", error)
-        // On error, redirect to quiz as fallback
         window.location.href = `/quiz/${params.roomCode}`
-        return
       }
     }
 
-    // Only check access after playerId is loaded
     if (playerId !== null) {
       checkAccess()
     }
@@ -268,28 +251,42 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     // No points awarded for completing memory challenge
 
     // Store return data for quiz page (without score)
-    const quizProgress = localStorage.getItem(`quiz-progress-${params.roomCode}`)
-    const progressData = quizProgress ? JSON.parse(quizProgress) : {}
+    const existing: QuizMemoryProgress = getQuizProgress(params.roomCode) || {
+      currentQuestion: 0,
+      correctAnswers: 0,
+      quizScore: 0,
+      questionsAnswered: 0,
+      memoryGamesCompleted: 0,
+      questionsSinceLastMemory: 0
+    }
+
+    const updatedProgress: QuizMemoryProgress = {
+      ...existing,
+      memoryGamesCompleted: existing.memoryGamesCompleted + 1,
+      questionsSinceLastMemory: 0,
+      pendingMemoryGame: false
+    }
+
+    saveQuizProgress(params.roomCode, updatedProgress)
 
     localStorage.setItem(
       `memory-return-${params.roomCode}`,
       JSON.stringify({
-        score: progressData.quizScore || 0, // Pass back the existing score
-        quizScore: progressData.quizScore || 0,
-        correctAnswers: progressData.correctAnswers || 0,
-        questionsAnswered: progressData.questionsAnswered || 0,
-        resumeQuestion: progressData.currentQuestion || 0,
-      }),
+        score: updatedProgress.quizScore || 0,
+        quizScore: updatedProgress.quizScore || 0,
+        correctAnswers: updatedProgress.correctAnswers || 0,
+        questionsAnswered: updatedProgress.questionsAnswered || 0,
+        resumeQuestion: updatedProgress.currentQuestion || 0,
+        memoryGamesCompleted: updatedProgress.memoryGamesCompleted,
+        questionsSinceLastMemory: 0
+      })
     )
-
-    // Clean up progress data
-    localStorage.removeItem(`quiz-progress-${params.roomCode}`)
     localStorage.removeItem(`memory-progress-${params.roomCode}`)
     localStorage.removeItem(`memory-cards-state-${params.roomCode}`) // Clean up matched cards state
 
     // Check if player has completed all quiz questions
     const totalQuestions = room?.settings.questionCount || 10
-    const questionsAnswered = progressData.questionsAnswered || 0
+    const questionsAnswered = updatedProgress.questionsAnswered || 0
 
     if (questionsAnswered >= totalQuestions) {
       // Player has completed all questions - end the game
