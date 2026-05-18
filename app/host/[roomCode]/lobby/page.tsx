@@ -1007,14 +1007,8 @@ function LobbyPageContent() {
       <div className={`relative z-10 w-full px-4 pt-6 ${showQRModal ? 'blur-md' : ''}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <BackButton
-              onClick={() => {
-                if (quizId) localStorage.setItem("selectedQuizId", quizId)
-                handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
-              }}
-            />
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 -mt-2">
-              <MemoryQuizLogo />
+              <MemoryQuizLogo className="pointer-events-none cursor-default" />
             </div>
           </div>
 
@@ -1129,7 +1123,7 @@ function LobbyPageContent() {
               <div className="p-4 sm:p-6">
                 <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between mb-4 gap-4">
                   {/* Kiri: Player Counter + Tombol Invite */}
-                  <div className="flex flex-row items-center justify-center sm:justify-start gap-3 flex-wrap">
+                  <div className="flex flex-row items-center justify-center sm:justify-start gap-3 flex-nowrap shrink-0">
                     <div className={`inline-flex items-center justify-center h-10 bg-white border-2 border-black rounded-lg px-4 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
                       <span className="text-black font-bold text-xs pixel-font flex items-center gap-1.5">
                         {playerCountChanged ? '🎉' : playerLeft ? '👋' : ''}
@@ -1189,26 +1183,45 @@ function LobbyPageContent() {
                     )}
                   </div>
 
-                  {/* Kanan: Tombol START GAME */}
-                  {currentRoom && !gameStarted && (
-                    <div className="relative pixel-button-container w-full sm:w-auto">
-                      <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                      <button
-                        onClick={() => startGame()}
-                        disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
-                        className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-5 py-3 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto text-center"
-                      >
-                        <Play className="h-4 w-4 shrink-0" />
-                        <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
-                      </button>
-                    </div>
-                  )}
+                  {/* Kanan: Tombol START GAME & EXIT ROOM */}
+                  <div className="flex flex-row items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+                    {currentRoom && !gameStarted && (
+                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
+                        <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                        <button
+                          onClick={() => startGame()}
+                          disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
+                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
+                        >
+                          <Play className="h-4 w-4 shrink-0" />
+                          <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
+                        </button>
+                      </div>
+                    )}
 
-                  {gameStarted && (
-                    <div className="bg-yellow-400 border-2 border-black rounded px-4 py-2.5 w-full sm:w-auto text-center">
-                      <span className="text-black font-bold text-xs pixel-font">{t('lobby.gameStarted')}</span>
-                    </div>
-                  )}
+                    {currentRoom && !gameStarted && (
+                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
+                        <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                        <button
+                          onClick={() => {
+                            if (quizId) localStorage.setItem("selectedQuizId", quizId)
+                            handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
+                          }}
+                          className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 w-full text-center animate-pulse"
+                          style={{ animationDuration: '3s' }}
+                        >
+                          <X className="h-4 w-4 shrink-0" />
+                          <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.exitRoom')}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {gameStarted && (
+                      <div className="bg-yellow-400 border-2 border-black rounded px-4 py-2.5 w-full sm:w-auto text-center">
+                        <span className="text-black font-bold text-xs pixel-font">{t('lobby.gameStarted')}</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {currentRoom && currentRoom.players.length === 0 ? (
