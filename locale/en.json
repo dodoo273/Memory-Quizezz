@@ -62,7 +62,9 @@
       "questions": "QUESTIONS",
       "favorites": "FAVORITES",
       "language": "LANGUAGE",
-      "played": "PLAYED"
+      "played": "PLAYED",
+      "showMore": "Show More",
+      "showLess": "Show Less"
     }
   },
   "common": {

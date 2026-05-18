@@ -56,7 +56,9 @@
       "questions": "问题",
       "favorites": "收藏",
       "language": "语言",
-      "played": "已玩"
+      "played": "已玩",
+      "showMore": "展开更多",
+      "showLess": "收起"
     }
   },
   "common": {

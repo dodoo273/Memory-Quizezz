@@ -56,7 +56,9 @@
       "questions": "SOAL",
       "favorites": "FAVORIT",
       "language": "BAHASA",
-      "played": "DIMAINKAN"
+      "played": "DIMAINKAN",
+      "showMore": "Lihat Selengkapnya",
+      "showLess": "Lihat Sedikit"
     }
   },
   "common": {

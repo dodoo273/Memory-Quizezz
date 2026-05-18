@@ -56,7 +56,9 @@
             "questions": "الأسئلة",
             "favorites": "المفضلة",
             "language": "اللغة",
-            "played": "تم اللعب"
+            "played": "تم اللعب",
+            "showMore": "عرض المزيد",
+            "showLess": "عرض أقل"
         }
     },
     "common": {

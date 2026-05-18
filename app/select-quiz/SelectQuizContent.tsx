@@ -7,7 +7,7 @@ import {
   ArrowLeft, Search, Check, ChevronUp, ChevronDown, Heart, User,
   Clock, Book, BookOpen, Beaker, Calculator, Globe, Languages,
   Laptop, Dumbbell, Film, Briefcase, ChevronLeft, ChevronRight,
-  Loader2, Users, RefreshCw, Ghost, Play, HelpCircle, Star
+  Loader2, Users, RefreshCw, Ghost, Play, HelpCircle, Star, X, Gamepad2
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -590,15 +590,15 @@ function QuizDetailDialog({
 }) {
   const { t } = useTranslation()
   const [showContent, setShowContent] = useState(false)
+  const [isDescExpanded, setIsDescExpanded] = useState(false)
 
   const translateCategory = (category: string | undefined) => {
     return translateCategoryFn(category, t)
   }
 
-  // Trigger animation when loading finishes - removed delay for instant transition
+  // Trigger animation when loading finishes
   useEffect(() => {
     if (!isLoading && quiz) {
-      // Use requestAnimationFrame for smoother transition
       requestAnimationFrame(() => {
         setShowContent(true)
       })
@@ -607,22 +607,22 @@ function QuizDetailDialog({
     }
   }, [isLoading, quiz])
 
-  // Reset animation when dialog closes
+  // Reset animation and collapse description when dialog closes
   useEffect(() => {
     if (!open) {
       setShowContent(false)
+      setIsDescExpanded(false)
     }
   }, [open])
 
-  // Jangan return null jika sedang loading
   if (!quiz && !isLoading) return null
 
   const totalQuestions = quiz?.questions?.length || 0
   const timesPlayed = quiz?.played || quiz?.times_played || 0
   const getLanguageName = (code: string) => {
-    if (!code) return t('languages.id') || "Indonesia"
+    if (!code) return t('languages.id') || "Indonesian"
     const lowerCode = code.toLowerCase()
-    if (lowerCode === 'id' || lowerCode === 'indonesia') return t('languages.id') || "Indonesia"
+    if (lowerCode === 'id' || lowerCode === 'indonesia') return t('languages.id') || "Indonesian"
     if (lowerCode === 'en' || lowerCode === 'english') return t('languages.en') || "English"
     if (lowerCode === 'ar' || lowerCode === 'arabic') return t('languages.ar') || "Arabic"
     return code
@@ -630,16 +630,20 @@ function QuizDetailDialog({
   const language = getLanguageName(quiz?.language)
   const description = quiz?.description || "No description available for this quiz."
 
+  // Description truncation logic
+  const shouldTruncate = description.length > 120
+  const displayedDescription = shouldTruncate && !isDescExpanded
+    ? `${description.slice(0, 120)}...`
+    : description
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bg-linear-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md p-0 overflow-hidden [&>button:last-child]:hidden"
+        className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-sm sm:max-w-md w-[92%] rounded-2xl p-0 overflow-hidden [&>button:last-child]:hidden fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] z-50"
       >
-        <div className={`h-2 ${getCategoryColor(quiz?.category || 'general')}`}></div>
-
         {isLoading ? (
           // Loading state
-          <div className="p-6 pt-1 min-h-80 flex items-center justify-center">
+          <div className="p-6 min-h-80 flex items-center justify-center">
             <div className="flex flex-col items-center justify-center">
               <div className="relative">
                 {/* Outer ring spinner */}
@@ -652,96 +656,88 @@ function QuizDetailDialog({
             </div>
           </div>
         ) : (
-          // Content state - hanya efek scale, durasi lebih lambat (300ms)
+          // Content state
           <div
-            className={`p-6 pt-1 transition-all duration-300 ease-out ${showContent
+            className={`p-6 transition-all duration-300 ease-out ${showContent
               ? 'scale-100 opacity-100'
               : 'scale-95 opacity-0'
               }`}
           >
-            <div className="mb-4">
-              <div className={`inline-block border-2 rounded-full px-3 py-1 ${getCategoryColor(quiz?.category || 'general')} text-white uppercase`}>
-                <span className={`text-xs pixel-font-sm ${getCategoryColor(quiz?.category || 'general')}`}>
-                  {translateCategory(quiz?.category)}
-                </span>
-              </div>
+            {/* Custom exit button */}
+            <button
+              onClick={() => onOpenChange(false)}
+              className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors p-1"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Badges top-left */}
+            <div className="flex items-center flex-wrap gap-2 mb-4 pr-8">
+              <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black border-2 border-black text-white uppercase pixel-font-sm shadow-md ${getCategoryColor(quiz?.category || 'general')}`}>
+                {translateCategory(quiz?.category)}
+              </span>
+              <span className="px-3 py-1 rounded-full text-[10px] sm:text-xs font-black bg-black/20 text-cyan-300 border-2 border-black flex items-center gap-1.5 shadow-md">
+                <Globe className="w-3.5 h-3.5 text-cyan-300" />
+                {language}
+              </span>
             </div>
 
+            {/* Main content */}
             <div className="space-y-4">
               <div className="space-y-2">
-                <div>
-                  <h3 className="text-white text-3xl font-bold pixel-font wrap-break-word uppercase">
-                    {quiz?.title}
-                  </h3>
-                </div>
-                <div>
-                  <p className="text-white/70 text-sm pixel-font-sm leading-relaxed">
-                    {description}
-                  </p>
-                </div>
+                <h3 className="text-white text-xl sm:text-2xl font-black pixel-font leading-tight wrap-break-word uppercase mt-3 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
+                  {quiz?.title}
+                </h3>
+                <p className="text-white/90 text-xs sm:text-sm leading-relaxed font-semibold drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]">
+                  {displayedDescription}
+                  {shouldTruncate && (
+                    <button
+                      onClick={() => setIsDescExpanded(!isDescExpanded)}
+                      className="text-cyan-300 font-extrabold hover:text-cyan-200 transition-colors ml-1 inline-block focus:outline-none"
+                    >
+                      {isDescExpanded ? t('selectQuiz.dialog.showLess') : t('selectQuiz.dialog.showMore')}
+                    </button>
+                  )}
+                </p>
               </div>
 
-              <Separator className="bg-white/30" />
-
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-1">
-                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <HelpCircle className="h-4 w-4 text-white" />
-                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                        {t('selectQuiz.dialog.questions')}
-                      </span>
-                    </div>
-                    <p className="text-white text-3xl font-bold pixel-font">{totalQuestions}</p>
-                  </div>
-
-                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Star className="h-4 w-4 text-yellow-400" />
-                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                        {t('selectQuiz.dialog.favorites')}
-                      </span>
-                    </div>
-                    <p className="text-white text-3xl font-bold pixel-font">{favoriteCount}</p>
-                  </div>
+              {/* Horizontal Stats Row */}
+              <div className="grid grid-cols-3 gap-2 py-4 border-2 border-black bg-black/20 rounded-xl my-4 text-center shadow-[4px_4px_0px_rgba(0,0,0,0.4)]">
+                <div className="flex flex-col items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-cyan-300 mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
+                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{totalQuestions}</span>
+                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                    {t('selectQuiz.dialog.questions')}
+                  </span>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1">
-                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Languages className="h-4 w-4 text-white" />
-                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                        {t('selectQuiz.dialog.language')}
-                      </span>
-                    </div>
-                    <p className="text-white text-base font-bold pixel-font">{language}</p>
-                  </div>
+                <div className="flex flex-col items-center justify-center border-l-2 border-black border-r-2">
+                  <Gamepad2 className="w-5 h-5 text-green-300 mb-1 animate-bounce drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
+                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{timesPlayed}x</span>
+                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                    {t('selectQuiz.dialog.played')}
+                  </span>
+                </div>
 
-                  <div className="bg-black/20 border border-white/30 rounded-lg p-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <Play className="h-4 w-4 text-white" />
-                      <span className="text-white/80 text-[10px] pixel-font-sm uppercase">
-                        {t('selectQuiz.dialog.played')}
-                      </span>
-                    </div>
-                    <p className="text-white text-3xl font-bold pixel-font">{timesPlayed}</p>
-                  </div>
+                <div className="flex flex-col items-center justify-center">
+                  <Heart className="w-5 h-5 text-pink-400 fill-current mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
+                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{favoriteCount}</span>
+                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                    {t('selectQuiz.dialog.favorites')}
+                  </span>
                 </div>
               </div>
             </div>
 
-            <div className="flex gap-3 mt-6">
-              <Button
-                onClick={() => onOpenChange(false)}
-                className="flex-1 bg-gray-600 hover:bg-gray-700 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105"
-              >
-                {t('common.close')}
-              </Button>
+            {/* START button */}
+            <div className="pt-2">
               <Button
                 onClick={onStart}
-                className={`flex-1 hover:brightness-110 border-2 border-black rounded-lg text-white font-bold pixel-font-sm py-2 px-4 transition-all hover:scale-105 ${getCategoryColor(quiz?.category || 'general')}`}
+                className={`w-full ${getCategoryColor(quiz?.category || 'general')} hover:brightness-110 border-4 border-black rounded-xl text-white font-extrabold text-sm sm:text-base py-5 sm:py-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150`}
               >
-                {t('common.startQuiz')}
+                <span className="pixel-font font-black uppercase tracking-wider">
+                  {t('common.startQuiz')} →
+                </span>
               </Button>
             </div>
           </div>
