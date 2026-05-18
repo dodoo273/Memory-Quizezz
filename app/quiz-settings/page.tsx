@@ -448,10 +448,16 @@ function QuizSettingsPageContent() {
                     <div className="absolute inset-0 bg-gradient-to-br from-green-600 to-emerald-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                     <Button
                       onClick={handleSettingsComplete}
-                      disabled={isCreatingRoom}
+                      disabled={isCreatingRoom || isLoadingQuiz}
                       className="relative w-full bg-gradient-to-br from-green-500 to-emerald-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-green-400 hover:to-emerald-400 transform hover:scale-105 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 min-h-[44px]"
                     >
-                      <span className="pixel-font text-xs sm:text-sm">{isCreatingRoom ? t('quizSettings.creating') : t('quizSettings.createRoom')}</span>
+                      <span className="pixel-font text-xs sm:text-sm">
+                        {isLoadingQuiz 
+                          ? (t('common.loading') || "LOADING...") 
+                          : isCreatingRoom 
+                            ? t('quizSettings.creating') 
+                            : t('quizSettings.createRoom')}
+                      </span>
                     </Button>
                   </div>
                 </div>

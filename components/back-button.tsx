@@ -50,9 +50,9 @@ export function BackButton({
   const buttonClassName = cn(
     "relative flex items-center justify-center border-2 border-black rounded-lg transition-all duration-200 bg-gradient-to-br",
     styles.button,
-    isLabeled ? labeledSize : iconOnlySize,
+    isLabeled ? (fullWidth ? "min-h-[44px] py-2.5 px-5" : labeledSize) : iconOnlySize,
     isLabeled && "font-bold",
-    fullWidth && "w-full"
+    fullWidth && "w-full h-full min-h-[44px]"
   )
 
   const inner = (
@@ -65,7 +65,7 @@ export function BackButton({
   )
 
   return (
-    <div className={cn("relative pixel-button-container shrink-0", fullWidth && "w-full", className)}>
+    <div className={cn("relative pixel-button-container shrink-0", fullWidth && "w-full min-h-[44px] flex", className)}>
       <div
         className={cn(
           "absolute inset-0 rounded-lg bg-gradient-to-br transform rotate-1 pixel-button-shadow",

@@ -383,168 +383,176 @@ export default function SelectQuizContent({
             </div>
           </div>
           <div className="flex-shrink-0 -mt-1 sm:-mt-6">
-            <GameForSmartLogo />
+            <GameForSmartLogo className="mt-2 sm:mt-8" />
           </div>
         </div>
 
-        <div className="mt-[-5px] sm:mt-[-10px] min-w-0">
-          <div className="mb-4 sm:mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
-            <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0 lg:gap-2 order-1 lg:order-2">
-              <TabButton
-                active={activeTab === "my-quiz"}
-                onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
-                icon={<User className="h-4 w-4 shrink-0" />}
-                label={t("selectQuiz.tabs.myQuiz")}
-              />
-              <TabButton
-                active={activeTab === "favorite"}
-                onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")}
-                icon={
-                  <Heart
-                    className="h-4 w-4 shrink-0 text-pink-500"
-                    fill={activeTab === "favorite" ? "currentColor" : "none"}
-                  />
-                }
-                label={t("selectQuiz.tabs.favorite")}
-              />
-            </div>
-
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-3 order-2 lg:order-1">
-              <div className="relative min-w-0 flex-1">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-                <Input
-                  placeholder={t("selectQuiz.searchPlaceholder")}
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  onKeyDown={handleSearch}
-                  className="h-11 w-full min-w-0 rounded-none border-2 border-black bg-white pl-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[10px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-xs"
+        <div className="mt-2 sm:mt-1 md:mt-2 lg:mt-3 min-w-0">
+          <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
+            {/* Search and Filter Section */}
+            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 lg:gap-4">
+              {/* Tab Buttons - Mobile di atas, Desktop di kanan */}
+              <div className="flex gap-2 shrink-0 order-first lg:order-last">
+                <TabButton
+                  active={activeTab === "my-quiz"}
+                  onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
+                  icon={<User className="h-4 w-4 shrink-0" />}
+                  label={t("selectQuiz.tabs.myQuiz")}
+                />
+                <TabButton
+                  active={activeTab === "favorite"}
+                  onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")}
+                  icon={
+                    <Heart
+                      className="h-4 w-4 shrink-0 text-pink-500"
+                      fill={activeTab === "favorite" ? "currentColor" : "none"}
+                    />
+                  }
+                  label={t("selectQuiz.tabs.favorite")}
                 />
               </div>
 
-              <div className="relative w-full min-w-0 sm:w-48 md:w-52 lg:w-56 shrink-0">
-                <Button
-                  type="button"
-                  onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)}
-                  className="flex h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
-                >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                      {getCategoryIcon(categoryFilter)}
-                    </span>
-                    <span className="truncate text-left text-[10px] font-bold leading-tight pixel-font sm:text-xs">
-                      {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
-                    </span>
-                  </div>
-                  {isSelectAllExpanded ? (
-                    <ChevronUp className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 shrink-0" />
-                  )}
-                </Button>
-                {isSelectAllExpanded && (
-                  <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
-                    {categories.map((cat) => (
-                      <button
-                        key={cat.value}
-                        type="button"
-                        onClick={() => {
-                          setCategoryFilter(cat.value)
-                          setIsSelectAllExpanded(false)
-                        }}
-                        className={`flex h-11 w-full items-center justify-between px-3 text-left text-[10px] pixel-font hover:bg-gray-200 sm:text-xs ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                            {cat.icon}
-                          </span>
-                          <span className="truncate">{t(cat.labelKey)}</span>
-                        </div>
-                        {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
-              {[...Array(10)].map((_, i) => (
-                <QuizCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : currentQuizzes.length === 0 ? (
-            <div className="py-24 px-4 text-center">
-              <div className="flex flex-col items-center">
-                <div className="relative mb-14">
-                  <div className="absolute inset-0 bg-cyan-400/10 blur-3xl rounded-full scale-150 animate-pulse"></div>
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="absolute -translate-x-20 -translate-y-8 -rotate-12 w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float shadow-inner"></div>
-                    <div className="absolute translate-x-16 -translate-y-16 rotate-12 w-14 h-20 border-2 border-dashed border-blue-500/20 rounded-lg bg-blue-500/5 animate-float-delayed shadow-inner"></div>
-                    <div className="absolute -translate-x-16 translate-y-12 rotate-[-45deg] w-12 h-18 border-2 border-dashed border-indigo-500/20 rounded-lg bg-indigo-500/5 animate-float shadow-inner"></div>
-                    <div className="absolute translate-x-20 translate-y-10 rotate-[15deg] w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float-delayed shadow-inner"></div>
-                  </div>
-                  <div className="relative w-40 h-40 flex items-center justify-center">
-                    <div className="absolute inset-2 border-2 border-dashed border-cyan-500/30 rounded-full animate-spin-slow"></div>
-                    <div className="absolute inset-8 border-2 border-dashed border-blue-500/20 rounded-full animate-spin-reverse-slow"></div>
-                    <div className="relative bg-black/60 backdrop-blur-xl rounded-full w-28 h-28 border-4 border-black flex items-center justify-center shadow-[0_0_50px_rgba(34,211,238,0.3)] animate-float-slow outline outline-2 outline-cyan-500/40">
-                      <Ghost className="h-14 w-14 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
-                      <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-4 h-4 bg-cyan-400 rotate-45 animate-bounce opacity-50"></div>
-                      <div className="absolute top-1/4 -right-1.5 w-2 h-2 bg-blue-400 animate-float-delayed opacity-70"></div>
-                      <div className="absolute bottom-1/4 -left-1.5 w-3 h-3 bg-indigo-400 animate-float opacity-60"></div>
-                    </div>
-                    <div className="absolute top-2 -right-1 w-10 h-10 bg-red-600 border-4 border-black text-white rounded-lg flex items-center justify-center font-black text-lg shadow-[6px_6px_0px_rgba(0,0,0,1)] animate-pulse rotate-12">
-                      ?
-                    </div>
-                  </div>
-                </div>
-                <div className="px-4">
-                  <h3 className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 mb-8 tracking-normal uppercase pixel-font">
-                    QUIZ NOT FOUND!
-                  </h3>
-                </div>
-                <Button
-                  onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz") }}
-                  className="group/btn h-12 px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
-                >
-                  <span className="flex items-center gap-2 pixel-font text-[10px]">
-                    RESET FILTER
-                    <RefreshCw className="h-4 w-4 group-hover/btn:rotate-180 transition-transform duration-500" />
-                  </span>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
-                {currentQuizzes.map((quiz) => (
-                  <QuizCard
-                    key={quiz.id}
-                    quiz={quiz}
-                    isFavorite={favoriteQuizIds.includes(quiz.id)}
-                    onToggleFavorite={toggleFavorite}
-                    onQuizClick={handleQuizClick}
-                    getCategoryColor={getCategoryColor}
-                    getQuizBackgroundImage={getQuizBackgroundImage}
+              {/* Search Input and Category Filter */}
+              <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
+                {/* Search Input */}
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                  <Input
+                    placeholder={t("selectQuiz.searchPlaceholder")}
+                    value={searchInput}
+                    onChange={(e) => setSearchInput(e.target.value)}
+                    onKeyDown={handleSearch}
+                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white pl-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px]"
                   />
+                </div>
+
+                {/* Category Filter Dropdown */}
+                <div className="relative w-full sm:w-48 md:w-52 lg:w-56 shrink-0">
+                  <Button
+                    type="button"
+                    onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)}
+                    className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                        {getCategoryIcon(categoryFilter)}
+                      </span>
+                      <span className="truncate text-left text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
+                        {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
+                      </span>
+                    </div>
+                    {isSelectAllExpanded ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" />
+                    )}
+                  </Button>
+                  {isSelectAllExpanded && (
+                    <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
+                      {categories.map((cat) => (
+                        <button
+                          key={cat.value}
+                          type="button"
+                          onClick={() => {
+                            setCategoryFilter(cat.value)
+                            setIsSelectAllExpanded(false)
+                          }}
+                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                              {cat.icon}
+                            </span>
+                            <span className="truncate">{t(cat.labelKey)}</span>
+                          </div>
+                          {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Quiz Grid or Empty State */}
+            {loading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                {[...Array(10)].map((_, i) => (
+                  <QuizCardSkeleton key={i} />
                 ))}
               </div>
-
-              {totalPages > 1 && (
-                <div className="flex justify-center items-center gap-1 sm:gap-2 mt-8 sm:mt-12 mb-8">
-                  <PaginationButton onClick={handlePreviousPage} disabled={currentPage === 1} icon={<ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />} />
-                  <div className="flex gap-1 sm:gap-2">
-                    {generatePageNumbers().map((page, i) => (
-                      page === '...' ? <span key={`ellipsis-${i}`} className="px-2 py-2 text-white">...</span> :
-                        <button key={`page-${page}`} onClick={() => handlePageClick(Number(page))} className={`w-8 h-8 sm:w-10 sm:h-10 border-2 border-black font-bold text-[10px] sm:text-xs transition-all pixel-font ${currentPage === page ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>{page}</button>
-                    ))}
+            ) : currentQuizzes.length === 0 ? (
+              <div className="py-16 sm:py-20 md:py-24 px-4 text-center">
+                <div className="flex flex-col items-center">
+                  <div className="relative mb-12 sm:mb-14">
+                    <div className="absolute inset-0 bg-cyan-400/10 blur-3xl rounded-full scale-150 animate-pulse"></div>
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="absolute -translate-x-20 -translate-y-8 -rotate-12 w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float shadow-inner"></div>
+                      <div className="absolute translate-x-16 -translate-y-16 rotate-12 w-14 h-20 border-2 border-dashed border-blue-500/20 rounded-lg bg-blue-500/5 animate-float-delayed shadow-inner"></div>
+                      <div className="absolute -translate-x-16 translate-y-12 rotate-[-45deg] w-12 h-18 border-2 border-dashed border-indigo-500/20 rounded-lg bg-indigo-500/5 animate-float shadow-inner"></div>
+                      <div className="absolute translate-x-20 translate-y-10 rotate-[15deg] w-16 h-24 border-2 border-dashed border-cyan-500/20 rounded-lg bg-cyan-500/5 animate-float-delayed shadow-inner"></div>
+                    </div>
+                    <div className="relative w-32 h-32 sm:w-40 sm:h-40 flex items-center justify-center">
+                      <div className="absolute inset-2 border-2 border-dashed border-cyan-500/30 rounded-full animate-spin-slow"></div>
+                      <div className="absolute inset-8 border-2 border-dashed border-blue-500/20 rounded-full animate-spin-reverse-slow"></div>
+                      <div className="relative bg-black/60 backdrop-blur-xl rounded-full w-24 h-24 sm:w-28 sm:h-28 border-4 border-black flex items-center justify-center shadow-[0_0_50px_rgba(34,211,238,0.3)] animate-float-slow outline outline-2 outline-cyan-500/40">
+                        <Ghost className="h-12 w-12 sm:h-14 sm:w-14 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.9)]" />
+                        <div className="absolute -top-3 left-1/2 -translate-x-1/2 w-4 h-4 bg-cyan-400 rotate-45 animate-bounce opacity-50"></div>
+                        <div className="absolute top-1/4 -right-1.5 w-2 h-2 bg-blue-400 animate-float-delayed opacity-70"></div>
+                        <div className="absolute bottom-1/4 -left-1.5 w-3 h-3 bg-indigo-400 animate-float opacity-60"></div>
+                      </div>
+                      <div className="absolute top-2 -right-1 w-8 h-8 sm:w-10 sm:h-10 bg-red-600 border-4 border-black text-white rounded-lg flex items-center justify-center font-black text-base sm:text-lg shadow-[6px_6px_0px_rgba(0,0,0,1)] animate-pulse rotate-12">
+                        ?
+                      </div>
+                    </div>
                   </div>
-                  <PaginationButton onClick={handleNextPage} disabled={currentPage === totalPages} icon={<ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />} />
+                  <div className="px-4">
+                    <h3 className="text-lg sm:text-xl md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 mb-6 sm:mb-8 tracking-normal uppercase pixel-font">
+                      QUIZ NOT FOUND!
+                    </h3>
+                  </div>
+                  <Button
+                    onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz") }}
+                    className="group/btn h-10 sm:h-12 px-6 sm:px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
+                  >
+                    <span className="flex items-center gap-2 pixel-font text-[8px] sm:text-[10px]">
+                      RESET FILTER
+                      <RefreshCw className="h-3 w-3 sm:h-4 sm:w-4 group-hover/btn:rotate-180 transition-transform duration-500" />
+                    </span>
+                  </Button>
                 </div>
-              )}
-            </>
-          )}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                  {currentQuizzes.map((quiz) => (
+                    <QuizCard
+                      key={quiz.id}
+                      quiz={quiz}
+                      isFavorite={favoriteQuizIds.includes(quiz.id)}
+                      onToggleFavorite={toggleFavorite}
+                      onQuizClick={handleQuizClick}
+                      getCategoryColor={getCategoryColor}
+                      getQuizBackgroundImage={getQuizBackgroundImage}
+                    />
+                  ))}
+                </div>
+
+                {totalPages > 1 && (
+                  <div className="flex justify-center items-center gap-1 sm:gap-2 mt-6 sm:mt-8 md:mt-10 mb-6 sm:mb-8">
+                    <PaginationButton onClick={handlePreviousPage} disabled={currentPage === 1} icon={<ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />} />
+                    <div className="flex gap-1 sm:gap-2">
+                      {generatePageNumbers().map((page, i) => (
+                        page === '...' ? <span key={`ellipsis-${i}`} className="px-2 py-2 text-white text-xs sm:text-sm">...</span> :
+                          <button key={`page-${page}`} onClick={() => handlePageClick(Number(page))} className={`w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 border-2 border-black font-bold text-[9px] sm:text-[10px] md:text-xs transition-all pixel-font ${currentPage === page ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>{page}</button>
+                      ))}
+                    </div>
+                    <PaginationButton onClick={handleNextPage} disabled={currentPage === totalPages} icon={<ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />} />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -748,9 +756,8 @@ function TabButton({ active, onClick, icon, label }: any) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 border-2 border-black px-3 py-2.5 text-[10px] font-bold shadow-lg transition-all duration-200 pixel-font sm:px-5 sm:text-[10px] ${
-        active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"
-      }`}
+      className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 border-2 border-black px-3 py-2.5 text-[10px] font-bold shadow-lg transition-all duration-200 pixel-font sm:px-5 sm:text-[10px] ${active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"
+        }`}
     >
       {icon}
       <span className="truncate">{label}</span>
