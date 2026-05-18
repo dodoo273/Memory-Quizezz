@@ -1,8 +1,9 @@
 "use client"
 
 import { useState, useEffect, Suspense } from "react"
+import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Medal, BarChart3 } from "lucide-react"
+import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Percent } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -10,7 +11,7 @@ import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
-import { Metadata } from "next"
+import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 
 
@@ -22,6 +23,7 @@ interface Player {
   isHost: boolean
   timeSpent?: number
   questionsAnswered?: number
+  correctAnswers?: number
 }
 
 interface Room {
@@ -52,6 +54,8 @@ function ResultPageContent() {
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [showHomeTooltip, setShowHomeTooltip] = useState(false)
+  const [showStatTooltip, setShowStatTooltip] = useState(false)
   const searchParams = useSearchParams()
   const router = useRouter()
   const roomCode = searchParams.get("roomCode")
@@ -436,6 +440,39 @@ function ResultPageContent() {
 
   const rankDisplay = getRankDisplay(playerRanking.rank)
 
+  // Calculate stats - PERBAIKAN
+  const totalQuestions = room.settings.questionCount
+  const playerScore = playerRanking.player.quizScore || 0
+  const totalQuestionsCount = totalQuestions
+
+  // Hitung jumlah jawaban benar dan akurasi
+  let correctCount = 0
+  let accuracy = 0
+
+  if (playerScore > totalQuestionsCount && totalQuestionsCount > 0) {
+    // Ini adalah skor persentase (0-100), konversi ke jumlah jawaban benar
+    correctCount = Math.round((playerScore / 100) * totalQuestionsCount)
+    accuracy = playerScore // tetap persentase
+  } else {
+    // Ini adalah jumlah jawaban benar langsung
+    correctCount = playerScore
+    accuracy = totalQuestionsCount > 0 ? Math.round((playerScore / totalQuestionsCount) * 100) : 0
+  }
+
+  // Pastikan correctCount tidak melebihi totalQuestions
+  if (correctCount > totalQuestionsCount) {
+    correctCount = totalQuestionsCount
+  }
+
+  // Pastikan accuracy tidak melebihi 100
+  if (accuracy > 100) {
+    accuracy = 100
+  }
+
+  const formattedTime = playerRanking.player.timeSpent !== undefined
+    ? `${Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:${(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}`
+    : "00:00"
+
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
       {/* Pixel Grid Background */}
@@ -491,6 +528,70 @@ function ResultPageContent() {
         </svg>
       </div>
 
+      {/* ==================== FLOATING BUTTON LEFT SIDE (Back to Home) - TAMPIL DI SEMUA DEVICE ==================== */}
+      {typeof window !== 'undefined' && createPortal(
+        <div className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex flex-col gap-3 sm:gap-4">
+          <div className="relative group">
+            <button
+              onClick={() => router.push("/")}
+              onMouseEnter={() => setShowHomeTooltip(true)}
+              onMouseLeave={() => setShowHomeTooltip(false)}
+              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              style={{
+                background: '#8b5cf6',
+                border: '3px solid black',
+                borderRadius: '0px',
+                boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <Home className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+            </button>
+            {showHomeTooltip && (
+              <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('result.backToHome') || 'HOME'}
+                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
+      {typeof window !== 'undefined' && createPortal(
+        <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
+          <div className="relative group">
+            <button
+              onClick={openPlayerStatistics}
+              onMouseEnter={() => setShowStatTooltip(true)}
+              onMouseLeave={() => setShowStatTooltip(false)}
+              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              style={{
+                background: '#ec4899',
+                border: '3px solid black',
+                borderRadius: '0px',
+                boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
+                imageRendering: 'pixelated',
+              }}
+            >
+              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
+            </button>
+            {showStatTooltip && (
+              <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('leaderboard.statistics') || 'STATS'}
+                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-blue-600"></div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>,
+        document.body
+      )}
+
       {/* Logos */}
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20">
         <MemoryQuizLogo />
@@ -499,25 +600,25 @@ function ResultPageContent() {
         <GameForSmartLogo />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-8">
+      <div className="relative z-10 container mx-auto px-4 py-8 mt-10">
         {/* Header */}
-        <div className="text-center mb-8">
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-to-r from-yellow-400 to-amber-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain">
-              <Trophy className="w-6 h-6 text-white" />
+        <div className="text-center mb-6">
+          <div className="flex items-center justify-center gap-3 mb-3">
+            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-yellow-400 to-amber-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center">
+              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
             </div>
-            <h1 className="text-3xl font-bold text-white pixel-header-title">{t('result.gameResults')}</h1>
+            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white pixel-header-title">{t('result.gameResults')}</h1>
           </div>
         </div>
 
         {/* Player Result Card */}
-        <div className="max-w-md mx-auto mb-8">
-          <div className={`bg-gradient-to-br from-slate-800/35 to-slate-900/45 backdrop-blur-xl border-2 border-slate-400/25 rounded-lg p-8 pixel-lobby-card text-center relative shadow-2xl`}>
+        <div className="max-w-md mx-auto mb-6">
+          <div className="bg-gradient-to-br from-slate-800/35 to-slate-900/45 backdrop-blur-xl border-2 border-slate-400/25 rounded-lg p-6 pixel-lobby-card text-center relative shadow-2xl">
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/8 to-blue-400/8 rounded-lg blur-xl -z-10"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
 
             {/* Player Avatar with Glow */}
-            <div className="w-24 h-24 rounded-full border-3 border-slate-300/50 overflow-hidden mx-auto mb-6 relative shadow-lg">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full border-3 border-slate-300/50 overflow-hidden mx-auto mb-4 relative shadow-lg">
               <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/25 to-blue-400/25 rounded-full blur-lg"></div>
               <div className="absolute inset-0 ring-1 ring-white/20 rounded-full"></div>
               {/^https?:\/\//.test(playerRanking.player.avatar) ? (
@@ -541,57 +642,88 @@ function ResultPageContent() {
             </div>
 
             {/* Player Name */}
-            <h2 className="text-2xl font-bold text-white/95 mb-4 drop-shadow-lg line-clamp-2 leading-tight">{playerRanking.player.nickname}</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-white/95 mb-3 drop-shadow-lg line-clamp-2 leading-tight">{playerRanking.player.nickname}</h2>
 
             {/* Rank Display */}
-            <div className="mb-6">
-              <div className={`w-20 h-20 mx-auto mb-3 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white border-3`}>
-                <span className="text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
+            <div className="mb-4">
+              <div className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg ${rankDisplay.badgeClass} flex items-center justify-center shadow-lg ${rankDisplay.glowColor} border-white border-2`}>
+                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
               </div>
-              <div className={`text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
+              <div className={`text-lg sm:text-xl md:text-2xl font-bold bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent drop-shadow-sm`}>
                 {rankDisplay.text}
-              </div>
-            </div>
-
-            {/* Score and Time Display with Glow */}
-            <div className="bg-gradient-to-r from-slate-700/60 to-slate-800/70 backdrop-blur-sm rounded-lg px-8 py-4 mb-6 relative border border-slate-400/30 shadow-lg">
-              <div className="absolute inset-0 bg-gradient-to-r from-cyan-400/15 to-blue-400/15 rounded-lg blur-sm"></div>
-              <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
-              <div className="flex flex-col items-center gap-2 relative z-10">
-                <div className="text-4xl font-bold text-cyan-100 drop-shadow-lg">{playerRanking.totalScore}</div>
-                {playerRanking.player.timeSpent !== undefined && (
-                  <div className="flex items-center gap-2 text-cyan-300/80 font-bold text-sm">
-                    <span>{Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:{(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}</span>
-                  </div>
-                )}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Buttons: Statistics + Back to Dashboard */}
-        <div className="text-center flex flex-col sm:flex-row gap-4 justify-center">
-          {/* ✅ STATISTICS BUTTON */}
-          <button
-            onClick={openPlayerStatistics}
-            className="bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 border-4 border-white/30 rounded-lg px-8 py-4 text-white font-bold text-lg transition-all duration-300 hover:scale-105 pixel-button flex items-center justify-center gap-3"
-          >
-            <BarChart3 className="w-5 h-5" />
-            {t('leaderboard.statistics') || 'STATISTICS'}
-          </button>
+        {/* Stats Cards Grid */}
+        <div className="max-w-3xl mx-auto mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            {/* Card 1: Correct Answers / Total Questions */}
+            <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
+              <div className="flex items-center justify-center mb-2">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
+                  <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
+                {correctCount}/{totalQuestions}
+              </div>
+              <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-1 tracking-wider">
+                {t('result.correctAnswers') || 'CORRECT'}
+              </p>
+            </div>
 
-          {/* Back to Dashboard Button */}
-          <button
-            className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 border-4 border-white/30 rounded-lg px-8 py-4 text-white font-bold text-lg transition-all duration-300 hover:scale-105 pixel-button flex items-center justify-center gap-3"
-            onClick={() => {
-              router.push("/")
-            }}
-          >
-            <Home className="w-5 h-5" />
-            {t('result.backToHome')}
-          </button>
+            {/* Card 2: Score */}
+            <div className="bg-gradient-to-br from-yellow-500/20 to-amber-600/20 backdrop-blur-sm border border-yellow-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-yellow-400/60">
+              <div className="flex items-center justify-center mb-2">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-yellow-500/30 rounded-full flex items-center justify-center">
+                  <Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-yellow-300">
+                {playerRanking.totalScore}
+              </div>
+              <p className="text-[10px] sm:text-xs text-yellow-200/80 uppercase mt-1 tracking-wider">
+                {t('leaderboard.score') || 'SCORE'}
+              </p>
+            </div>
+
+            {/* Card 3: Time Spent */}
+            <div className="bg-gradient-to-br from-cyan-500/20 to-blue-600/20 backdrop-blur-sm border border-cyan-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-cyan-400/60">
+              <div className="flex items-center justify-center mb-2">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-cyan-500/30 rounded-full flex items-center justify-center">
+                  <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-300" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-cyan-300">
+                {formattedTime}
+              </div>
+              <p className="text-[10px] sm:text-xs text-cyan-200/80 uppercase mt-1 tracking-wider">
+                {t('result.timeSpent') || 'TIME'}
+              </p>
+            </div>
+
+            {/* Card 4: Accuracy */}
+            <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-purple-400/60">
+              <div className="flex items-center justify-center mb-2">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
+                  <Percent className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
+                {accuracy}%
+              </div>
+              <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
+                {t('result.accuracy') || 'ACCURACY'}
+              </p>
+            </div>
+          </div>
         </div>
       </div>
+
+      {/* Fullscreen Button Component - Bottom Right */}
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
 
       <PixelBackgroundElements />
     </div>

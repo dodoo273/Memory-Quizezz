@@ -386,6 +386,9 @@
         "gameResults": "نتائج اللعبة",
         "backToHome": "العودة إلى الرئيسية",
         "loading": "جاري التحميل...",
-        "preparingResults": "تجهيز النتائج"
+        "preparingResults": "تجهيز النتائج",
+        "correctAnswers": "إجابات صحيحة",
+        "timeSpent": "الوقت المستغرق",
+        "accuracy": "الدقة"
     }
 }

@@ -137,14 +137,13 @@ function LeaderboardHostPageContent() {
             if (parsed?.roomCode === roomCodeFromQuery) {
               verified = true
 
-              // 🔥 FIX: Gunakan kolom 'game_pin' bukan 'room_code'
               try {
                 console.log("[Leaderboard] Looking for session with game_pin:", roomCodeFromQuery)
 
                 const { data, error } = await supabase
                   .from('game_sessions')
                   .select('id')
-                  .eq('game_pin', roomCodeFromQuery)  // ← GAME_PIN, bukan ROOM_CODE
+                  .eq('game_pin', roomCodeFromQuery)
                   .order('created_at', { ascending: false })
                   .limit(1)
                   .maybeSingle()
@@ -153,11 +152,10 @@ function LeaderboardHostPageContent() {
 
                 if (data?.id) {
                   setSessionId(data.id)
-                  // Simpan ke localStorage untuk下次 akses lebih cepat
                   localStorage.setItem(`session_${roomCodeFromQuery}`, data.id)
-                  console.log("[Leaderboard] ✅ Found session ID:", data.id)
+                  console.log("[Leaderboard] Found session ID:", data.id)
                 } else {
-                  console.warn("[Leaderboard] ❌ No session found for game_pin:", roomCodeFromQuery)
+                  console.warn("[Leaderboard] No session found for game_pin:", roomCodeFromQuery)
                 }
               } catch (err) {
                 console.error("[Leaderboard] Supabase error:", err)
@@ -342,13 +340,11 @@ function LeaderboardHostPageContent() {
     console.log("[Stats] Current sessionId:", sessionId)
     console.log("[Stats] Current roomCode:", roomCode)
 
-    // Jika sessionId sudah ada, langsung buka
     if (sessionId) {
       window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
       return
     }
 
-    // Jika belum, coba cari sekali lagi dengan game_pin
     if (roomCode) {
       try {
         console.log("[Stats] Trying to find session with game_pin:", roomCode)
@@ -385,29 +381,29 @@ function LeaderboardHostPageContent() {
       <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
       <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) ==================== */}
+      {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed left-6 top-1/2 -translate-y-1/2 z-[99999] hidden md:flex flex-col gap-4">
+        <div className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex flex-col gap-3 sm:gap-4">
           {/* Home Button */}
           <div className="relative group">
             <button
               onClick={() => router.push("/")}
               onMouseEnter={() => setShowHomeTooltip(true)}
               onMouseLeave={() => setShowHomeTooltip(false)}
-              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
               style={{
                 background: '#8b5cf6',
-                border: '4px solid black',
+                border: '3px solid black',
                 borderRadius: '0px',
-                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
                 imageRendering: 'pixelated',
               }}
             >
-              <Home className="w-6 h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+              <Home className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
             </button>
             {showHomeTooltip && (
-              <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+              <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
                   {t('common.home') || 'HOME'}
                   <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
                 </div>
@@ -422,20 +418,20 @@ function LeaderboardHostPageContent() {
               onMouseEnter={() => setShowRestartTooltip(true)}
               onMouseLeave={() => setShowRestartTooltip(false)}
               disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
-              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 background: '#06b6d4',
-                border: '4px solid black',
+                border: '3px solid black',
                 borderRadius: '0px',
-                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
                 imageRendering: 'pixelated',
               }}
             >
-              <RotateCw className="w-6 h-6 text-white group-hover:rotate-180 transition-transform duration-300" />
+              <RotateCw className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white group-hover:rotate-180 transition-transform duration-300" />
             </button>
             {showRestartTooltip && (
-              <div className="absolute left-full ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
+              <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
                   {t('common.restart') || 'RESTART'}
                   <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
                 </div>
@@ -446,50 +442,34 @@ function LeaderboardHostPageContent() {
         document.body
       )}
 
-      {/* ==================== STATISTICS BUTTON (RIGHT SIDE - CENTER) ==================== */}
+      {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed right-6 top-1/2 -translate-y-1/2 z-[99999] hidden md:block">
+        <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
           <div className="relative group">
             <button
               onClick={openStatistics}
               onMouseEnter={() => setShowStatTooltip(true)}
               onMouseLeave={() => setShowStatTooltip(false)}
-              className="w-16 h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
               style={{
                 background: '#ec4899',
-                border: '4px solid black',
+                border: '3px solid black',
                 borderRadius: '0px',
-                boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`,
+                boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
                 imageRendering: 'pixelated',
               }}
             >
-              <BarChart3 className="w-6 h-6 text-white" />
+              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
             </button>
             {showStatTooltip && (
-              <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg">
-                  {t('leaderboard.statistics') || 'STATISTICS'}
+              <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
+                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                  {t('leaderboard.statistics') || 'STATS'}
                   <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-blue-600"></div>
                 </div>
               </div>
             )}
           </div>
-        </div>,
-        document.body
-      )}
-
-      {/* ==================== MOBILE BOTTOM BUTTONS ==================== */}
-      {typeof window !== 'undefined' && createPortal(
-        <div className="md:hidden flex gap-3 justify-center" style={{ position: 'fixed', bottom: '80px', left: '16px', right: '16px', zIndex: 99999 }}>
-          <button onClick={() => router.push("/")} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95" style={{ background: '#8b5cf6', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
-            <div className="flex items-center gap-2"><Home className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('common.home') || 'HOME'}</span></div>
-          </button>
-          <button onClick={openStatistics} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95" style={{ background: '#ec4899', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
-            <div className="flex items-center gap-2"><BarChart3 className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('leaderboard.statistics') || 'STATS'}</span></div>
-          </button>
-          <button onClick={handleRestart} disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle} className="flex-1 py-3 flex items-center justify-center transition-transform active:scale-95 disabled:opacity-50" style={{ background: '#06b6d4', border: '4px solid black', borderRadius: '0px', boxShadow: `4px 4px 0px black, inset -4px -4px 0px rgba(0,0,0,0.2)`, imageRendering: 'pixelated' }}>
-            <div className="flex items-center gap-2"><RotateCw className="w-5 h-5 text-white" /><span className="text-white font-bold uppercase text-xs">{t('common.restart') || 'RESTART'}</span></div>
-          </button>
         </div>,
         document.body
       )}
@@ -701,7 +681,7 @@ function LeaderboardHostPageContent() {
       </div>
 
       {/* Fullscreen Button Component - Bottom Right */}
-      <FullscreenButton position="bottom-right" offsetX={24} offsetY={24} />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
     </div>
   )
 }
@@ -732,7 +712,6 @@ export default function LeaderboardHostPage() {
     </>
   )
 }
-
 
 function PixelBackgroundElements() {
   return (

@@ -379,6 +379,9 @@
     "gameResults": "HASIL GAME",
     "backToHome": "KEMBALI KE BERANDA",
     "loading": "MEMUAT...",
-    "preparingResults": "Menyiapkan hasil"
+    "preparingResults": "Menyiapkan hasil",
+    "correctAnswers": "BENAR",
+    "timeSpent": "WAKTU",
+    "accuracy": "AKURASI"
   }
 }

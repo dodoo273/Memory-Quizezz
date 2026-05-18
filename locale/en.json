@@ -386,6 +386,9 @@
     "gameResults": "GAME RESULTS",
     "backToHome": "BACK TO HOME",
     "loading": "LOADING...",
-    "preparingResults": "Preparing results"
+    "preparingResults": "Preparing results",
+    "correctAnswers": "CORRECT",
+    "timeSpent": "TIME SPENT",
+    "accuracy": "ACCURACY"
   }
 }
