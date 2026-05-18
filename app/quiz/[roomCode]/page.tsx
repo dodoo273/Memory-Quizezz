@@ -1073,7 +1073,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             params.roomCode,
             playerId,
             score,
-            questionsAnswered,
+            Math.max(questionsAnswered, questions.length),
             correctAnswers
           )
           try {
@@ -1104,7 +1104,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         // Host (atau edge tanpa playerId): tetap pakai sinkronisasi lebih ketat + leaderboard
         if (playerId) {
           console.log('[Quiz] 🏁 Quiz completed (host path), marking player as finished...')
-          roomManager.markPlayerFinished(params.roomCode, playerId, score, questionsAnswered, correctAnswers)
+          roomManager.markPlayerFinished(
+            params.roomCode,
+            playerId,
+            score,
+            Math.max(questionsAnswered, questions.length),
+            correctAnswers
+          )
         }
 
         await scoreUpdateQueue.flushNow()
@@ -1116,7 +1122,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                 params.roomCode,
                 playerId,
                 score,
-                questionsAnswered,
+                Math.max(questionsAnswered, questions.length),
                 correctAnswers
               )
 

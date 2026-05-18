@@ -464,10 +464,25 @@ export const participantsApi = {
                 
                 // 🕒 AUTO-FINISH: Detect if this is the final question and mark accordingly
                 const session = await sessionsApi.getSession(gamePin)
-                const totalQuestions = session?.question_limit || 0
-                
-                if (totalQuestions > 0 && current_question >= totalQuestions && participant.started_at) {
-                    console.log(`[PlayersDB] 🏁 Final question (${current_question}/${totalQuestions}) answered. Marking as finished...`)
+                const fromSessionQuestions = Array.isArray(session?.current_questions)
+                  ? session.current_questions.length
+                  : 0
+                let totalQuestions = fromSessionQuestions
+                const limitRaw = session?.question_limit
+                if (totalQuestions <= 0 && limitRaw != null && String(limitRaw) !== 'all') {
+                  const parsed = parseInt(String(limitRaw), 10)
+                  if (!Number.isNaN(parsed) && parsed > 0) totalQuestions = parsed
+                }
+                const answeredAfter = Math.max(
+                  current_question,
+                  (Array.isArray(participant.answers) ? participant.answers.length : 0) + 1
+                )
+                if (answeredAfter > (updates.current_question ?? current_question)) {
+                  updates.current_question = answeredAfter
+                }
+
+                if (totalQuestions > 0 && answeredAfter >= totalQuestions && participant.started_at) {
+                    console.log(`[PlayersDB] 🏁 Final question (${answeredAfter}/${totalQuestions}) answered. Marking as finished...`)
                     const finishTime = new Date()
                     updates.finished_at = finishTime.toISOString()
                     // Calculate duration in seconds

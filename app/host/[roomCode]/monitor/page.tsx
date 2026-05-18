@@ -27,6 +27,12 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
+import {
+  getAnsweredQuestionCount,
+  getTotalQuestions,
+  hasCompletedAllQuizQuestions,
+  isPlayerEliminated,
+} from "@/lib/player-quiz-progress"
 
 function MonitorPageContent() {
   const params = useParams()
@@ -292,12 +298,9 @@ function MonitorPageContent() {
         }
 
         const nonHostPlayers = currentRoom.players.filter(p => !p.isHost)
-        const totalQuestions = currentRoom.questions?.length || currentRoom.settings.questionCount || 10
-
-        const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
-          const answered = player.questionsAnswered || 0
-          return answered >= totalQuestions
-        })
+        const allPlayersCompleted =
+          nonHostPlayers.length > 0 &&
+          nonHostPlayers.every((player) => hasCompletedAllQuizQuestions(player, currentRoom))
 
         if (allPlayersCompleted && !redirecting && !lastVerifiedCompletion) {
           console.log('[Monitor] 🎮 Polling detected all players completed! Triggering game end...')
@@ -405,12 +408,11 @@ function MonitorPageContent() {
   useEffect(() => {
     if (room && isHost && isHostDetected && !redirecting && !lastVerifiedCompletion) {
       const nonHostPlayers = room.players.filter(p => !p.isHost)
-      const totalQuestions = room.questions?.length || room.settings.questionCount || 10
+      const totalQuestions = getTotalQuestions(room)
 
-      const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every(player => {
-        const answered = player.questionsAnswered || 0
-        return answered >= totalQuestions
-      })
+      const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every((player) =>
+        hasCompletedAllQuizQuestions(player, room)
+      )
 
       if (allPlayersCompleted) {
         console.log('[Monitor] 🏁 All players completed! Starting final sync...')
@@ -432,8 +434,9 @@ function MonitorPageContent() {
               return
             }
 
-            const playersToForceFinish = verifiedRoom.players
-              .filter(p => !p.isHost && (p.questionsAnswered || 0) < totalQuestions)
+            const playersToForceFinish = verifiedRoom.players.filter(
+              (p) => !p.isHost && !hasCompletedAllQuizQuestions(p, verifiedRoom)
+            )
 
             const forceFinishPromises = playersToForceFinish.map(async (player) => {
               const currentScore = player.quizScore || 0
@@ -441,7 +444,7 @@ function MonitorPageContent() {
                 roomCode!,
                 player.id,
                 currentScore,
-                totalQuestions,
+                getAnsweredQuestionCount(player),
                 player.correctAnswers
               )
             })
@@ -777,9 +780,13 @@ function MonitorPageContent() {
                         const rank = index + 1
                         const quizScore = player.quizScore || 0
                         const totalScore = quizScore
-                        const questionsAnswered = player.questionsAnswered || 0
-                        const isEliminated = room.status === "finished" && questionsAnswered < quizSettings.questionCount
-                        const quizProgress = Math.min((questionsAnswered / quizSettings.questionCount) * 100, 100)
+                        const totalQuizQuestions = getTotalQuestions(room)
+                        const questionsAnswered = getAnsweredQuestionCount(player)
+                        const isEliminated = isPlayerEliminated(player, room)
+                        const quizProgress =
+                          totalQuizQuestions > 0
+                            ? Math.min((questionsAnswered / totalQuizQuestions) * 100, 100)
+                            : 0
                         const rankingChange = rankingChanges[player.id]
 
                         return (
@@ -819,18 +826,18 @@ function MonitorPageContent() {
                               <div>
                                 <div className="flex items-center justify-between mb-1">
                                   <span className="text-xs font-bold text-slate-300">{t('monitor.quizProgress')}</span>
-                                  <span className={`text-xs sm:text-sm font-bold ${questionsAnswered >= quizSettings.questionCount
+                                  <span className={`text-xs sm:text-sm font-bold ${questionsAnswered >= totalQuizQuestions
                                     ? 'text-green-300'
                                     : questionsAnswered > 0
                                       ? 'text-blue-300'
                                       : 'text-gray-400'
                                     }`}>
-                                    {questionsAnswered}/{quizSettings.questionCount}
+                                    {questionsAnswered}/{totalQuizQuestions}
                                   </span>
                                 </div>
                                 <div className="w-full bg-black/30 border-2 border-white/30 rounded-lg h-3 sm:h-4 relative overflow-hidden">
                                   <div
-                                    className={`h-full rounded-lg transition-all duration-500 ${questionsAnswered >= quizSettings.questionCount
+                                    className={`h-full rounded-lg transition-all duration-500 ${questionsAnswered >= totalQuizQuestions
                                       ? 'bg-linear-to-r from-green-400 to-emerald-400'
                                       : questionsAnswered > 0
                                         ? 'bg-linear-to-r from-blue-400 to-purple-400'
@@ -838,10 +845,10 @@ function MonitorPageContent() {
                                       }`}
                                     style={{ width: `${Math.max(quizProgress, 2)}%` }}
                                   />
-                                  {questionsAnswered > 0 && questionsAnswered < quizSettings.questionCount && (
+                                  {questionsAnswered > 0 && questionsAnswered < totalQuizQuestions && (
                                     <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent animate-pulse"></div>
                                   )}
-                                  {questionsAnswered >= quizSettings.questionCount && (
+                                  {questionsAnswered >= totalQuizQuestions && (
                                     <div className="absolute inset-0 bg-linear-to-r from-transparent via-green-300/30 to-transparent animate-ping"></div>
                                   )}
                                 </div>

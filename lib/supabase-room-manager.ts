@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase'
 import { participantsApi, sessionsApi, isPlayersSupabaseConfigured, GameParticipant } from './supabase-players'
+import { getAnsweredQuestionCount } from './player-quiz-progress'
 
 export interface Player {
   id: string
@@ -16,6 +17,7 @@ export interface Player {
   currentQuestion?: number
   answers?: any[]
   timeSpent?: number
+  finishedAt?: string
 }
 
 export interface Room {
@@ -286,6 +288,8 @@ class SupabaseRoomManager {
   }
 
   private _convertParticipantToPlayer(p: GameParticipant): Player {
+    const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
+    const questionsAnswered = Math.max(p.current_question || 0, answerCount)
     return {
       id: p.id,  // XID format
       user_id: p.user_id || undefined,
@@ -295,12 +299,13 @@ class SupabaseRoomManager {
       isReady: true,
       isHost: false,
       quizScore: p.score || 0,
-      questionsAnswered: p.current_question || 0,  // DB column is current_question
+      questionsAnswered,
       currentQuestion: p.current_question || 0,
       correctAnswers: p.correct || 0,
       answers: p.answers || [],
       timeSpent: p.duration || 0,
-      memoryScore: 0
+      memoryScore: 0,
+      finishedAt: p.finished_at || undefined
     }
   }
 
@@ -325,7 +330,11 @@ class SupabaseRoomManager {
         isReady: true,
         isHost: false,
         quizScore: p.score || p.quiz_score || 0,
-        questionsAnswered: p.current_question || p.questions_answered || 0,
+        questionsAnswered: Math.max(
+          p.current_question || p.questions_answered || 0,
+          Array.isArray(p.answers) ? p.answers.length : 0
+        ),
+        answers: p.answers || [],
         timeSpent: p.time_spent || p.duration || 0,
         memoryScore: p.memory_score || 0
       }))
@@ -820,7 +829,7 @@ class SupabaseRoomManager {
           : (room.settings?.questionCount || 10)
 
       const incomplete = room.players.filter(
-        (p) => (p.questionsAnswered || 0) < totalQuestions
+        (p) => getAnsweredQuestionCount(p) < totalQuestions
       )
 
       if (incomplete.length === 0) return
@@ -841,7 +850,7 @@ class SupabaseRoomManager {
             roomCode,
             player.id,
             player.quizScore ?? 0,
-            player.questionsAnswered ?? 0,
+            getAnsweredQuestionCount(player),
             player.correctAnswers,
             forcedDurationSeconds
           )

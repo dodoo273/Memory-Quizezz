@@ -13,6 +13,7 @@ import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
+import { isPlayerEliminated } from "@/lib/player-quiz-progress"
 
 interface Player {
   id: string
@@ -22,6 +23,8 @@ interface Player {
   isHost: boolean
   timeSpent?: number
   questionsAnswered?: number
+  currentQuestion?: number
+  answers?: unknown[]
 }
 
 interface Room {
@@ -34,6 +37,7 @@ interface Room {
     gameMode?: string
   }
   status: "waiting" | "countdown" | "quiz" | "memory" | "finished"
+  questions?: unknown[]
   createdAt: string
   startedAt?: string
   gameStarted: boolean
@@ -262,7 +266,7 @@ function LeaderboardHostPageContent() {
   }
 
   const playersToUse = playersWithCorrectAvatars.length > 0 ? playersWithCorrectAvatars : (room?.players.filter(p => !p.isHost) || [])
-  const isEliminatedPlayer = (player: Player) => room.status === "finished" && (player.questionsAnswered || 0) < room.settings.questionCount
+  const isEliminatedPlayer = (player: Player) => isPlayerEliminated(player, room)
   const sortedPlayers = [...playersToUse]
     .sort((a, b) => {
       const aTotal = a.quizScore || 0
