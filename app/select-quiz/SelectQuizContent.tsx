@@ -688,7 +688,7 @@ function QuizDetailDialog({
                 <h3 className="text-white text-xl sm:text-2xl font-black pixel-font leading-tight wrap-break-word uppercase mt-3 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
                   {quiz?.title}
                 </h3>
-                <p className="text-white/90 text-xs sm:text-sm leading-relaxed font-semibold drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]">
+                <p className="text-white/50 text-xs sm:text-sm leading-relaxed font-semibold drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]">
                   {displayedDescription}
                   {shouldTruncate && (
                     <button
