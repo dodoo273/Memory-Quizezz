@@ -8,12 +8,15 @@ interface FullscreenButtonProps {
     position?: "bottom-right" | "top-right" | "bottom-left" | "top-left"
     offsetX?: number
     offsetY?: number
+    /** z-index portal wrapper; keep below overlays like PWA banner when needed */
+    zIndex?: number
 }
 
 export function FullscreenButton({
     position = "bottom-right",
-    offsetX = 24,
-    offsetY = 24
+    offsetX = 16,
+    offsetY = 16,
+    zIndex = 20
 }: FullscreenButtonProps) {
     const [isFullscreen, setIsFullscreen] = useState(false)
     const [mounted, setMounted] = useState(false)
@@ -94,25 +97,44 @@ export function FullscreenButton({
 
     return createPortal(
         <div
-            className="fixed z-[99999]"
-            style={getPositionClass()}
+            className="fixed pointer-events-auto"
+            style={{ ...getPositionClass(), zIndex }}
         >
             <button
                 onClick={toggleFullscreen}
-                className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+                className="
+                    w-8 h-8 
+                    sm:w-10 sm:h-10 
+                    md:w-12 md:h-12 
+                    lg:w-14 lg:h-14 
+                    flex items-center justify-center 
+                    transition-all hover:scale-110 active:scale-95
+                "
                 style={{
                     background: '#3b82f6',
-                    border: '3px solid black',
+                    border: '2px solid black',
                     borderRadius: '0px',
-                    boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
+                    boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
                     imageRendering: 'pixelated',
                 }}
                 aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
             >
                 {isFullscreen ? (
-                    <Minimize2 className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                    <Minimize2 className="
+                        w-3 h-3 
+                        sm:w-4 sm:h-4 
+                        md:w-5 md:h-5 
+                        lg:w-6 lg:h-6 
+                        text-white
+                    " />
                 ) : (
-                    <Maximize2 className="w-5 h-5 md:w-6 md:h-6 text-white" />
+                    <Maximize2 className="
+                        w-3 h-3 
+                        sm:w-4 sm:h-4 
+                        md:w-5 md:h-5 
+                        lg:w-6 lg:h-6 
+                        text-white
+                    " />
                 )}
             </button>
         </div>,

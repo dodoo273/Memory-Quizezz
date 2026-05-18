@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { BackButton } from "@/components/back-button"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { PageTitle } from '@/components/PageTitle'
@@ -435,16 +436,14 @@ function QuizSettingsPageContent() {
 
                 {/* Pixel Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-3 sm:pt-4">
-                  <div className="flex-1 relative pixel-button-container">
-                    <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-rose-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                    <Button
-                      onClick={handleBackClick}
-                      className="relative w-full bg-gradient-to-br from-red-500 to-rose-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-red-400 hover:to-rose-400 transform hover:scale-105 transition-all duration-200 font-bold min-h-[44px]"
-                    >
-                      <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-2" />
-                      <span className="pixel-font text-xs sm:text-sm">{t('quizSettings.back')}</span>
-                    </Button>
-                  </div>
+                  <BackButton
+                    onClick={handleBackClick}
+                    label={t("quizSettings.back")}
+                    variant="labeled"
+                    tone="danger"
+                    fullWidth
+                    className="flex-1"
+                  />
                   <div className="flex-1 relative pixel-button-container">
                     <div className="absolute inset-0 bg-gradient-to-br from-green-600 to-emerald-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                     <Button

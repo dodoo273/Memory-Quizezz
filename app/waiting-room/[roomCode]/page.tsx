@@ -505,8 +505,8 @@ export default function WaitingRoomPage() {
                       <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold text-[10px] sm:text-xs md:text-sm px-2 py-1 sm:px-3 sm:py-2 md:px-4 md:py-2 min-h-[32px] sm:min-h-[36px] md:min-h-[44px]">
-                            <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4 mr-1 sm:mr-2" />
+                          <Button className="relative flex min-h-8 items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 hover:from-red-400 hover:to-red-500 sm:min-h-9 sm:px-3 sm:py-1.5 sm:text-xs md:min-h-10 md:text-sm">
+                            <ArrowLeft className="mr-1 h-2.5 w-2.5 shrink-0 sm:mr-1.5 sm:h-3 sm:w-3" />
                             <span className="pixel-font-sm hidden sm:inline">{t('waitingRoom.leaveRoom')}</span>
                             <span className="pixel-font-sm sm:hidden">{t('waitingRoom.leaveRoomShort')}</span>
                           </Button>

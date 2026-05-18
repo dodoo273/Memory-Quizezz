@@ -16,6 +16,7 @@ import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { FullscreenButton } from "@/components/FullscreenButton"
+import { PwaInstallBanner } from "@/components/pwa-install-banner"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -387,38 +388,15 @@ export default function HomePage() {
         userName={profile?.nickname || profile?.fullname || profile?.username || user?.email}
       />
 
-      {/* PWA Banner - Bottom Left */}
-      {showPrompt && pathname === "/" && (
-        <div className="fixed bottom-4 left-4 z-50 w-full max-w-xs rounded-2xl border border-purple-400/40 bg-purple-900/90 p-4 shadow-[0_12px_30px_rgba(0,0,0,0.35)] backdrop-blur">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="text-white font-bold text-base leading-tight">{t('pwa.installPrompt')}</p>
-            </div>
-            <button
-              onClick={dismissPrompt}
-              className="text-white/70 transition hover:text-white"
-              aria-label="Close install notification"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-4 flex gap-2">
-            <button
-              onClick={triggerInstall}
-              disabled={!hasInstallEvent}
-              className="flex-1 rounded-xl bg-gradient-to-r from-emerald-400 to-green-500 px-3 py-2 text-sm font-semibold text-black shadow-inner transition hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {t('pwa.install')}
-            </button>
-            <button
-              onClick={dismissPrompt}
-              className="flex-1 rounded-xl border border-purple-300/60 px-3 py-2 text-sm font-semibold text-white/90 transition hover:bg-purple-800/70"
-            >
-              {t('pwa.later')}
-            </button>
-          </div>
-        </div>
-      )}
+      <PwaInstallBanner
+        visible={showPrompt && pathname === "/"}
+        installPrompt={t("pwa.installPrompt")}
+        installLabel={t("pwa.install")}
+        laterLabel={t("pwa.later")}
+        hasInstallEvent={hasInstallEvent}
+        onInstall={triggerInstall}
+        onDismiss={dismissPrompt}
+      />
 
       {/* How to Play Dialog */}
       <Dialog open={howToPlayOpen} onOpenChange={setHowToPlayOpen}>
@@ -566,9 +544,9 @@ export default function HomePage() {
                   }
                 }}
                 disabled={current === 1}
-                className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="border-2 border-black rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 pixel-font-sm sm:px-4 sm:py-2 sm:text-xs"
               >
-                <ChevronLeft className="h-4 w-4 mr-1" />
+                <ChevronLeft className="mr-0.5 h-3 w-3 sm:mr-1 sm:h-4 sm:w-4" />
                 {t('common.back')}
               </Button>
 
@@ -604,11 +582,7 @@ export default function HomePage() {
         </DialogContent>
       </Dialog>
 
-      <FullscreenButton
-        position="bottom-right"
-        offsetX={24}
-        offsetY={24}
-      />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} zIndex={20} />
 
     </div>
   )

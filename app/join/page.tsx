@@ -17,6 +17,7 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { QRScanner } from "@/components/qr-scanner"
 import { useToast } from "@/hooks/use-toast"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { BackButton } from "@/components/back-button"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { useTranslation } from "react-i18next"
 
@@ -406,14 +407,7 @@ function JoinPageContent() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <Link href="/">
-            <div className="relative pixel-button-container">
-              <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-              <Button variant="outline" size="default" className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 h-10 w-10 min-h-11 min-w-11">
-                <ArrowLeft className="h-5 w-5" />
-              </Button>
-            </div>
-          </Link>
+          <BackButton href="/" />
           <MemoryQuizLogo className="h-8 sm:h-12" />
         </div>
 

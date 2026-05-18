@@ -16,6 +16,7 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { BackButton } from "@/components/back-button"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { supabase } from "@/lib/supabase"
 import { UsersIcon, Crown, Shield, User, Send, CheckCircle, Lock } from "lucide-react"
@@ -1006,20 +1007,12 @@ function LobbyPageContent() {
       <div className={`relative z-10 w-full px-4 pt-6 ${showQRModal ? 'blur-md' : ''}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            <div
+            <BackButton
               onClick={() => {
                 if (quizId) localStorage.setItem("selectedQuizId", quizId)
                 handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
               }}
-              className="cursor-pointer shrink-0"
-            >
-              <div className="relative pixel-button-container">
-                <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                <Button variant="outline" size="sm" className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200">
-                  <ArrowLeft className="h-3 w-3 sm:h-4 sm:w-4" />
-                </Button>
-              </div>
-            </div>
+            />
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 -mt-2">
               <MemoryQuizLogo />
             </div>
@@ -1134,21 +1127,19 @@ function LobbyPageContent() {
             <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-lobby-card">
               <div className="p-4 sm:p-6">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 gap-3">
+                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between mb-4 gap-4">
                   {/* Kiri: Player Counter + Tombol Invite */}
-                  <div className="flex flex-row items-center gap-2 flex-wrap">
-                    <div className={`inline-block bg-white border-2 border-black rounded-lg px-3 py-2 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
+                  <div className="flex flex-row items-center justify-center sm:justify-start gap-3 flex-wrap">
+                    <div className={`inline-flex items-center justify-center h-10 bg-white border-2 border-black rounded-lg px-4 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
                       <span className="text-black font-bold text-xs pixel-font flex items-center gap-1.5">
                         {playerCountChanged ? '🎉' : playerLeft ? '👋' : ''}
-                        <Users className="h-3.5 w-3.5" />
+                        <Users className="h-4 w-4 shrink-0" />
                         <span>{currentRoom?.players.length || 0}</span>
                       </span>
                     </div>
 
                     {currentRoom && !gameStarted && (
                       <>
-
-
                         <div className="relative pixel-button-container">
                           <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                           <button
@@ -1200,21 +1191,21 @@ function LobbyPageContent() {
 
                   {/* Kanan: Tombol START GAME */}
                   {currentRoom && !gameStarted && (
-                    <div className="relative pixel-button-container">
+                    <div className="relative pixel-button-container w-full sm:w-auto">
                       <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                       <button
                         onClick={() => startGame()}
                         disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
-                        className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-4 py-2 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-5 py-3 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto text-center"
                       >
-                        <Play className="h-4 w-4" />
+                        <Play className="h-4 w-4 shrink-0" />
                         <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
                       </button>
                     </div>
                   )}
 
                   {gameStarted && (
-                    <div className="bg-yellow-400 border-2 border-black rounded px-3 py-2">
+                    <div className="bg-yellow-400 border-2 border-black rounded px-4 py-2.5 w-full sm:w-auto text-center">
                       <span className="text-black font-bold text-xs pixel-font">{t('lobby.gameStarted')}</span>
                     </div>
                   )}

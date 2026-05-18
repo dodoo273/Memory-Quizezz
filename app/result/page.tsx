@@ -536,16 +536,16 @@ function ResultPageContent() {
               onClick={() => router.push("/")}
               onMouseEnter={() => setShowHomeTooltip(true)}
               onMouseLeave={() => setShowHomeTooltip(false)}
-              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 sm:h-11 sm:w-11 md:h-12 md:w-12"
               style={{
                 background: '#8b5cf6',
-                border: '3px solid black',
+                border: '2px solid black',
                 borderRadius: '0px',
                 boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
                 imageRendering: 'pixelated',
               }}
             >
-              <Home className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white group-hover:rotate-12 transition-transform duration-300" />
+              <Home className="h-3.5 w-3.5 text-white transition-transform duration-300 group-hover:rotate-12 sm:h-4 sm:w-4 md:h-5 md:w-5" />
             </button>
             {showHomeTooltip && (
               <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
@@ -568,16 +568,16 @@ function ResultPageContent() {
               onClick={openPlayerStatistics}
               onMouseEnter={() => setShowStatTooltip(true)}
               onMouseLeave={() => setShowStatTooltip(false)}
-              className="w-10 h-10 sm:w-14 sm:h-14 md:w-16 md:h-16 flex items-center justify-center transition-all hover:scale-110 active:translate-y-1 active:translate-x-1"
+              className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 sm:h-11 sm:w-11 md:h-12 md:w-12"
               style={{
                 background: '#ec4899',
-                border: '3px solid black',
+                border: '2px solid black',
                 borderRadius: '0px',
                 boxShadow: `3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)`,
                 imageRendering: 'pixelated',
               }}
             >
-              <BarChart3 className="w-4 h-4 sm:w-5 sm:h-5 md:w-6 md:h-6 text-white" />
+              <BarChart3 className="h-3.5 w-3.5 text-white sm:h-4 sm:w-4 md:h-5 md:w-5" />
             </button>
             {showStatTooltip && (
               <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">

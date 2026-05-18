@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next"
 import { supabase, quizApi, Quiz } from "@/lib/supabase"
 import { CachedImage } from "@/components/cached-image"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { BackButton } from "@/components/back-button"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import {
   Dialog,
@@ -368,22 +369,15 @@ export default function SelectQuizContent({
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+    <div className="min-h-screen relative overflow-x-hidden overflow-y-auto" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
       <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
       <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
       <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      <div className="relative z-10 container mx-auto px-4 pt-0 pb-4 sm:pb-8">
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pt-0 pb-4 sm:pb-8">
         <div className="relative flex items-center justify-between gap-2 sm:gap-4 mb-0.5 sm:mb-1 pt-0">
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <Link href="/">
-              <div className="relative pixel-button-container">
-                <div className="absolute inset-0 bg-gradient-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                <Button variant="outline" className="relative bg-gradient-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-gradient-to-br hover:from-gray-400 hover:to-gray-500 h-8 w-8 p-0">
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </Link>
+            <BackButton href="/" />
             <div className="flex items-center gap-1 sm:gap-2 min-w-0 ">
               <MemoryQuizLogo />
             </div>
@@ -393,66 +387,84 @@ export default function SelectQuizContent({
           </div>
         </div>
 
-        <div className="max-w-5xl mx-auto mt-[-5px] sm:mt-[-10px]">
-          <div className="mb-4 sm:mb-5 flex flex-col lg:flex-row items-stretch lg:items-center gap-3 lg:gap-4">
-            <div className="flex flex-1 items-center gap-2 sm:gap-3 order-2 lg:order-1">
-              <div className="relative flex-1 group">
+        <div className="mt-[-5px] sm:mt-[-10px] min-w-0">
+          <div className="mb-4 sm:mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0 lg:gap-2 order-1 lg:order-2">
+              <TabButton
+                active={activeTab === "my-quiz"}
+                onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
+                icon={<User className="h-4 w-4 shrink-0" />}
+                label={t("selectQuiz.tabs.myQuiz")}
+              />
+              <TabButton
+                active={activeTab === "favorite"}
+                onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")}
+                icon={
+                  <Heart
+                    className="h-4 w-4 shrink-0 text-pink-500"
+                    fill={activeTab === "favorite" ? "currentColor" : "none"}
+                  />
+                }
+                label={t("selectQuiz.tabs.favorite")}
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-stretch sm:gap-3 order-2 lg:order-1">
+              <div className="relative min-w-0 flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                 <Input
-                  placeholder={t('selectQuiz.searchPlaceholder')}
+                  placeholder={t("selectQuiz.searchPlaceholder")}
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyDown={handleSearch}
-                  className="pl-10 sm:pl-12 h-10 bg-white border-2 border-black rounded-none shadow-lg text-black placeholder:text-gray-500 placeholder:text-[9px] sm:placeholder:text-[10px] placeholder:pixel-font focus:border-blue-600 w-full"
+                  className="h-11 w-full min-w-0 rounded-none border-2 border-black bg-white pl-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[10px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-xs"
                 />
-                <Button onClick={executeSearch} className="absolute right-2 top-1/2 -translate-y-1/2 h-8 bg-blue-500 hover:bg-blue-600 text-white font-bold border-2 border-black opacity-0 invisible group-focus-within:opacity-100 group-focus-within:visible">
-                  <span className="hidden sm:inline pixel-font text-[10px]">{t("selectQuiz.searchLabel")}</span>
-                  <Search className="sm:hidden h-3 w-3 text-white" />
-                </Button>
               </div>
 
-              <div className="w-36 sm:w-44 lg:w-48 xl:w-56 relative shrink-0">
-                <Button onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)} className="w-full h-10 bg-white border-2 border-black rounded-none shadow-lg text-black hover:bg-gray-100 flex items-center justify-between px-2 sm:px-3">
-                  <div className="flex items-center">
-                    <div className="w-3.5 h-3.5 mr-1.5">{getCategoryIcon(categoryFilter)}</div>
-                    <span className="font-bold text-[6.5px] sm:text-[7.5px] xl:text-[8.5px] truncate max-w-[85px] sm:max-w-none pixel-font leading-none">
-                      {categoryFilter === "all" ? t('selectQuiz.allCategories') : translateCategory(categoryFilter)}
+              <div className="relative w-full min-w-0 sm:w-48 md:w-52 lg:w-56 shrink-0">
+                <Button
+                  type="button"
+                  onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)}
+                  className="flex h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                      {getCategoryIcon(categoryFilter)}
+                    </span>
+                    <span className="truncate text-left text-[10px] font-bold leading-tight pixel-font sm:text-xs">
+                      {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
                     </span>
                   </div>
-                  {isSelectAllExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                  {isSelectAllExpanded ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" />
+                  )}
                 </Button>
                 {isSelectAllExpanded && (
-                  <div className="absolute top-full left-0 right-0 z-50 bg-white border-2 border-black shadow-lg mt-1 max-h-[220px] overflow-y-auto">
+                  <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
                     {categories.map((cat) => (
                       <button
                         key={cat.value}
-                        onClick={() => { setCategoryFilter(cat.value); setIsSelectAllExpanded(false) }}
-                        className={`w-full text-left px-3 py-2 text-[8px] xl:text-[9px] pixel-font hover:bg-gray-200 flex items-center justify-between h-11 ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                        type="button"
+                        onClick={() => {
+                          setCategoryFilter(cat.value)
+                          setIsSelectAllExpanded(false)
+                        }}
+                        className={`flex h-11 w-full items-center justify-between px-3 text-left text-[10px] pixel-font hover:bg-gray-200 sm:text-xs ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
                       >
-                        <div className="flex items-center justify-center gap-2">
-                          <div className="w-3.5 h-3.5">{cat.icon}</div>
-                          <span>{t(cat.labelKey)}</span>
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                            {cat.icon}
+                          </span>
+                          <span className="truncate">{t(cat.labelKey)}</span>
                         </div>
-                        {categoryFilter === cat.value && <Check className="h-4 w-4 text-green-600" />}
+                        {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className="flex gap-2 shrink-0 order-1 lg:order-2">
-              <TabButton
-                active={activeTab === "my-quiz"}
-                onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
-                icon={<User className="h-4 w-4 sm:hidden" />}
-                label={t('selectQuiz.tabs.myQuiz')}
-              />
-              <TabButton
-                active={activeTab === "favorite"}
-                onClick={() => setActiveTab(activeTab === "favorite" ? "quiz" : "favorite")}
-                icon={<Heart className="h-4 w-4 text-pink-500" fill={activeTab === "favorite" ? "currentColor" : "none"} />}
-                label={t('selectQuiz.tabs.favorite')}
-              />
             </div>
           </div>
 
@@ -733,8 +745,15 @@ function QuizDetailDialog({
 
 function TabButton({ active, onClick, icon, label }: any) {
   return (
-    <button onClick={onClick} className={`px-4 sm:px-6 py-2 sm:py-3 border-2 border-black font-bold text-[9px] sm:text-[10px] transition-all duration-200 min-h-[44px] shadow-lg flex items-center justify-center gap-1 sm:gap-2 pixel-font ${active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>
-      {icon} <span className={icon ? "hidden sm:inline" : ""}>{label}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 border-2 border-black px-3 py-2.5 text-[10px] font-bold shadow-lg transition-all duration-200 pixel-font sm:px-5 sm:text-[10px] ${
+        active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"
+      }`}
+    >
+      {icon}
+      <span className="truncate">{label}</span>
     </button>
   )
 }
