@@ -166,12 +166,14 @@ export default function HomePage() {
       {/* Top Right Menu */}
       <div className="absolute top-4 right-4 z-50 menu-container">
         <div className="relative flex items-center gap-2">
-          {/* User Profile (when logged in) */}
+          {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
           {user && profile && (
-            <UserProfileComponent
-              userProfile={profile}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-            />
+            <div className="hidden sm:flex">
+              <UserProfileComponent
+                userProfile={profile}
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+              />
+            </div>
           )}
 
           {/* Hamburger Menu Button */}
@@ -191,6 +193,35 @@ export default function HomePage() {
         {isMenuOpen && (
           <div className="cursor-pointer absolute top-14 right-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
             <div className="py-2">
+              {/* User Profile Header — shown on mobile inside dropdown */}
+              {user && profile && (
+                <div className="sm:hidden flex items-center gap-3 px-4 py-3 border-b border-purple-500/40">
+                  {/* Avatar */}
+                  {profile.avatar_url ? (
+                    <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-purple-400 flex-shrink-0">
+                      <img
+                        src={profile.avatar_url}
+                        alt={profile.nickname || 'User'}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-9 h-9 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full border-2 border-purple-200 flex items-center justify-center flex-shrink-0">
+                      <span className="text-white font-bold text-xs pixel-font">
+                        {(profile.nickname || profile.fullname || profile.username || profile.email || '?').charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  {/* Name - truncated */}
+                  <div className="flex flex-col min-w-0">
+                    <span className="text-white font-bold text-[10px] pixel-font leading-tight truncate max-w-[130px]">
+                      {profile.nickname || profile.fullname || profile.username || profile.email || 'User'}
+                    </span>
+                  </div>
+                </div>
+              )}
+
               {/* Language Selection */}
               <LanguageSelector onClose={() => setIsMenuOpen(false)} />
 
@@ -211,11 +242,10 @@ export default function HomePage() {
                     <span className="text-white font-bold text-[10px] pixel-font">{t('pwa.installApp')}</span>
                   </button>
                   <div className="border-t border-purple-500/40 my-1"></div>
+
                 </>
               )}
 
-              {/* Divider */}
-              <div className="border-t border-purple-500/40 my-1"></div>
 
               {/* How to Play */}
               <button
