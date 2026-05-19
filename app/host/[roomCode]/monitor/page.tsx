@@ -676,7 +676,7 @@ function MonitorPageContent() {
         <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8">
           {/* DIV Atas: Logo MemoryQuiz (kiri) & GameForSmart (kanan) */}
           <div className="flex flex-row items-center justify-between w-full mb-6">
-            <MemoryQuizLogo className="pointer-events-none cursor-default" />
+            <MemoryQuizLogo noLink />
             <GameForSmartLogo />
           </div>
 
