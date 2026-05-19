@@ -429,7 +429,6 @@ function JoinPageContent() {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <BackButton href="/" />
           <MemoryQuizLogo className="h-8 sm:h-12" />
         </div>
 
