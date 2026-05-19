@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock } from "lucide-react"
+import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -81,6 +81,69 @@ function LeaderboardHostPageContent() {
   const [roomCode, setRoomCode] = useState<string | null>(roomCodeFromQuery)
   const [resolvingCode, setResolvingCode] = useState(true)
   const [sessionId, setSessionId] = useState<string | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    handleFullscreenChange()
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+
+      if (!isActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling fullscreen:", error)
+    }
+  }
 
   useEffect(() => {
     const verifyHostAccess = async () => {
@@ -380,7 +443,7 @@ function LeaderboardHostPageContent() {
 
       {/* ==================== FLOATING BUTTONS LEFT SIDE (Home + Restart) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex flex-col gap-3 sm:gap-4">
+        <div className="hidden md:flex fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex-col gap-3 sm:gap-4">
           {/* Home Button */}
           <div className="relative group">
             <button
@@ -441,7 +504,7 @@ function LeaderboardHostPageContent() {
 
       {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
+        <div className="hidden md:block fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
           <div className="relative group">
             <button
               onClick={openStatistics}
@@ -476,32 +539,9 @@ function LeaderboardHostPageContent() {
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20"><GameForSmartLogo /></div>
 
       <div className="relative z-10 container mx-auto px-4 py-8 mt-16 sm:mt-20 md:mt-24 lg:mt-28">
-        {/* Title */}
-        {/* <div className="text-center mb-6 hidden md:block">
-          <div className="relative inline-block mb-4">
-            <div className="flex items-center justifyContent-center gap-6">
-              <div className="relative">
-                <div className="absolute inset-0 bg-yellow-400/50 blur-lg animate-pulse"></div>
-                <div className="relative w-16 h-16 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
-                  <Crown className="w-8 h-8 text-white" />
-                </div>
-              </div>
-              <div className="relative">
-                <h1 className="text-5xl md:text-6xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-                  {t('lobby.champions') || 'CHAMPIONS'}
-                </h1>
-              </div>
-            </div>
-          </div>
-        </div> */}
 
         {/* Mobile Leaderboard */}
         <div className="md:hidden w-full max-w-md mx-auto pb-32 relative z-0">
-          <div className="text-center mb-6">
-            <h1 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-400 to-orange-400 drop-shadow-2xl">
-              {t('lobby.champions') || 'CHAMPIONS'}
-            </h1>
-          </div>
           <div className="space-y-2 relative z-10">
             {sortedPlayers.map((player, index) => {
               const rank = index + 1
@@ -678,7 +718,78 @@ function LeaderboardHostPageContent() {
       </div>
 
       {/* Fullscreen Button Component - Bottom Right */}
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden md:block" />
+
+      {/* Mobile bottom center control bar */}
+      {typeof window !== 'undefined' && createPortal(
+        <div className="fixed bottom-4 left-1/2 z-[99999] -translate-x-1/2 flex items-center gap-3 rounded-lg bg-slate-950/80 border border-white/10 p-3 shadow-2xl backdrop-blur-lg md:hidden">
+          <button
+            onClick={() => router.push("/")}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#8b5cf6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Home"
+          >
+            <Home className="h-4 w-4 text-white" />
+          </button>
+
+          <button
+            onClick={openStatistics}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#ec4899',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Stats"
+          >
+            <BarChart3 className="h-4 w-4 text-white" />
+          </button>
+
+          <button
+            onClick={handleRestart}
+            disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+            style={{
+              background: '#06b6d4',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Restart"
+          >
+            <RotateCw className={`h-4 w-4 text-white ${isRestarting ? 'animate-spin' : ''}`} />
+          </button>
+
+          <button
+            onClick={toggleFullscreen}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#3b82f6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Toggle Fullscreen"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4 text-white" />
+            ) : (
+              <Maximize2 className="h-4 w-4 text-white" />
+            )}
+          </button>
+        </div>,
+        document.body
+      )}
     </div>
   )
 }

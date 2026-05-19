@@ -477,7 +477,7 @@ function JoinPageContent() {
                       )}
                     </div>
                     <div className="flex-1">
-                      <p className="text-black font-bold text-xs sm:text-sm">{t('join.playingAs')}</p>
+                      <p className="text-black/50 font-bold text-xs sm:text-sm">{t('join.playingAs')}</p>
                       <p className="text-black text-base sm:text-2xl font-bold mt-0.5">
                         {displayName}
                       </p>
