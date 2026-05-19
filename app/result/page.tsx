@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Percent } from "lucide-react"
+import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Percent, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -65,6 +65,7 @@ function ResultPageContent() {
   const [sessionId, setSessionId] = useState<string | null>(null)
   const [showHomeTooltip, setShowHomeTooltip] = useState(false)
   const [showStatTooltip, setShowStatTooltip] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
   const searchParams = useSearchParams()
   const router = useRouter()
   const roomCode = searchParams.get("roomCode")
@@ -287,7 +288,7 @@ function ResultPageContent() {
         const unsub = await roomManager.subscribe(roomCode, (updatedRoom) => {
           if (updatedRoom) {
             setRoom(updatedRoom)
-            
+
             // Find current player
             let player = null
             if (typeof window !== 'undefined') {
@@ -299,7 +300,7 @@ function ResultPageContent() {
 
             if (player) {
               const allPlayers = updatedRoom.players.filter(p => !p.isHost)
-              
+
               const sortedPlayers = sortPlayersForLeaderboard(allPlayers, updatedRoom)
 
               const playerIndex = sortedPlayers.findIndex(p =>
@@ -376,6 +377,68 @@ function ResultPageContent() {
       }
     } else {
       alert(t('result.noRoomCode'))
+    }
+  }
+
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(isActive)
+    }
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+
+    handleFullscreenChange()
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const isActive = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+
+      if (!isActive) {
+        if (doc.requestFullscreen) {
+          await doc.requestFullscreen()
+        } else if (doc.webkitRequestFullscreen) {
+          doc.webkitRequestFullscreen()
+        } else if (doc.mozRequestFullScreen) {
+          doc.mozRequestFullScreen()
+        } else if (doc.msRequestFullscreen) {
+          doc.msRequestFullscreen()
+        }
+      } else {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      }
+    } catch (error) {
+      console.error("Error toggling fullscreen:", error)
     }
   }
 
@@ -486,7 +549,6 @@ function ResultPageContent() {
       }
     }
     return {
-      text: t('result.rankPlace', { rank }),
       icon: `#${rank}`,
       color: "from-cyan-400 to-blue-500",
       borderColor: "border-cyan-400/50",
@@ -588,7 +650,7 @@ function ResultPageContent() {
 
       {/* ==================== FLOATING BUTTON LEFT SIDE (Back to Home) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 z-[99999] flex flex-col gap-3 sm:gap-4">
+        <div className="hidden md:flex md:fixed md:left-3 md:top-1/2 md:-translate-y-1/2 md:z-[99999] md:flex-col md:gap-3 sm:gap-4">
           <div className="relative group">
             <button
               onClick={() => router.push("/")}
@@ -620,7 +682,7 @@ function ResultPageContent() {
 
       {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 z-[99999]">
+        <div className="hidden md:block md:fixed md:right-3 md:top-1/2 md:-translate-y-1/2 md:z-[99999]">
           <div className="relative group">
             <button
               onClick={openPlayerStatistics}
@@ -658,19 +720,10 @@ function ResultPageContent() {
         <GameForSmartLogo />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-8 mt-10">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-yellow-400 to-amber-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white pixel-header-title">{t('result.gameResults')}</h1>
-          </div>
-        </div>
+      <div className="relative z-10 container mx-auto px-4 py-8 mt-1">
 
         {/* Player Result Card */}
-        <div className="max-w-md mx-auto mb-6">
+        <div className="max-w-md mx-auto mb-6 p-10">
           <div className="bg-gradient-to-br from-slate-800/35 to-slate-900/45 backdrop-blur-xl border-2 border-slate-400/25 rounded-lg p-6 pixel-lobby-card text-center relative shadow-2xl">
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/8 to-blue-400/8 rounded-lg blur-xl -z-10"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
@@ -704,9 +757,22 @@ function ResultPageContent() {
               {playerRanking.player.nickname}
             </h2>
 
+            {/* Rank Display */}
+            <div className="mb-4">
+              <div
+                className={`px-14 w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${isEliminated
+                  ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
+                  : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
+                  }`}
+              >
+                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
+              </div>
+
+            </div>
+
             {isEliminated && (
               <div
-                className="inline-flex items-center justify-center mb-4 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
+                className="inline-flex items-center justify-center mt-2 mb-2 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
                 role="status"
               >
                 <span className="text-sm sm:text-base font-black uppercase tracking-[0.2em] text-white">
@@ -715,33 +781,12 @@ function ResultPageContent() {
               </div>
             )}
 
-            {/* Rank Display */}
-            <div className="mb-4">
-              <div
-                className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${
-                  isEliminated
-                    ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
-                    : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
-                }`}
-              >
-                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
-              </div>
-              <div
-                className={`text-lg sm:text-xl md:text-2xl font-bold drop-shadow-sm ${
-                  isEliminated
-                    ? "text-red-300"
-                    : `bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent`
-                }`}
-              >
-                {rankDisplay.text}
-              </div>
-            </div>
           </div>
         </div>
 
         {/* Stats Cards Grid */}
-        <div className="max-w-3xl mx-auto mb-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="max-w-3xl mx-auto mb-8 ">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 -mt-10">
             {/* Card 1: Correct Answers / Total Questions */}
             <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
               <div className="flex items-center justify-center mb-2">
@@ -806,7 +851,62 @@ function ResultPageContent() {
       </div>
 
       {/* Fullscreen Button Component - Bottom Right */}
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden md:block" />
+
+      {/* Mobile bottom center control bar */}
+      {typeof window !== 'undefined' && createPortal(
+        <div className="fixed bottom-4 left-1/2 z-[99999] -translate-x-1/2 flex items-center gap-3 rounded-lg bg-slate-950/80 border border-white/10 p-3 shadow-2xl backdrop-blur-lg md:hidden">
+          <button
+            onClick={() => router.push("/")}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#8b5cf6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Home"
+          >
+            <Home className="h-4 w-4 text-white" />
+          </button>
+
+          <button
+            onClick={openPlayerStatistics}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#ec4899',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Stats"
+          >
+            <BarChart3 className="h-4 w-4 text-white" />
+          </button>
+
+          <button
+            onClick={toggleFullscreen}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            style={{
+              background: '#3b82f6',
+              border: '2px solid black',
+              borderRadius: '0px',
+              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
+              imageRendering: 'pixelated',
+            }}
+            aria-label="Toggle Fullscreen"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-4 w-4 text-white" />
+            ) : (
+              <Maximize2 className="h-4 w-4 text-white" />
+            )}
+          </button>
+        </div>,
+        document.body
+      )}
 
       <PixelBackgroundElements />
     </div>

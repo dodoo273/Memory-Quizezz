@@ -17,6 +17,11 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Font families */
+  --font-pixel: 'Press Start 2P', cursive;
+  --font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  --font-mono: 'Courier New', monospace;
+
   /* Updated color palette for vibrant gaming theme */
   --background: oklch(1 0 0);
   /* Pure white */
@@ -147,6 +152,31 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-pixel);
+  }
+
+  /* Exclude form elements from pixel-font to preserve usability */
+  input,
+  textarea,
+  select,
+  option,
+  datalist {
+    font-family: var(--font-system);
+  }
+
+  /* Preserve form button text legibility but allow pixel-font styling via classes */
+  button {
+    font-family: inherit; /* Will inherit pixel-font from body, but can be overridden by classes */
+  }
+
+  /* Headings and text elements with pixel-font */
+  h1, h2, h3, h4, h5, h6, p, span, div, li, a {
+    font-family: var(--font-pixel);
+  }
+
+  /* Code blocks should use monospace */
+  code, pre {
+    font-family: var(--font-mono);
   }
 }
 

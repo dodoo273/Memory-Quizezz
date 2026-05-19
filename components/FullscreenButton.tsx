@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, type CSSProperties } from "react"
 import { createPortal } from "react-dom"
 import { Maximize2, Minimize2 } from "lucide-react"
 
@@ -10,13 +10,17 @@ interface FullscreenButtonProps {
     offsetY?: number
     /** z-index portal wrapper; keep below overlays like PWA banner when needed */
     zIndex?: number
+    className?: string
+    style?: CSSProperties
 }
 
 export function FullscreenButton({
     position = "bottom-right",
     offsetX = 16,
     offsetY = 16,
-    zIndex = 20
+    zIndex = 20,
+    className,
+    style
 }: FullscreenButtonProps) {
     const [isFullscreen, setIsFullscreen] = useState(false)
     const [mounted, setMounted] = useState(false)
@@ -97,8 +101,8 @@ export function FullscreenButton({
 
     return createPortal(
         <div
-            className="fixed pointer-events-auto"
-            style={{ ...getPositionClass(), zIndex }}
+            className={`fixed pointer-events-auto ${className ?? ''}`}
+            style={{ ...getPositionClass(), zIndex, ...style }}
         >
             <button
                 onClick={toggleFullscreen}

@@ -321,7 +321,8 @@
     "player": "PLAYER",
     "score": "SCORE",
     "time": "TIME",
-    "statistics": "STATISTICS"
+    "statistics": "STATISTICS",
+    "podium": "PODIUM"
   },
   "login": {
     "signInWithGoogle": "Sign in with Google",
