@@ -475,7 +475,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
       {/* Fixed Corner Logos */}
       {/* Top-left Memory Quiz Logo */}
       <div className="fixed top-4 left-4 z-20">
-        <MemoryQuizLogo />
+        <MemoryQuizLogo noLink />
       </div>
 
       {/* Top-right GameForSmart Logo */}

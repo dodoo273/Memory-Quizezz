@@ -1247,9 +1247,21 @@ function LobbyPageContent() {
                               <X className="h-4 w-4 text-black drop-shadow-md sm:drop-shadow-none sm:h-3 sm:w-3 sm:text-white" />
                             </button>
                           )}
-                          <div className="flex flex-col items-center gap-1">
-                            <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full" />
-                            <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1">{player.nickname.toUpperCase()}</div>
+                          <div className="flex flex-col items-center gap-1 w-full">
+                            <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full flex-shrink-0" />
+                            <div className="relative group/name w-full">
+                              <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1 cursor-help">
+                                {player.nickname.toUpperCase()}
+                              </div>
+                              {player.nickname.length > 7 && (
+                                <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
+                                  <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded border border-black shadow-lg whitespace-nowrap">
+                                    {player.nickname}
+                                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           </div>
                         </div>
                       ))}

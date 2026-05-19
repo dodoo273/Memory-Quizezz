@@ -307,7 +307,7 @@ function QuizSettingsPageContent() {
         {/* Pixel Header */}
         <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-2">
           <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <MemoryQuizLogo />
+            <MemoryQuizLogo noLink />
           </div>
         </div>
 
@@ -452,10 +452,10 @@ function QuizSettingsPageContent() {
                       className="relative w-full bg-gradient-to-br from-green-500 to-emerald-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-green-400 hover:to-emerald-400 transform hover:scale-105 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 min-h-[44px]"
                     >
                       <span className="pixel-font text-xs sm:text-sm">
-                        {isLoadingQuiz 
-                          ? (t('common.loading') || "LOADING...") 
-                          : isCreatingRoom 
-                            ? t('quizSettings.creating') 
+                        {isLoadingQuiz
+                          ? (t('common.loading') || "LOADING...")
+                          : isCreatingRoom
+                            ? t('quizSettings.creating')
                             : t('quizSettings.createRoom')}
                       </span>
                     </Button>
