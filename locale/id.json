@@ -313,7 +313,8 @@
     "player": "PEMAIN",
     "score": "SKOR",
     "time": "WAKTU",
-    "statistics": "STATISTIK"
+    "statistics": "STATISTIK",
+    "podium": "PODIUM"
   },
   "login": {
     "signInWithGoogle": "Masuk dengan Google",

@@ -320,7 +320,8 @@
         "player": "اللاعب",
         "score": "النتيجة",
         "time": "الوقت",
-        "statistics": "الإحصائيات"
+        "statistics": "الإحصائيات",
+        "podium": "المنصة"
     },
     "login": {
         "signInWithGoogle": "تسجيل الدخول بواسطة Google",

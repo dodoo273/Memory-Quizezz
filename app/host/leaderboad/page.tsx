@@ -542,6 +542,126 @@ function LeaderboardHostPageContent() {
 
         {/* Mobile Leaderboard */}
         <div className="md:hidden w-full max-w-md mx-auto pb-32 relative z-0">
+
+          {/* Mobile Podium — Top 3 */}
+          {sortedPlayers.length > 0 && (
+            <div className="mb-5">
+
+              <div className="flex items-end justify-center gap-2">
+
+                {/* Rank 2 */}
+                <div className="flex flex-col items-center flex-1 min-w-0">
+                  {sortedPlayers[1] ? (
+                    <>
+                      {/* Avatar */}
+                      <div className="w-14 h-14 rounded-full border-2 border-slate-400 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
+                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
+                            <span className="text-lg font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
+                      </div>
+                      {/* Name with tooltip */}
+                      <div className="relative group w-full text-center">
+                        <span className="text-slate-200 text-xs font-bold block truncate px-1">
+                          {sortedPlayers[1].nickname.length > 9 ? sortedPlayers[1].nickname.substring(0, 8) + '…' : sortedPlayers[1].nickname}
+                        </span>
+                        {sortedPlayers[1].nickname.length > 9 && (
+                          <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
+                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                              {sortedPlayers[1].nickname}
+                              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {/* Podium block rank 2 */}
+                      <div className="w-full bg-gradient-to-b from-slate-500/70 to-slate-700/70 border border-slate-400/50 rounded-t-lg mt-1.5 flex items-center justify-center" style={{ height: '60px' }}>
+                        <span className="text-2xl font-black text-slate-300">2</span>
+                      </div>
+                    </>
+                  ) : <div className="flex-1" />}
+                </div>
+
+                {/* Rank 1 */}
+                <div className="flex flex-col items-center flex-1 min-w-0">
+                  {sortedPlayers[0] ? (
+                    <>
+                      {/* Avatar */}
+                      <div className="w-18 h-18 rounded-full border-2 border-yellow-400 overflow-hidden shadow-xl mb-1.5 flex-shrink-0" style={{ width: '4.5rem', height: '4.5rem' }}>
+                        {/^https?:\/\//.test(sortedPlayers[0].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[0].avatar} alt={sortedPlayers[0].nickname} width={72} height={72} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
+                            <span className="text-xl font-bold text-white">{sortedPlayers[0].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
+                      </div>
+                      {/* Name with tooltip */}
+                      <div className="relative group w-full text-center">
+                        <span className="text-yellow-300 text-xs font-bold block truncate px-1">
+                          {sortedPlayers[0].nickname.length > 9 ? sortedPlayers[0].nickname.substring(0, 8) + '…' : sortedPlayers[0].nickname}
+                        </span>
+                        {sortedPlayers[0].nickname.length > 9 && (
+                          <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
+                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                              {sortedPlayers[0].nickname}
+                              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {/* Podium block rank 1 */}
+                      <div className="w-full bg-gradient-to-b from-yellow-400/80 to-amber-600/80 border border-yellow-300/60 rounded-t-lg mt-1.5 flex items-center justify-center" style={{ height: '90px' }}>
+                        <span className="text-3xl font-black text-white drop-shadow">1</span>
+                      </div>
+                    </>
+                  ) : <div className="flex-1" />}
+                </div>
+
+                {/* Rank 3 */}
+                <div className="flex flex-col items-center flex-1 min-w-0">
+                  {sortedPlayers[2] ? (
+                    <>
+                      {/* Avatar */}
+                      <div className="w-14 h-14 rounded-full border-2 border-amber-500 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
+                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                            <span className="text-lg font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
+                      </div>
+                      {/* Name with tooltip */}
+                      <div className="relative group w-full text-center">
+                        <span className="text-amber-300 text-xs font-bold block truncate px-1">
+                          {sortedPlayers[2].nickname.length > 9 ? sortedPlayers[2].nickname.substring(0, 8) + '…' : sortedPlayers[2].nickname}
+                        </span>
+                        {sortedPlayers[2].nickname.length > 9 && (
+                          <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
+                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                              {sortedPlayers[2].nickname}
+                              <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {/* Podium block rank 3 */}
+                      <div className="w-full bg-gradient-to-b from-amber-600/70 to-orange-700/70 border border-amber-500/50 rounded-t-lg mt-1.5 flex items-center justify-center" style={{ height: '45px' }}>
+                        <span className="text-2xl font-black text-amber-200">3</span>
+                      </div>
+                    </>
+                  ) : <div className="flex-1" />}
+                </div>
+
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Leaderboard Table */}
           <div className="space-y-2 relative z-10">
             {sortedPlayers.map((player, index) => {
               const rank = index + 1
@@ -555,10 +675,10 @@ function LeaderboardHostPageContent() {
                 <div key={player.id} className={`${isEliminated ? 'bg-gradient-to-r from-red-900/70 to-rose-900/70 border-red-500/60' : 'bg-gradient-to-r from-slate-800/80 to-slate-900/80 border-slate-600/50'} backdrop-blur-sm border rounded-lg p-3 shadow-md`}>
                   <div className="flex items-center justify-between mb-1">
                     <div className="flex items-center gap-2">
-                      <span className={`text-lg font-black ${rankColor} w-8`}>#{rank}</span>
+                      <span className={`text-lg font-black ${rankColor} w-8`}>{rank}. </span>
                       <div className="relative group">
-                        <span className={`${isEliminated ? 'text-red-300' : 'text-white'} font-bold text-sm truncate max-w-[120px]`} title={player.nickname}>
-                          {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '...' : player.nickname}
+                        <span className={`${isEliminated ? 'text-red-300' : 'text-white'} font-bold text-sm`}>
+                          {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '…' : player.nickname}
                         </span>
                         {player.nickname.length > 12 && (
                           <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[100] pointer-events-none">
@@ -623,7 +743,7 @@ function LeaderboardHostPageContent() {
                         </div>
                       </div>
                       <div className="relative group/name1 text-center">
-                        <h2 className="text-2xl font-bold text-gray-900 mb-1 text-center whitespace-pre-line leading-tight">{formatPlayerName(champion.nickname)}</h2>
+                        <h2 className="text-2xl font-bold text-white mb-1 text-center whitespace-pre-line leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]">{formatPlayerName(champion.nickname)}</h2>
                         {champion.nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name1:opacity-100 group-hover/name1:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{champion.nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
                       <div className="mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-10 py-7 shadow-lg border-2 border-amber-700/40"><div className="text-5xl font-bold text-white text-center leading-none">{Math.min(champion.quizScore || 0, 100)}</div></div>
@@ -688,7 +808,7 @@ function LeaderboardHostPageContent() {
                             </div>
                             <div className="relative group/name min-w-0 flex-1">
                               <h4 className={`font-bold text-sm truncate cursor-help ${isEliminated ? 'text-red-300' : 'text-white'}`}>
-                                {player.nickname.length > 25 ? player.nickname.substring(0, 23) + '...' : player.nickname}
+                                {player.nickname.length > 25 ? player.nickname.substring(0, 23) + '…' : player.nickname}
                               </h4>
                               {player.nickname.length > 25 && (
                                 <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
