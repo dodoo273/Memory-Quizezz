@@ -32,7 +32,7 @@ export function QuizDetailDialog({ open, onOpenChange, quiz, onStart }: QuizDeta
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md">
+            <DialogContent className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-md [&>button:last-child]:hidden">
                 <DialogHeader>
                     <div className="inline-block bg-white border-2 border-black rounded px-4 py-2 mb-3 mx-auto">
                         <DialogTitle className="text-black font-bold text-xl pixel-font">

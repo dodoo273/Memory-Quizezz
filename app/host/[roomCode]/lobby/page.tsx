@@ -1276,7 +1276,7 @@ function LobbyPageContent() {
 
       {/* Invite Friends Dialog - WARNA BIRU (sesuai tema) */}
       <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
             {/* Tombol X di pojok kanan atas */}
             <button
@@ -1365,7 +1365,7 @@ function LobbyPageContent() {
       </Dialog>
       {/* Invite Groups Dialog - WARNA BIRU */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
             {/* Tombol X di pojok kanan atas */}
             <button
@@ -1488,7 +1488,7 @@ function LobbyPageContent() {
 
       {/* Leave Dialog */}
       <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0">
+        <DialogContent className="max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
             <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.leaveWarning')}</DialogTitle>
@@ -1503,7 +1503,7 @@ function LobbyPageContent() {
 
       {/* Kick Dialog */}
       <Dialog open={showKickDialog} onOpenChange={setShowKickDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0">
+        <DialogContent className="max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-red-500 to-red-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
             <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.kickPlayer')}</DialogTitle>

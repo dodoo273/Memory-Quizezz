@@ -469,7 +469,7 @@ function QuizSettingsPageContent() {
 
       {/* Confirm Back Dialog */}
       <Dialog open={showBackDialog} onOpenChange={setShowBackDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50">
+        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative pixel-dialog-container">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-gradient-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6">
