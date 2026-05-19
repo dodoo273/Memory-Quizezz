@@ -712,7 +712,7 @@ function QuizDetailDialog({
                 </div>
 
                 <div className="flex flex-col items-center justify-center border-l-2 border-black border-r-2">
-                  <Gamepad2 className="w-5 h-5 text-green-300 mb-1 animate-bounce drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
+                  <Gamepad2 className="w-5 h-5 text-green-300 mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
                   <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{timesPlayed}x</span>
                   <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
                     {t('selectQuiz.dialog.played')}

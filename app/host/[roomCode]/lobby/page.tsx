@@ -1238,10 +1238,13 @@ function LobbyPageContent() {
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                       {currentPlayers.map((player: any) => (
-                        <div key={player.id} className="bg-white border-2 border-black rounded p-2 relative">
+                        <div key={player.id} className="bg-white border-2 border-black rounded p-2 relative group">
                           {hostId && (
-                            <button onClick={() => { setPlayerToKick(player); setShowKickDialog(true) }} className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 border border-black rounded-full flex items-center justify-center hover:bg-red-600 z-10">
-                              <X className="h-3 w-3 text-white" />
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setPlayerToKick(player); setShowKickDialog(true) }}
+                              className="absolute -top-1 -right-1 flex items-center justify-center z-10 p-1 min-w-0 min-h-0 bg-transparent border-transparent sm:p-0 sm:w-5 sm:h-5 sm:bg-red-500 sm:border-solid sm:border sm:border-black sm:rounded-full sm:hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150"
+                            >
+                              <X className="h-4 w-4 text-black drop-shadow-md sm:drop-shadow-none sm:h-3 sm:w-3 sm:text-white" />
                             </button>
                           )}
                           <div className="flex flex-col items-center gap-1">
