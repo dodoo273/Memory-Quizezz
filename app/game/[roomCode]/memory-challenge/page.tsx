@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { MemoryGame } from "@/components/memory-game"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Target } from "lucide-react"
@@ -38,6 +38,33 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   const { room } = useRoom(params.roomCode)
   const gameMode = room?.settings?.gameMode || "easy"
   const targetMatches = gameMode === "hard" ? 10 : gameMode === "medium" ? 8 : 6
+  const shouldPromptUnloadRef = useRef(true)
+
+  const handleBeforeUnload = useCallback((event: BeforeUnloadEvent) => {
+    if (!shouldPromptUnloadRef.current) return
+
+    event.preventDefault()
+    event.returnValue = 'You must complete the memory game before leaving!'
+    return event.returnValue
+  }, [])
+
+  const handlePopState = useCallback((event: PopStateEvent) => {
+    if (!shouldPromptUnloadRef.current) return
+
+    window.history.forward()
+    window.history.pushState({ memoryGame: true, index: Date.now() }, '', window.location.href)
+    console.log('[Memory Challenge] Back navigation blocked - complete the game first!')
+  }, [])
+
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    if (
+      (event.altKey && event.key === 'ArrowLeft') ||
+      (event.key === 'Backspace' && (event.target as HTMLElement).tagName !== 'INPUT')
+    ) {
+      event.preventDefault()
+      console.log('[Memory Challenge] Back shortcut blocked!')
+    }
+  }, [])
 
   // Load player data from session manager
   useEffect(() => {
@@ -86,36 +113,6 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
       window.history.pushState({ memoryGame: true, index: i }, '', currentUrl)
     }
 
-    // Handle back button press
-    const handlePopState = (event: PopStateEvent) => {
-      // Immediately go forward to prevent leaving
-      window.history.forward()
-
-      // Also push state to ensure we stay
-      window.history.pushState({ memoryGame: true, index: Date.now() }, '', currentUrl)
-
-      console.log('[Memory Challenge] Back navigation blocked - complete the game first!')
-    }
-
-    // Handle before unload (refresh/close tab)
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-      event.returnValue = 'You must complete the memory game before leaving!'
-      return 'You must complete the memory game before leaving!'
-    }
-
-    // Handle keyboard shortcuts
-    const handleKeyDown = (event: KeyboardEvent) => {
-      // Block Alt+Left (back), Backspace (back in some browsers)
-      if (
-        (event.altKey && event.key === 'ArrowLeft') ||
-        (event.key === 'Backspace' && (event.target as HTMLElement).tagName !== 'INPUT')
-      ) {
-        event.preventDefault()
-        console.log('[Memory Challenge] Back shortcut blocked!')
-      }
-    }
-
     window.addEventListener('popstate', handlePopState)
     window.addEventListener('beforeunload', handleBeforeUnload)
     window.addEventListener('keydown', handleKeyDown)
@@ -125,13 +122,12 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
       window.removeEventListener('beforeunload', handleBeforeUnload)
       window.removeEventListener('keydown', handleKeyDown)
     }
-  }, [gameCompleted])
+  }, [gameCompleted, handlePopState, handleBeforeUnload, handleKeyDown])
 
   // Monitor room status for game end
   useEffect(() => {
     if (room && room.status === "finished") {
-
-      // Redirect to result page for players
+      shouldPromptUnloadRef.current = false
       window.location.href = `/result?roomCode=${params.roomCode}`
     }
   }, [room?.status, params.roomCode])
@@ -145,8 +141,8 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         try {
           const currentRoom = await roomManager.getRoom(params.roomCode)
           if (currentRoom && currentRoom.status === "finished") {
-
             clearInterval(gameEndPolling)
+            shouldPromptUnloadRef.current = false
             window.location.href = `/result?roomCode=${params.roomCode}`
           }
         } catch (error) {

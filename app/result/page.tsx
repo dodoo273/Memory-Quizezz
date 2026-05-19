@@ -287,7 +287,7 @@ function ResultPageContent() {
         const unsub = await roomManager.subscribe(roomCode, (updatedRoom) => {
           if (updatedRoom) {
             setRoom(updatedRoom)
-            
+
             // Find current player
             let player = null
             if (typeof window !== 'undefined') {
@@ -299,7 +299,7 @@ function ResultPageContent() {
 
             if (player) {
               const allPlayers = updatedRoom.players.filter(p => !p.isHost)
-              
+
               const sortedPlayers = sortPlayersForLeaderboard(allPlayers, updatedRoom)
 
               const playerIndex = sortedPlayers.findIndex(p =>
@@ -486,7 +486,6 @@ function ResultPageContent() {
       }
     }
     return {
-      text: t('result.rankPlace', { rank }),
       icon: `#${rank}`,
       color: "from-cyan-400 to-blue-500",
       borderColor: "border-cyan-400/50",
@@ -658,19 +657,10 @@ function ResultPageContent() {
         <GameForSmartLogo />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-8 mt-10">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="flex items-center justify-center gap-3 mb-3">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-r from-yellow-400 to-amber-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-white" />
-            </div>
-            <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-white pixel-header-title">{t('result.gameResults')}</h1>
-          </div>
-        </div>
+      <div className="relative z-10 container mx-auto px-4 py-8 mt-1">
 
         {/* Player Result Card */}
-        <div className="max-w-md mx-auto mb-6">
+        <div className="max-w-md mx-auto mb-6 p-10">
           <div className="bg-gradient-to-br from-slate-800/35 to-slate-900/45 backdrop-blur-xl border-2 border-slate-400/25 rounded-lg p-6 pixel-lobby-card text-center relative shadow-2xl">
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-400/8 to-blue-400/8 rounded-lg blur-xl -z-10"></div>
             <div className="absolute inset-0 bg-gradient-to-t from-white/5 to-transparent rounded-lg"></div>
@@ -704,9 +694,22 @@ function ResultPageContent() {
               {playerRanking.player.nickname}
             </h2>
 
+            {/* Rank Display */}
+            <div className="mb-4">
+              <div
+                className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${isEliminated
+                  ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
+                  : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
+                  }`}
+              >
+                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
+              </div>
+
+            </div>
+
             {isEliminated && (
               <div
-                className="inline-flex items-center justify-center mb-4 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
+                className="inline-flex items-center justify-center mt-2 mb-2 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
                 role="status"
               >
                 <span className="text-sm sm:text-base font-black uppercase tracking-[0.2em] text-white">
@@ -715,33 +718,12 @@ function ResultPageContent() {
               </div>
             )}
 
-            {/* Rank Display */}
-            <div className="mb-4">
-              <div
-                className={`w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${
-                  isEliminated
-                    ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
-                    : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
-                }`}
-              >
-                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
-              </div>
-              <div
-                className={`text-lg sm:text-xl md:text-2xl font-bold drop-shadow-sm ${
-                  isEliminated
-                    ? "text-red-300"
-                    : `bg-gradient-to-r ${rankDisplay.color} bg-clip-text text-transparent`
-                }`}
-              >
-                {rankDisplay.text}
-              </div>
-            </div>
           </div>
         </div>
 
         {/* Stats Cards Grid */}
-        <div className="max-w-3xl mx-auto mb-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+        <div className="max-w-3xl mx-auto mb-8 ">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 -mt-10">
             {/* Card 1: Correct Answers / Total Questions */}
             <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
               <div className="flex items-center justify-center mb-2">
