@@ -424,7 +424,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
           <div className="text-base font-semibold text-red-300 flex items-center gap-2 bg-red-950/90 px-5 py-2.5 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm">
             <span className="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
-            {t("memoryGame.penaltyNextMiss")}
+            {t("lobby.penaltyNextMiss")}
           </div>
 
         </div>

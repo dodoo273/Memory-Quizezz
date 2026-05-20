@@ -256,7 +256,8 @@
         "roomNotFoundDesc": "قد تكون الغرفة مغلقة أو غادر المضيف",
         "initializing": "جاري التهيئة...",
         "creatingRoom": "جاري إنشاء الغرفة...",
-        "goingToMonitor": "الانتقال إلى صفحة المراقبة"
+        "goingToMonitor": "الانتقال إلى صفحة المراقبة",
+        "penaltyNextMiss": "خطأ واحد آخر = إعادة خلط البطاقات"
     },
     "pwa": {
         "installApp": "تثبيت التطبيق",
