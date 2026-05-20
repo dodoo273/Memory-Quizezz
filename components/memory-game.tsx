@@ -32,9 +32,20 @@ interface MemoryGameProps {
   disabled?: boolean
   roomCode?: string // Added for persistence
   gameMode?: "easy" | "medium" | "hard"
+  timeElapsedMs?: number
 }
 
-export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy" }: MemoryGameProps) {
+function formatTimeElapsed(ms: number) {
+  const totalSeconds = Math.max(0, Math.floor(ms / 1000))
+  const minutes = Math.floor(totalSeconds / 60)
+  const seconds = totalSeconds % 60
+  const mm = String(minutes).padStart(2, "0")
+  const ss = String(seconds).padStart(2, "0")
+  return `${mm}:${ss}`
+}
+
+
+export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy", timeElapsedMs = 0 }: MemoryGameProps) {
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [showAll, setShowAll] = useState(true)
@@ -69,7 +80,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
           let expectedLength = 12
           if (gameMode === "medium") expectedLength = 16
           if (gameMode === "hard") expectedLength = 20
-          
+
           if (parsed.cards && Array.isArray(parsed.cards) && parsed.cards.length === expectedLength) {
             // Restore saved cards state
             setCards(parsed.cards.map((c: any) => ({
@@ -101,12 +112,12 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
     const gameAnimalsAdjusted = []
     for (let i = 0; i < pairsCount; i++) {
-       const img = animalImages[i % animalImages.length]
-       gameAnimalsAdjusted.push({ 
-           name: i >= animalImages.length ? `${img.name}_2` : img.name, 
-           src: img.src,
-           filter: i >= animalImages.length ? 'hue-rotate(180deg) saturate(1.5)' : 'none'
-       })
+      const img = animalImages[i % animalImages.length]
+      gameAnimalsAdjusted.push({
+        name: i >= animalImages.length ? `${img.name}_2` : img.name,
+        src: img.src,
+        filter: i >= animalImages.length ? 'hue-rotate(180deg) saturate(1.5)' : 'none'
+      })
     }
 
     const shuffledImages = [...gameAnimalsAdjusted, ...gameAnimalsAdjusted].sort(() => Math.random() - 0.5)
@@ -433,9 +444,15 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
       <div className="text-center mb-4 min-h-[24px]">
         {!showAll && (
           <div className="flex justify-center items-center gap-2 flex-wrap">
+            <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30 flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" />
+              TIME: {formatTimeElapsed(timeElapsedMs)}
+            </div>
+
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
               MATCHES: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
             </div>
+
             {combo > 1 && (
               <div className="text-xs text-yellow-400 bg-yellow-900/40 px-3 py-1 rounded-full border border-yellow-500/30 font-bold animate-pulse">
                 STREAK: {combo}

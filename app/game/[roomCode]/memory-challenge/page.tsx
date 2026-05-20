@@ -26,7 +26,10 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   const { t } = useTranslation()
   const [correctMatches, setCorrectMatches] = useState(0)
   const [gameCompleted, setGameCompleted] = useState(false)
-  // Removed timer - memory game is now an obstacle without time pressure
+
+  // Realtime stopwatch for memory game duration
+  const [timeElapsedMs, setTimeElapsedMs] = useState(0)
+
   const [gameWon, setGameWon] = useState(false)
   const [hasAccess, setHasAccess] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -239,6 +242,31 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
   // Removed timer countdown - memory game is now an obstacle without time pressure
 
+  // Timer realtime: hitung mundur berdasarkan setting host (totalTimeLimit)
+  // display tetap mm:ss. Jika tidak ada room.startedAt, fallback pakai Date.now() saat ini.
+  useEffect(() => {
+    if (gameCompleted) return
+    if (!room) return
+
+    const interval = setInterval(() => {
+      const now = Date.now()
+      const startedAtMs = room.startedAt ? new Date(room.startedAt).getTime() : new Date(room.createdAt).getTime()
+      const totalTimeLimitSeconds = (room.settings?.totalTimeLimit ?? 0) * 60
+      const elapsedSeconds = Math.floor((now - startedAtMs) / 1000)
+
+      // syncBuffer sama seperti calculateTimerState
+      const syncBuffer = 0.5
+      const remainingSeconds = Math.max(0, Math.floor(totalTimeLimitSeconds - elapsedSeconds + syncBuffer))
+      const remainingMs = remainingSeconds * 1000
+
+      // kita tampilkan sebagai mm:ss (waktu tersisa)
+      setTimeElapsedMs(remainingMs)
+    }, 250)
+
+    return () => clearInterval(interval)
+  }, [gameCompleted, room])
+
+
   // Completion logic is now handled in handleCorrectMatch to avoid race conditions
 
   const handleGameEnd = async () => {
@@ -341,6 +369,8 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
 
   const handleCorrectMatch = async () => {
+
+
     const newCount = correctMatches + 1
 
     // Progress memory game sekarang hanya disimpan secara lokal (LocalStorage)
@@ -481,7 +511,13 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         {/* Memory Game */}
         {!gameCompleted ? (
           <div className="max-w-2xl mx-auto">
-            <MemoryGame onCorrectMatch={handleCorrectMatch} disabled={gameCompleted} roomCode={params.roomCode} gameMode={room?.settings?.gameMode || "easy"} />
+            <MemoryGame
+              onCorrectMatch={handleCorrectMatch}
+              disabled={gameCompleted}
+              roomCode={params.roomCode}
+              gameMode={room?.settings?.gameMode || "easy"}
+              timeElapsedMs={timeElapsedMs}
+            />
           </div>
         ) : (
           <div className="max-w-md mx-auto text-center animate-fade-in-up">
