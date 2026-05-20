@@ -14,8 +14,7 @@ import {
   type QuizMemoryProgress
 } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 
 interface MemoryChallengePageProps {
   params: {
@@ -472,18 +471,9 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         </svg>
       </div>
 
-      {/* Fixed Corner Logos */}
-      {/* Top-left Memory Quiz Logo */}
-      <div className="fixed top-4 left-4 z-20">
-        <MemoryQuizLogo noLink />
-      </div>
+      <PageCornerLogos memoryQuizNoLink position="fixed" />
 
-      {/* Top-right GameForSmart Logo */}
-      <div className="fixed top-4 right-4 z-20">
-        <GameForSmartLogo />
-      </div>
-
-      <div className="relative z-10 container mx-auto px-4 py-8 pt-24 sm:pt-28 md:pt-32">
+      <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
 
 
         {/* Game Result modal removed - direct redirect after completion */}

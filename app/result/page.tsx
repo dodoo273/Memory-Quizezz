@@ -9,8 +9,7 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import {
@@ -712,13 +711,7 @@ function ResultPageContent() {
         document.body
       )}
 
-      {/* Logos */}
-      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-20">
-        <MemoryQuizLogo />
-      </div>
-      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-20">
-        <GameForSmartLogo />
-      </div>
+      <PageCornerLogos />
 
       <div className="relative z-10 container mx-auto px-4 py-8 mt-1">
 

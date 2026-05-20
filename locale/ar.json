@@ -78,7 +78,8 @@
         "leave": "مغادرة",
         "kick": "طرد",
         "prev": "السابق",
-        "tryAgain": "حاول مرة أخرى"
+        "tryAgain": "حاول مرة أخرى",
+        "error": "خطأ"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -236,6 +237,7 @@
         "findAllMatchingPairs": "اعثر على جميع الأزواج المتطابقة للمتابعة!",
         "loadingQuiz": "جاري تحميل الاختبار...",
         "redirectingToResults": "جاري التوجيه إلى النتائج...",
+        "redirectingToLeaderboard": "جاري التوجيه إلى لوحة المتصدرين...",
         "redirectingToQuiz": "جاري التوجيه إلى الاختبار...",
         "room": "غرفة:",
         "champions": "الأبطال",
@@ -366,7 +368,15 @@
         "leaveRoomTitle": "مغادرة الغرفة؟",
         "leaveRoomDesc": "هل أنت متأكد أنك تريد مغادرة هذه الغرفة؟",
         "gameStartingSoon": "ستبدأ اللعبة قريباً...",
-        "waitingForHost": "في انتظار المضيف لبدء اللعبة..."
+        "waitingForHost": "في انتظار المضيف لبدء اللعبة...",
+        "playersInRoom": "لاعب في الغرفة",
+        "you": "أنت",
+        "host": "المضيف",
+        "showingPlayers": "عرض {{count}} لاعب (محسن للأداء)"
+    },
+    "quiz": {
+        "wrongAnswer": "اجابة خاطئة",
+        "correctAnswerWas": "الاجابة الصحيحة كانت"
     },
     "result": {
         "roomCodeNotFound": "رمز الغرفة غير موجود",

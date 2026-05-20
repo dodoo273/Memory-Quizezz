@@ -21,9 +21,8 @@ import {
 import { useTranslation } from "react-i18next"
 import { supabase, quizApi, Quiz } from "@/lib/supabase"
 import { CachedImage } from "@/components/cached-image"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { BackButton } from "@/components/back-button"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import {
   Dialog,
   DialogContent,
@@ -374,19 +373,9 @@ export default function SelectQuizContent({
       <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
       <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-      <div className="relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pt-0 pb-4 sm:pb-8">
-        <div className="relative flex items-center justify-between gap-2 sm:gap-4 mb-0.5 sm:mb-1 pt-0">
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            {/* <BackButton href="/" /> */}
-            <div className="flex items-center gap-1 sm:gap-2 min-w-0 ">
-              <MemoryQuizLogo />
-            </div>
-          </div>
-          <div className="flex-shrink-0 -mt-1 sm:-mt-6">
-            <GameForSmartLogo className="mt-2 sm:mt-8" />
-          </div>
-        </div>
+      <PageCornerLogos zIndex="z-30" />
 
+      <div className={`relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pb-4 sm:pb-8 ${pageCornerLogoContentPadding}`}>
         <div className="mt-2 sm:mt-1 md:mt-2 lg:mt-3 min-w-0">
           <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
             {/* Search and Filter Section */}
@@ -809,10 +798,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
               side="top"
               className="bg-slate-950 text-white border-2 border-white rounded-none shadow-[6px_6px_0px_rgba(0,0,0,1)] max-w-[280px] text-[10px] pixel-font p-3 animate-in zoom-in-90 duration-200"
             >
-              <div className="relative">
-                {quiz.title}
-                <div className="absolute -bottom-4 left-4 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white"></div>
-              </div>
+              {quiz.title}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
@@ -843,8 +829,8 @@ function PaginationButton({ onClick, disabled, icon }: any) {
 function QuizCardSkeleton() {
   return (
     <div className="bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-4 flex flex-col justify-end gap-3 animate-pulse">
-      <div className="absolute top-2 left-2 w-20 h-5 bg-white/10 rounded-full"></div>
-      <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/10"></div>
+      {/* <div className="absolute top-2 left-2 w-20 h-5 bg-white/10 rounded-full"></div> */}
+      {/* <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/10"></div> */}
       <div className="w-full h-6 bg-white/20 mb-2"></div>
       <div className="w-2/3 h-6 bg-white/20 mb-4"></div>
       <div className="flex gap-2">

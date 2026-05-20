@@ -23,8 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import {
@@ -673,13 +672,9 @@ function MonitorPageContent() {
           </div>
         </div>
 
-        <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8">
-          {/* DIV Atas: Logo MemoryQuiz (kiri) & GameForSmart (kanan) */}
-          <div className="flex flex-row items-center justify-between w-full mb-6">
-            <MemoryQuizLogo noLink />
-            <GameForSmartLogo />
-          </div>
+        <PageCornerLogos memoryQuizNoLink />
 
+        <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-8 ${pageCornerLogoContentPadding}`}>
           {/* DIV Bawah: Player Counter, Time, dan End Game (sejajar dengan jarak ideal) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-6 sm:mb-8 gap-4">
             {/* Kiri: Player Counter + Time */}

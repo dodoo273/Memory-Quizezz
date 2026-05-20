@@ -16,9 +16,8 @@ import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { QRScanner } from "@/components/qr-scanner"
 import { useToast } from "@/hooks/use-toast"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { BackButton } from "@/components/back-button"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { useTranslation } from "react-i18next"
 
 function JoinPageContent() {
@@ -423,15 +422,9 @@ function JoinPageContent() {
         <div className="scanlines"></div>
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-2 sm:py-4">
-        <div className="absolute top-2 right-2 sm:top-4 sm:right-4 z-20">
-          <GameForSmartLogo />
-        </div>
+      <PageCornerLogos />
 
-        <div className="flex items-center gap-2 sm:gap-4">
-          <MemoryQuizLogo className="h-8 sm:h-12" />
-        </div>
-
+      <div className={`relative z-10 container mx-auto px-4 py-2 sm:py-4 ${pageCornerLogoContentPadding}`}>
         <div className="max-w-md mx-auto mt-6 sm:-mt-10">
           <div className="relative pixel-card-container">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-card-shadow"></div>

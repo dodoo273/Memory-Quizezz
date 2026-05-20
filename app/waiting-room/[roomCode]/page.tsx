@@ -13,8 +13,7 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { useTranslation } from "react-i18next"
 import { PageTitle } from '@/components/PageTitle'
 
@@ -460,20 +459,9 @@ export default function WaitingRoomPage() {
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-        <div className="relative z-10 w-full px-2 sm:px-4 pt-3 sm:pt-4 md:pt-6">
-          <div className="flex items-center justify-between gap-1 sm:gap-2">
-            <div className="flex items-center gap-1 sm:gap-2 flex-1 min-w-0">
-              <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-                <MemoryQuizLogo />
-              </div>
-            </div>
-            <div className="shrink-0">
-              <GameForSmartLogo />
-            </div>
-          </div>
-        </div>
+        <PageCornerLogos />
 
-        <div className="relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8">
+        <div className={`relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 ${pageCornerLogoContentPadding}`}>
           {/* New Player Joined Animation */}
           {showPlayerJoinedAnimation && (
             <div className="fixed top-2 sm:top-4 left-1/2 transform -translate-x-1/2 z-50 animate-bounce w-[90%] sm:w-auto max-w-sm">
@@ -556,8 +544,14 @@ export default function WaitingRoomPage() {
                   {/* Current Player Card */}
                   {playerInfo && (
                     <div className="mb-3 sm:mb-4 md:mb-6">
-                      <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card">
-                        <div className="flex items-center gap-2 sm:gap-3">
+                      <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card relative overflow-hidden">
+                        {/* YOU badge */}
+                        <div className="absolute top-1.5 right-2 sm:top-2 sm:right-3 z-10">
+                          <span className="inline-block bg-blue-600 border-2 border-black text-white font-black text-[8px] sm:text-[9px] px-2 py-0.5 rounded pixel-font tracking-wider shadow-[2px_2px_0px_rgba(0,0,0,1)]">
+                            {t('waitingRoom.you')}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 sm:gap-3 pr-12 sm:pr-16">
                           <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center overflow-hidden shrink-0">
                             <RobustGoogleAvatar
                               avatarUrl={playerInfo.avatar}

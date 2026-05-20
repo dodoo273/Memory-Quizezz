@@ -15,8 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { BackButton } from "@/components/back-button"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { PageTitle } from '@/components/PageTitle'
 
 
@@ -303,18 +302,9 @@ function QuizSettingsPageContent() {
         <PixelBackgroundElements />
       </div>
 
-      <div className="relative z-10 container mx-auto px-4 py-4 sm:py-1">
-        {/* Pixel Header */}
-        <div className="flex items-center gap-2 sm:gap-4 mb-6 sm:mb-2">
-          <div className="flex items-center gap-1 sm:gap-2 min-w-0">
-            <MemoryQuizLogo noLink />
-          </div>
-        </div>
+      <PageCornerLogos memoryQuizNoLink />
 
-        <div className="flex-shrink-0 -mt-2 sm:-mt-2 absolute top-4 sm:top-2 right-4">
-          <GameForSmartLogo />
-        </div>
-
+      <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-1 ${pageCornerLogoContentPadding}`}>
         {/* Quiz Settings */}
         <div className="max-w-md mx-auto">
           {/* Pixel Settings Card */}

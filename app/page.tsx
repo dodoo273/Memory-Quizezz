@@ -14,6 +14,7 @@ import { usePwaInstall } from "@/hooks/use-pwa-install"
 import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
@@ -158,127 +159,128 @@ export default function HomePage() {
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
 
-      {/* Logo GameForSmart - Top Left */}
-      <div className="absolute top-4 left-4 z-50">
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-50">
         <GameForSmartLogo />
       </div>
 
-      {/* Top Right Menu */}
-      <div className="absolute top-4 right-4 z-50 menu-container">
-        <div className="relative flex items-center gap-2">
-          {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
-          {user && profile && (
-            <div className="hidden sm:flex">
-              <UserProfileComponent
-                userProfile={profile}
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-              />
-            </div>
-          )}
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-50 flex items-start gap-2 sm:gap-3">
 
-          {/* Hamburger Menu Button */}
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
-          >
-            {isMenuOpen ? (
-              <X className="w-6 h-6 text-white" />
-            ) : (
-              <Menu className="w-6 h-6 text-white" />
+        <div className="menu-container relative">
+          <div className="relative flex items-center gap-2">
+            {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
+            {user && profile && (
+              <div className="hidden sm:flex">
+                <UserProfileComponent
+                  userProfile={profile}
+                  onClick={() => setIsMenuOpen(!isMenuOpen)}
+                />
+              </div>
             )}
-          </button>
-        </div>
 
-        {/* Dropdown Menu */}
-        {isMenuOpen && (
-          <div className="cursor-pointer absolute top-14 right-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
-            <div className="py-2">
-              {/* User Profile Header — shown on mobile inside dropdown */}
-              {user && profile && (
-                <div className="sm:hidden flex items-center gap-3 px-4 py-3 border-b border-purple-500/40">
-                  {/* Avatar */}
-                  {profile.avatar_url ? (
-                    <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-purple-400 flex-shrink-0">
-                      <img
-                        src={profile.avatar_url}
-                        alt={profile.nickname || 'User'}
-                        className="w-full h-full object-cover"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-9 h-9 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full border-2 border-purple-200 flex items-center justify-center flex-shrink-0">
-                      <span className="text-white font-bold text-xs pixel-font">
-                        {(profile.nickname || profile.fullname || profile.username || profile.email || '?').charAt(0).toUpperCase()}
+            {/* Hamburger Menu Button */}
+            <button
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              className="cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
+            >
+              {isMenuOpen ? (
+                <X className="w-6 h-6 text-white" />
+              ) : (
+                <Menu className="w-6 h-6 text-white" />
+              )}
+            </button>
+          </div>
+
+          {/* Dropdown Menu */}
+          {isMenuOpen && (
+            <div className="cursor-pointer absolute top-14 right-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
+              <div className="py-2">
+                {/* User Profile Header — shown on mobile inside dropdown */}
+                {user && profile && (
+                  <div className="sm:hidden flex items-center gap-3 px-4 py-3 border-b border-purple-500/40">
+                    {/* Avatar */}
+                    {profile.avatar_url ? (
+                      <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-purple-400 flex-shrink-0">
+                        <img
+                          src={profile.avatar_url}
+                          alt={profile.nickname || 'User'}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                        />
+                      </div>
+                    ) : (
+                      <div className="w-9 h-9 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full border-2 border-purple-200 flex items-center justify-center flex-shrink-0">
+                        <span className="text-white font-bold text-xs pixel-font">
+                          {(profile.nickname || profile.fullname || profile.username || profile.email || '?').charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    {/* Name - truncated */}
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-white font-bold text-[10px] pixel-font leading-tight truncate max-w-[130px]">
+                        {profile.nickname || profile.fullname || profile.username || profile.email || 'User'}
                       </span>
                     </div>
-                  )}
-                  {/* Name - truncated */}
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-white font-bold text-[10px] pixel-font leading-tight truncate max-w-[130px]">
-                      {profile.nickname || profile.fullname || profile.username || profile.email || 'User'}
-                    </span>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Language Selection */}
-              <LanguageSelector onClose={() => setIsMenuOpen(false)} />
+                {/* Language Selection */}
+                <LanguageSelector onClose={() => setIsMenuOpen(false)} />
 
-              {/* Divider */}
-              <div className="border-t border-purple-500/40 my-1"></div>
+                {/* Divider */}
+                <div className="border-t border-purple-500/40 my-1"></div>
 
-              {/* Install App */}
-              {canInstall && (
-                <>
-                  <button
-                    onClick={() => {
-                      triggerInstall()
-                      setIsMenuOpen(false)
-                    }}
-                    className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
-                  >
-                    <Download className="w-4 h-4 text-white" />
-                    <span className="text-white font-bold text-[10px] pixel-font">{t('pwa.installApp')}</span>
-                  </button>
-                  <div className="border-t border-purple-500/40 my-1"></div>
+                {/* Install App */}
+                {canInstall && (
+                  <>
+                    <button
+                      onClick={() => {
+                        triggerInstall()
+                        setIsMenuOpen(false)
+                      }}
+                      className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
+                    >
+                      <Download className="w-4 h-4 text-white" />
+                      <span className="text-white font-bold text-[10px] pixel-font">{t('pwa.installApp')}</span>
+                    </button>
+                    <div className="border-t border-purple-500/40 my-1"></div>
 
-                </>
-              )}
+                  </>
+                )}
 
 
-              {/* How to Play */}
-              <button
-                onClick={() => {
-                  setHowToPlayOpen(true)
-                  setIsMenuOpen(false)
-                }}
-                className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
-              >
-                <HelpCircle className="w-4 h-4 text-white" />
-                <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay')}</span>
-              </button>
-
-              {/* Divider */}
-              <div className="border-t border-purple-500/40 my-1"></div>
-
-              {user ? (
+                {/* How to Play */}
                 <button
-                  onClick={handleLogoutClick}
+                  onClick={() => {
+                    setHowToPlayOpen(true)
+                    setIsMenuOpen(false)
+                  }}
                   className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
                 >
-                  <LogIn className="w-4 h-4 text-white" />
-                  <span className="text-white font-bold text-[10px] pixel-font">{t('menu.logout')}</span>
+                  <HelpCircle className="w-4 h-4 text-white" />
+                  <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay')}</span>
                 </button>
-              ) : (
-                <Link href="/login" className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3">
-                  <LogIn className="w-4 h-4 text-white" />
-                  <span className="text-white font-bold text-[10px] pixel-font">{t('menu.login')}</span>
-                </Link>
-              )}
+
+                {/* Divider */}
+                <div className="border-t border-purple-500/40 my-1"></div>
+
+                {user ? (
+                  <button
+                    onClick={handleLogoutClick}
+                    className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
+                  >
+                    <LogIn className="w-4 h-4 text-white" />
+                    <span className="text-white font-bold text-[10px] pixel-font">{t('menu.logout')}</span>
+                  </button>
+                ) : (
+                  <Link href="/login" className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3">
+                    <LogIn className="w-4 h-4 text-white" />
+                    <span className="text-white font-bold text-[10px] pixel-font">{t('menu.login')}</span>
+                  </Link>
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Pixel Grid Background */}

@@ -16,6 +16,7 @@ import * as ReactWindow from 'react-window'
 const { FixedSizeGrid: Grid } = ReactWindow as any
 import { RobustGoogleAvatar } from '@/components/robust-google-avatar'
 import { Trophy, TrendingUp, TrendingDown } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 export interface VirtualizedPlayer {
     id: string
@@ -40,6 +41,7 @@ interface VirtualizedPlayerGridProps {
     itemWidth?: number
     itemHeight?: number
     className?: string
+
 }
 
 // Calculate total score for a player
@@ -63,6 +65,7 @@ const PlayerCard = React.memo(({
     rank: number
     onKick?: () => void
 }) => {
+    const { t } = useTranslation()
     const totalScore = getTotalScore(player)
 
     return (
@@ -117,8 +120,8 @@ const PlayerCard = React.memo(({
                 <div className="flex-1 min-w-0">
                     <div className="font-bold text-black text-xs truncate">
                         {player.nickname.toUpperCase()}
-                        {isCurrentPlayer && <span className="text-blue-600 ml-1">(YOU)</span>}
-                        {player.isHost && <span className="text-orange-600 ml-1">(HOST)</span>}
+                        {isCurrentPlayer && <span className="text-blue-600 ml-1">({t('waitingRoom.you')})</span>}
+                        {player.isHost && <span className="text-orange-600 ml-1">({t('waitingRoom.host')})</span>}
                     </div>
 
                     {showScores && (
@@ -151,6 +154,8 @@ export function VirtualizedPlayerGrid({
     itemHeight = 70,
     className = ''
 }: VirtualizedPlayerGridProps) {
+    const { t } = useTranslation()
+
     // Sort players by score if showing ranking
     const sortedPlayers = useMemo(() => {
         if (!showRanking) return players
@@ -229,7 +234,7 @@ export function VirtualizedPlayerGrid({
 
             {/* Player count indicator */}
             <div className="text-center mt-2 text-xs text-white/60">
-                Showing {players.length} players (virtualized for performance)
+                {t('waitingRoom.showingPlayers', { count: players.length }) || `Showing ${players.length} players (virtualized for performance)`}
             </div>
         </div>
     )
@@ -245,6 +250,8 @@ export function VirtualizedPlayerList({
     currentPlayerId?: string
     className?: string
 }) {
+    const { t } = useTranslation()
+
     // If few players, render normally
     if (players.length <= 20) {
         return (
@@ -274,10 +281,10 @@ export function VirtualizedPlayerList({
                                 <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm truncate">
                                     {player.nickname.toUpperCase()}
                                     {player.id === currentPlayerId && (
-                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">(YOU)</span>
+                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
                                     )}
                                     {player.isHost && (
-                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">(HOST)</span>
+                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
                                     )}
                                 </div>
                             </div>
@@ -320,10 +327,10 @@ export function VirtualizedPlayerList({
                                 <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm truncate">
                                     {player.nickname.toUpperCase()}
                                     {player.id === currentPlayerId && (
-                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">(YOU)</span>
+                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
                                     )}
                                     {player.isHost && (
-                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">(HOST)</span>
+                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
                                     )}
                                 </div>
                             </div>
@@ -333,8 +340,8 @@ export function VirtualizedPlayerList({
             </div>
 
             {/* Player count indicator */}
-            <div className="text-center mt-2 text-xs text-gray-500">
-                {players.length} players in room
+            <div className="text-center mt-3 pt-1 text-xs text-white">
+                {players.length} {t('waitingRoom.playersInRoom')}
             </div>
         </div>
     )

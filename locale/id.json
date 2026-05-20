@@ -78,7 +78,8 @@
     "Leave": "KELUAR",
     "prev": "SEBELUMNYA",
     "kick": "KELUARKAN",
-    "tryAgain": "Coba Lagi"
+    "tryAgain": "Coba Lagi",
+    "error": "error"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -236,6 +237,7 @@
     "findAllMatchingPairs": "Temukan semua pasangan yang cocok untuk melanjutkan!",
     "loadingQuiz": "Memuat kuis...",
     "redirectingToResults": "Mengalihkan ke hasil...",
+    "redirectingToLeaderboard": "Mengalihkan ke leaderboard...",
     "redirectingToQuiz": "Mengalihkan ke kuis...",
     "room": "Room:",
     "champions": "JUARA",
@@ -249,9 +251,9 @@
     "champion": "JUARA"
   },
   "pwa": {
-    "installApp": "Pasang Aplikasi",
-    "installPrompt": "Pasang MemoryQuiz sekarang!",
-    "install": "Pasang",
+    "installApp": "Unduh Aplikasi",
+    "installPrompt": "Unduh MemoryQuiz sekarang!",
+    "install": "Unduh",
     "later": "Nanti"
   },
   "join": {
@@ -359,7 +361,15 @@
     "leaveRoomTitle": "KELUAR RUANG?",
     "leaveRoomDesc": "APAKAH ANDA YAKIN INGIN MENINGGALKAN RUANG INI?",
     "gameStartingSoon": "PERMAINAN AKAN SEGERA DIMULAI...",
-    "waitingForHost": "MENUNGGU HOST MEMULAI PERMAINAN..."
+    "waitingForHost": "MENUNGGU HOST MEMULAI PERMAINAN...",
+    "playersInRoom": "pemain dalam ruangan",
+    "you": "ANDA",
+    "host": "HOST",
+    "showingPlayers": "Menampilkan {{count}} pemain (virtualized untuk performa)"
+  },
+  "quiz": {
+    "wrongAnswer": "JAWABAN SALAH",
+    "correctAnswerWas": "JAWABAN YANG BENAR ADALAH"
   },
   "result": {
     "roomCodeNotFound": "Kode room tidak ditemukan",

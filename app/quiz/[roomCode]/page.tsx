@@ -20,8 +20,7 @@ import { participantsApi, isPlayersSupabaseConfigured, supabasePlayers } from "@
 import { supabase } from "@/lib/supabase"
 import { useTranslation } from "react-i18next"
 import { CountdownTimer } from "@/components/countdown-timer"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import Image from "next/image"
 import { PageTitle } from '@/components/PageTitle'
 import {
@@ -244,6 +243,57 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [gameStarted, room, isHost, params.roomCode])
 
+  const redirectHostToLeaderboard = useCallback(() => {
+    if (!params.roomCode) return
+    window.location.replace(`/host/leaderboad?roomCode=${params.roomCode}`)
+  }, [params.roomCode])
+
+  const broadcastGameEnded = useCallback(() => {
+    try {
+      if (typeof window === "undefined" || !params.roomCode) return
+      const broadcastChannel = new BroadcastChannel(`game-end-${params.roomCode}`)
+      broadcastChannel.postMessage({
+        type: "game-ended",
+        roomCode: params.roomCode,
+        timestamp: Date.now(),
+      })
+      broadcastChannel.close()
+    } catch {
+      // non-fatal
+    }
+  }, [params.roomCode])
+
+  const finishGameAsHost = useCallback(async () => {
+    if (!params.roomCode) return
+    try {
+      if (playerId) {
+        void scoreUpdateQueue.flushNow()
+        void roomManager.markPlayerFinished(
+          params.roomCode,
+          playerId,
+          score,
+          Math.max(questionsAnswered, questions.length),
+          correctAnswers
+        )
+      }
+      await roomManager.updateGameStatus(params.roomCode, "finished")
+      broadcastGameEnded()
+    } catch (error) {
+      console.error("[Quiz] finishGameAsHost error:", error)
+    } finally {
+      redirectHostToLeaderboard()
+    }
+  }, [
+    params.roomCode,
+    playerId,
+    score,
+    questionsAnswered,
+    questions.length,
+    correctAnswers,
+    broadcastGameEnded,
+    redirectHostToLeaderboard,
+  ])
+
   // Handle timer expiration
   const handleTimeUp = useCallback(async () => {
     if (timeUpHandled || redirecting) return
@@ -259,26 +309,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
       // Player calling this would overwrite the host's synced data
       if (isHost) {
-        console.log('[Quiz] Host calling updateGameStatus to finish game...')
-        await roomManager.updateGameStatus(params.roomCode, "finished")
-
-        let broadcastChannel: BroadcastChannel | null = null
-        try {
-          if (typeof window !== 'undefined') {
-            broadcastChannel = new BroadcastChannel(`game-end-${params.roomCode}`)
-            broadcastChannel.postMessage({
-              type: 'game-ended',
-              roomCode: params.roomCode,
-              timestamp: Date.now()
-            })
-          }
-        } finally {
-          if (broadcastChannel) {
-            broadcastChannel.close()
-          }
-        }
-
-        window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+        setGameFinished(true)
+        void finishGameAsHost()
       } else {
         // Player: Just redirect, don't update game status
         console.log('[Quiz] Player redirecting to result page...')
@@ -292,7 +324,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
       }
     }
-  }, [timeUpHandled, redirecting, params.roomCode, isHost])
+  }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost])
 
   const timerState = useSynchronizedTimer(room, undefined, handleTimeUp)
 
@@ -372,11 +404,26 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   // Monitor room status for game end
   useEffect(() => {
-    if (room && room.status === "finished" && !isHost) {
-
-      window.location.href = `/result?roomCode=${params.roomCode}`
+    if (room?.status === "finished" && params.roomCode) {
+      if (isHost) {
+        redirectHostToLeaderboard()
+      } else {
+        window.location.replace(`/result?roomCode=${params.roomCode}`)
+      }
     }
-  }, [room?.status, isHost, params.roomCode])
+  }, [room?.status, isHost, params.roomCode, redirectHostToLeaderboard])
+
+  // Fallback: jangan stuck di layar loading setelah quiz selesai
+  useEffect(() => {
+    if (!isHost || !params.roomCode) return
+    if (!redirecting && !gameFinished) return
+    const timeoutId = setTimeout(() => {
+      if (window.location.pathname.includes("/quiz/")) {
+        redirectHostToLeaderboard()
+      }
+    }, 2500)
+    return () => clearTimeout(timeoutId)
+  }, [redirecting, gameFinished, isHost, params.roomCode, redirectHostToLeaderboard])
 
 
 
@@ -793,7 +840,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
             if (isHost) {
               console.log('[Quiz] Host redirecting to leaderboard after memory return...')
-              window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+              setGameFinished(true)
+              void finishGameAsHost()
             } else {
               // Player: Just redirect
               console.log('[Quiz] Player redirecting to result after memory return...')
@@ -1064,10 +1112,16 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         }
       }
 
+      if (isHost) {
+        console.log("[Quiz] Host completed quiz — finishing game and redirecting to leaderboard")
+        broadcastProgress()
+        void finishGameAsHost()
+        return
+      }
+
       try {
-        // Pemain biasa: selesai lebih dulu → flush + mark sekali, lalu langsung ke /result (tanpa jeda 1.5s / retry panjang)
-        if (!isHost && playerId) {
-          console.log('[Quiz] 🏁 Player completed quiz — fast path to result')
+        if (playerId) {
+          console.log("[Quiz] Player completed quiz — fast path to result")
           await scoreUpdateQueue.flushNow()
           await roomManager.markPlayerFinished(
             params.roomCode,
@@ -1077,101 +1131,31 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             correctAnswers
           )
           try {
-            const raw = typeof window !== 'undefined' ? localStorage.getItem('currentPlayer') : null
+            const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
             const cp = raw ? JSON.parse(raw) : null
-            if (typeof window !== 'undefined') {
+            if (typeof window !== "undefined") {
               localStorage.setItem(
                 `quiz-last-result-${params.roomCode}`,
                 JSON.stringify({
                   at: Date.now(),
                   id: playerId,
-                  nickname: cp?.nickname || '',
-                  avatar: cp?.avatar || '',
+                  nickname: cp?.nickname || "",
+                  avatar: cp?.avatar || "",
                   quizScore: score,
                   questionsAnswered,
-                  correctAnswers
+                  correctAnswers,
                 })
               )
             }
           } catch {
             // ignore
           }
-          broadcastProgress()
-          window.location.href = resultUrl
-          return
         }
-
-        // Host (atau edge tanpa playerId): tetap pakai sinkronisasi lebih ketat + leaderboard
-        if (playerId) {
-          console.log('[Quiz] 🏁 Quiz completed (host path), marking player as finished...')
-          roomManager.markPlayerFinished(
-            params.roomCode,
-            playerId,
-            score,
-            Math.max(questionsAnswered, questions.length),
-            correctAnswers
-          )
-        }
-
-        await scoreUpdateQueue.flushNow()
-
-        if (playerId) {
-          const finalUpdate = async (attempt = 1, maxAttempts = 3) => {
-            try {
-              const success = await roomManager.markPlayerFinished(
-                params.roomCode,
-                playerId,
-                score,
-                Math.max(questionsAnswered, questions.length),
-                correctAnswers
-              )
-
-              if (success) {
-                const verifyRoom = await roomManager.getRoom(params.roomCode)
-                const currentPlayer = verifyRoom?.players.find(p => p.id === playerId)
-
-                if (currentPlayer && (currentPlayer.questionsAnswered || 0) >= questionsAnswered) {
-                  return true
-                }
-
-                throw new Error(`Verification failed on attempt ${attempt}`)
-              }
-              throw new Error(`Final update failed on attempt ${attempt}`)
-            } catch (error) {
-              console.error(`[Quiz] ❌ Final update failed (attempt ${attempt}):`, error)
-              if (attempt < maxAttempts) {
-                const delay = attempt * 1000
-                await new Promise(resolve => setTimeout(resolve, delay))
-                return finalUpdate(attempt + 1, maxAttempts)
-              }
-              return false
-            }
-          }
-
-          const updateSuccess = await finalUpdate()
-          if (!updateSuccess) {
-            console.error('[Quiz] 💥 All final update attempts failed, but continuing with redirect...')
-          }
-
-          await new Promise(resolve => setTimeout(resolve, 1500))
-        }
-
         broadcastProgress()
-
-        if (isHost) {
-          console.log('[Quiz] Host finished quiz, redirecting to leaderboard...')
-          window.location.href = leaderboardUrl
-        } else {
-          window.location.href = resultUrl
-        }
+        window.location.replace(resultUrl)
       } catch (error) {
-        console.error('[Quiz] ❌ Error in final sync:', error)
-        await new Promise(resolve => setTimeout(resolve, 2000))
-        if (isHost) {
-          window.location.href = leaderboardUrl
-        } else {
-          window.location.href = resultUrl
-        }
+        console.error("[Quiz] Error in player final sync:", error)
+        window.location.replace(resultUrl)
       }
     }
   }
@@ -1240,8 +1224,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               <Trophy className="w-6 h-6 text-white" />
             </div>
             <h2 className="text-xl font-bold text-white mb-2">QUIZ COMPLETED!</h2>
-            <p className="text-sm text-blue-200">{t('lobby.redirectingToResults')}</p>
-            <p className="text-xs text-blue-300 mt-2">Syncing final scores...</p>
+            <p className="text-sm text-blue-200">
+              {isHost ? t("lobby.redirectingToLeaderboard") : t("lobby.redirectingToResults")}
+            </p>
           </div>
         </div>
       </div>
@@ -1314,49 +1299,21 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           </div>
         </div>
 
-        <div className="relative z-10 container mx-auto px-4 py-8">
-          {/* Header with responsive layout */}
-          <div className="flex items-center justify-between gap-4 mb-6">
-            <div className="shrink-0">
-              <div className="min-w-0">
-                <Image
-                  src="/images/memoryquizv4.webp"
-                  alt="Memory Quiz Logo"
-                  width={240}
-                  height={72}
-                  className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
-                  priority
-                  draggable={false}
+        <PageCornerLogos />
+
+        <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
+          <div className="mb-6">
+            <div className="w-full max-w-xl mx-auto">
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
+                <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
+              </div>
+              <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
+                <div
+                  className="h-full bg-linear-to-r from-blue-400 to-purple-400 rounded-lg transition-all duration-300"
+                  style={{ width: `${progress}%` }}
                 />
               </div>
-            </div>
-
-            {/* Progress Bar in Header */}
-            <div className="flex-1 flex justify-center px-4">
-              <div className="w-full max-w-xl">
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
-                  <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
-                </div>
-                <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
-                  <div
-                    className="h-full bg-linear-to-r from-blue-400 to-purple-400 rounded-lg transition-all duration-300"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="shrink-0">
-              <Image
-                src="/images/gameforsmartlogo.webp"
-                alt="GameForSmart Logo"
-                width={240}
-                height={72}
-                className="h-12 sm:h-16 md:h-20 w-auto cursor-default hover:opacity-100 transition-opacity"
-                priority
-                draggable={false}
-              />
             </div>
           </div>
 
@@ -1443,11 +1400,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                     <button
                       key={index}
                       className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
-                        ? isCorrectAnswer
-                          ? "bg-green-500/20 border-green-400 text-green-300"
-                          : selectedAnswer === index
-                            ? "bg-red-500/20 border-red-400 text-red-300"
-                            : "bg-white/5 border-white/20 text-white"
+                        ? selectedAnswer === index
+                          ? isCorrectAnswer
+                            ? "bg-green-500/20 border-green-400 text-green-300"
+                            : "bg-red-500/20 border-red-400 text-red-300"
+                          : "bg-white/5 border-white/20 text-white"
                         : selectedAnswer === index
                           ? "bg-blue-500/20 border-blue-400 text-blue-300"
                           : "bg-white/5 border-white/20 text-white hover:bg-white/10"
@@ -1457,11 +1414,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                     >
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded border border-white flex items-center justify-center font-bold text-sm ${showResult
-                          ? isCorrectAnswer
-                            ? "bg-green-400 text-white"
-                            : selectedAnswer === index
-                              ? "bg-red-400 text-white"
-                              : "bg-gray-400 text-white"
+                          ? selectedAnswer === index
+                            ? isCorrectAnswer
+                              ? "bg-green-400 text-white"
+                              : "bg-red-400 text-white"
+                            : "bg-white/20 text-white"
                           : selectedAnswer === index
                             ? "bg-blue-400 text-white"
                             : "bg-white/20 text-white"
@@ -1510,9 +1467,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   )
                 })}
               </div>
+
+
             </div>
           </div>
-
         </div>
 
         <PixelBackgroundElements />

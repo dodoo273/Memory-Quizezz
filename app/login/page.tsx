@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import Image from "next/image"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { PageCornerLogos } from "@/components/page-corner-logos"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { useTranslation } from "react-i18next"
 
@@ -180,9 +180,7 @@ export default function LoginPage() {
 
       <div className="relative z-10 container mx-auto px-4 py-4 sm:py-8 min-h-screen flex flex-col justify-center">
         {/* Header */}
-        <div className="absolute top-4 right-4 z-50">
-          <GameForSmartLogo />
-        </div>
+        <PageCornerLogos zIndex="z-50" />
 
         {/* Login Form */}
         <div className="max-w-md mx-auto w-full">

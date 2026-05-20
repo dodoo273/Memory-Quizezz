@@ -15,9 +15,8 @@ import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { BackButton } from "@/components/back-button"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { supabase } from "@/lib/supabase"
 import { UsersIcon, Crown, Shield, User, Send, CheckCircle, Lock } from "lucide-react"
 import { FullscreenButton } from "@/components/FullscreenButton"
@@ -1004,21 +1003,11 @@ function LobbyPageContent() {
         <PixelBackgroundElements />
       </div>
 
-      <div className={`relative z-10 w-full px-4 pt-6 ${showQRModal ? 'blur-md' : ''}`}>
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
-            <div className="flex items-center gap-1 sm:gap-2 min-w-0 -mt-2">
-              <MemoryQuizLogo className="pointer-events-none cursor-default" />
-            </div>
-          </div>
-
-          <div className="shrink-0 -mt-2 sm:-mt-12">
-            <GameForSmartLogo />
-          </div>
-        </div>
+      <div className={showQRModal ? 'blur-md' : ''}>
+        <PageCornerLogos memoryQuizNoLink />
       </div>
 
-      <div className={`relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-4 sm:py-6 ${showQRModal ? 'blur-md' : ''}`}>
+      <div className={`relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-4 sm:py-6 ${pageCornerLogoContentPadding} ${showQRModal ? 'blur-md' : ''}`}>
         <div className="mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 items-start">
           <div className="relative pixel-lobby-container">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -1185,19 +1174,6 @@ function LobbyPageContent() {
 
                   {/* Kanan: Tombol START GAME & EXIT ROOM */}
                   <div className="flex flex-row items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
-                    {currentRoom && !gameStarted && (
-                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
-                        <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                        <button
-                          onClick={() => startGame()}
-                          disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
-                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
-                        >
-                          <Play className="h-4 w-4 shrink-0" />
-                          <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
-                        </button>
-                      </div>
-                    )}
 
                     {currentRoom && !gameStarted && (
                       <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
@@ -1212,6 +1188,20 @@ function LobbyPageContent() {
                         >
                           <X className="h-4 w-4 shrink-0" />
                           <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.exitRoom')}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {currentRoom && !gameStarted && (
+                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
+                        <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                        <button
+                          onClick={() => startGame()}
+                          disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
+                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
+                        >
+                          <Play className="h-4 w-4 shrink-0" />
+                          <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
                         </button>
                       </div>
                     )}
@@ -1255,9 +1245,9 @@ function LobbyPageContent() {
                               </div>
                               {player.nickname.length > 7 && (
                                 <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
-                                  <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded border border-black shadow-lg whitespace-nowrap">
+                                  <div className="relative bg-slate-950 text-white text-[10px] font-bold px-3 py-1.5 rounded-none border-2 border-white shadow-[6px_6px_0px_rgba(0,0,0,1)] whitespace-nowrap pixel-font animate-in zoom-in-90 duration-200">
                                     {player.nickname}
-                                    <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
+                                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white"></div>
                                   </div>
                                 </div>
                               )}
@@ -1270,11 +1260,13 @@ function LobbyPageContent() {
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between">
                         <Button onClick={goToPreviousPage} disabled={currentPage === 0} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          <ChevronLeft className="h-3 w-3" /> {t('common.prev')}
+                          <ChevronLeft className="h-3 w-3" />
+                          {/* {t('common.prev')} */}
                         </Button>
                         <span className="text-white text-xs pixel-font">{currentPage + 1} / {totalPages}</span>
                         <Button onClick={goToNextPage} disabled={currentPage === totalPages - 1} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          {t('common.next')} <ChevronRight className="h-3 w-3" />
+                          <ChevronRight className="h-3 w-3" />
+                          {/* {t('common.next')} <ChevronRight className="h-3 w-3" /> */}
                         </Button>
                       </div>
                     )}
