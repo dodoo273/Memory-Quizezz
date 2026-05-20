@@ -79,7 +79,8 @@
     "prev": "SEBELUMNYA",
     "kick": "KELUARKAN",
     "tryAgain": "Coba Lagi",
-    "error": "error"
+    "error": "error",
+    "login": "MASUK"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -235,6 +236,11 @@
     "remember": "Ingat: Memory dulu, lalu tiap 3 jawaban kuis → memory lagi sampai selesai",
     "memoryGame": "PERMAINAN MEMORI",
     "findAllMatchingPairs": "Temukan semua pasangan yang cocok untuk melanjutkan!",
+    "penaltyNextMiss": "1 kali salah lagi = kartu diacak",
+    "shuffling": "mengacak",
+    "combo": "KOMBO",
+    "matches": "MATCHES",
+    "streak": "STREAK",
     "loadingQuiz": "Memuat kuis...",
     "redirectingToResults": "Mengalihkan ke hasil...",
     "redirectingToLeaderboard": "Mengalihkan ke leaderboard...",
@@ -312,12 +318,16 @@
     "fetchError": "Gagal memuat daftar teman"
   },
   "leaderboard": {
-    "rank": "NOMER",
+    "pageTitle": "Leaderboard",
+    "rank": "JUARA",
     "player": "PEMAIN",
     "score": "SKOR",
     "time": "WAKTU",
     "statistics": "STATISTIK",
-    "podium": "PODIUM"
+    "podium": "PODIUM",
+    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}",
+    "failedToFetchSessionInfo": "Gagal mengambil informasi sesi",
+    "noRoomCodeAvailable": "Tidak ada kode room tersedia"
   },
   "login": {
     "signInWithGoogle": "Masuk dengan Google",
@@ -382,7 +392,7 @@
     "failedToLoad": "Gagal memuat hasil. Silakan coba lagi.",
     "secondPlace": "JUARA 2",
     "thirdPlace": "JUARA 3",
-    "rankPlace": "PERINGKAT {{rank}}",
+    "rankPlace": "JUARA {{rank}}",
     "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}\n\nPastikan Anda telah menyelesaikan game dan sesi tersimpan.",
     "noRoomCode": "Tidak ada kode room tersedia",
     "loadingResults": "MEMUAT HASIL...",

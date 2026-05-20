@@ -4,9 +4,10 @@ import { useState, useEffect, useRef } from "react"
 import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import { Sparkles, X, Star, Zap, AlertTriangle, Shuffle, Eye } from "lucide-react"
-
+import { useTranslation } from "react-i18next"
 
 // Animal images from memogame folder
+
 const animalImages = [
   { name: "cat", src: "/memogame/cat.webp" },
   { name: "cow", src: "/memogame/cow.webp" },
@@ -46,6 +47,8 @@ function formatTimeElapsed(ms: number) {
 
 
 export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy", timeElapsedMs = 0 }: MemoryGameProps) {
+  const { t } = useTranslation()
+
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [showAll, setShowAll] = useState(true)
@@ -410,7 +413,8 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none combo-text">
           <div className="text-4xl font-black text-yellow-400 drop-shadow-[0_4px_0_rgba(0,0,0,1)] flex items-center gap-2">
             <Zap className="w-8 h-8 fill-yellow-400" />
-            COMBO x{showCombo.value}
+            {t("combo")} x{showCombo.value}
+
           </div>
         </div>
       )}
@@ -420,8 +424,9 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
           <div className="text-base font-semibold text-red-300 flex items-center gap-2 bg-red-950/90 px-5 py-2.5 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm">
             <span className="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
-            1 more miss = shuffle
+            {t("memoryGame.penaltyNextMiss")}
           </div>
+
         </div>
       )}
 
@@ -434,7 +439,8 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
             </span>
-            shuffling
+            {t("shuffling")}
+
           </div>
         </div>
       )}
@@ -446,16 +452,19 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
           <div className="flex justify-center items-center gap-2 flex-wrap">
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" />
-              TIME: {formatTimeElapsed(timeElapsedMs)}
+              {t("time")}:{" "}{formatTimeElapsed(timeElapsedMs)}
+
             </div>
 
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
-              MATCHES: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
+              {t("matches")}: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
             </div>
+
 
             {combo > 1 && (
               <div className="text-xs text-yellow-400 bg-yellow-900/40 px-3 py-1 rounded-full border border-yellow-500/30 font-bold animate-pulse">
-                STREAK: {combo}
+                {t("streak")}: {combo}
+
               </div>
             )}
             {/* 🌀 Wrong Counter - Simple dots */}

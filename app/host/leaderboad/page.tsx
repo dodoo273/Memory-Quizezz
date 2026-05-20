@@ -320,8 +320,8 @@ function LeaderboardHostPageContent() {
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
         <div className="relative z-10 flex items-center justify-center min-h-screen">
           <div className="text-center">
-            <h2 className="text-xl font-bold text-white mb-2">ROOM NOT FOUND</h2>
-            <p className="text-sm text-red-200">Redirecting to home...</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('lobby.roomNotFound')}</h2>
+            <p className="text-sm text-red-200">{t('lobby.redirectingToHome')}</p>
           </div>
         </div>
       </div>
@@ -423,14 +423,14 @@ function LeaderboardHostPageContent() {
           window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
         } else {
           console.error("[Stats] No session found for game_pin:", roomCode)
-          alert(`No session found for game PIN: ${roomCode}`)
+          alert(t('leaderboard.sessionNotFound', { roomCode }))
         }
       } catch (err) {
         console.error("[Stats] Error:", err)
-        alert("Failed to fetch session information")
+        alert(t('leaderboard.failedToFetchSessionInfo'))
       }
     } else {
-      alert("No room code available")
+      alert(t('leaderboard.noRoomCodeAvailable'))
     }
   }
 
@@ -1014,7 +1014,7 @@ export default function LeaderboardHostPage() {
   const { t } = useTranslation()
   return (
     <>
-      <PageTitle title="Leaderboard" />
+      <PageTitle title={`Leaderboard | MemoryQuiz`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>

@@ -1565,7 +1565,7 @@ export default function LobbyPage() {
   const { t } = useTranslation()
   return (
     <>
-      <PageTitle title="Host Lobby" />
+      <PageTitle title={`Lobby Host | MemoryQuiz`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="relative z-10 text-center">

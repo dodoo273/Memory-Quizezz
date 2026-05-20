@@ -187,8 +187,10 @@ export default function LoginPage() {
           <div className="relative pixel-button-container">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6 sm:p-8">
-              <div className="flex justify-center mb-4">
-                <MemoryQuizLogo />
+              <div className="flex justify-center mb-6">
+                <span className="text-white text-2xl font-bold drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]">
+                  {t('menu.login')}
+                </span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">

@@ -240,6 +240,11 @@
     "remember": "Remember: Memory first, then every 3 quiz answers → memory again until finished",
     "memoryGame": "MEMORY GAME",
     "findAllMatchingPairs": "Find all matching pairs to continue!",
+    "penaltyNextMiss": "1 more miss = shuffle",
+    "shuffling": "shuffling",
+    "combo": "COMBO",
+    "matches": "MATCHES",
+    "streak": "STREAK",
     "loadingQuiz": "Loading quiz...",
     "redirectingToResults": "Redirecting to results...",
     "redirectingToLeaderboard": "Redirecting to leaderboard...",
@@ -318,12 +323,16 @@
     "preparingJoinPage": "PREPARING JOIN PAGE"
   },
   "leaderboard": {
+    "pageTitle": "Leaderboard",
     "rank": "RANK",
     "player": "PLAYER",
     "score": "SCORE",
     "time": "TIME",
     "statistics": "STATISTICS",
-    "podium": "PODIUM"
+    "podium": "PODIUM",
+    "sessionNotFound": "Session not found for game PIN: {{roomCode}}",
+    "failedToFetchSessionInfo": "Failed to fetch session information",
+    "noRoomCodeAvailable": "No room code available"
   },
   "login": {
     "signInWithGoogle": "Sign in with Google",

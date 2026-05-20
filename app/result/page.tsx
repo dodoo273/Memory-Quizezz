@@ -358,6 +358,7 @@ function ResultPageContent() {
         if (error) {
           console.error("[ResultPage] Supabase error:", error)
           alert(`${t('common.error')}: ${error.message}`)
+
           return
         }
 
@@ -662,7 +663,7 @@ function ResultPageContent() {
             {showHomeTooltip && (
               <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
                 <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
-                  {t('result.backToHome') || 'HOME'}
+                  {t('result.backToHome')}
                   <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
                 </div>
               </div>
@@ -694,7 +695,7 @@ function ResultPageContent() {
             {showStatTooltip && (
               <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
                 <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
-                  {t('leaderboard.statistics') || 'STATS'}
+                  {t('leaderboard.statistics')}
                   <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-blue-600"></div>
                 </div>
               </div>
@@ -786,7 +787,7 @@ function ResultPageContent() {
                 {playerRanking.totalScore}
               </div>
               <p className="text-[10px] sm:text-xs text-yellow-200/80 uppercase mt-1 tracking-wider">
-                {t('leaderboard.score') || 'SCORE'}
+                {t('leaderboard.score')}
               </p>
             </div>
 
@@ -801,7 +802,7 @@ function ResultPageContent() {
                 {formattedTime}
               </div>
               <p className="text-[10px] sm:text-xs text-cyan-200/80 uppercase mt-1 tracking-wider">
-                {t('result.timeSpent') || 'TIME'}
+                {t('result.timeSpent')}
               </p>
             </div>
 
@@ -816,7 +817,7 @@ function ResultPageContent() {
                 #{playerRanking.rank}
               </div>
               <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
-                {t('leaderboard.rank') || 'RANK'}
+                {t('leaderboard.rank')}
               </p>
             </div>
           </div>
@@ -890,7 +891,7 @@ export default function ResultPage() {
   const { t } = useTranslation()
   return (
     <>
-      <PageTitle title="Result" />
+      <PageTitle title={`Result | MemoryQuiz`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="relative z-10 flex items-center justify-center min-h-screen">
