@@ -853,7 +853,7 @@ function ResultPageContent() {
                 </div>
               </div>
               <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
-                #{playerRanking.rank}
+                {room?.status === "finished" ? `#${playerRanking.rank}` : "?"}
               </div>
               <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
                 {t('leaderboard.rank')}
