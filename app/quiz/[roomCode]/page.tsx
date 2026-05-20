@@ -155,6 +155,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const [rankingChanges, setRankingChanges] = useState<{ [key: string]: "up" | "down" | null }>({})
   const [zoomedImage, setZoomedImage] = useState<string | null>(null)
   const isUpdatingScore = useRef(false)
+  // 🔑 FIX: Track the last addAnswer() promise so we can await it before redirecting
+  // Without this, answers are saved fire-and-forget and the page redirects before Supabase write completes
+  const lastAnswerUpdateRef = useRef<Promise<boolean> | null>(null)
   const { room, loading } = useRoom(params.roomCode)
   const questionsInitialized = useRef(false)
 
@@ -905,9 +908,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     const statsQuestionId = cq.statsQuestionId ?? cq.id
     const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
 
-    // 🆕 Save answer to Supabase B for history (IDs selaras bank soal untuk GameForSmart stats)
+    // 🔑 FIX: Save promise to ref so we can await it before redirecting to result
+    // This prevents the "all answers skipped" bug where redirect fires before Supabase write completes
     if (playerId && cq) {
-      participantsApi.addAnswer(
+      lastAnswerUpdateRef.current = participantsApi.addAnswer(
         params.roomCode,
         playerId,
         {
@@ -920,7 +924,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         currentQuestion + 1,
         playerData?.nickname || 'Guest',
         playerData?.avatar || ''
-      ).catch(err => console.error('[Quiz] Error saving answer:', err))
+      ).catch(err => {
+        console.error('[Quiz] Error saving answer:', err)
+        return false
+      })
     }
 
 
@@ -949,6 +956,17 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     // Memory game ke-2 setelah 3 soal (benar/salah tidak masalah)
     if (shouldTriggerMemoryGameAfterAnswers(progressData, newQuestionsAnswered, questions.length)) {
+      // 🔑 FIX: Wait for addAnswer() to complete before redirecting to memory game
+      // Without this, the current answer might not be saved before navigation
+      if (lastAnswerUpdateRef.current) {
+        try {
+          await lastAnswerUpdateRef.current
+          console.log('[Quiz] ✅ Answer saved before memory game redirect')
+        } catch (e) {
+          console.warn('[Quiz] ⚠️ Answer save may have failed before memory redirect:', e)
+        }
+      }
+
       if (playerId) {
         await roomManager.updatePlayerScore(
           params.roomCode,
@@ -1121,7 +1139,21 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
       try {
         if (playerId) {
-          console.log("[Quiz] Player completed quiz — fast path to result")
+          console.log("[Quiz] Player completed quiz — waiting for last answer to be saved...")
+
+          // 🔑 FIX: Wait for the last addAnswer() promise to complete BEFORE redirecting
+          // This is the key fix: without this await, answers are still in-flight when
+          // the page navigates away, causing ALL answers to appear as "skipped" in stats
+          if (lastAnswerUpdateRef.current) {
+            try {
+              await lastAnswerUpdateRef.current
+              console.log('[Quiz] ✅ Last answer confirmed saved to Supabase')
+            } catch (e) {
+              console.warn('[Quiz] ⚠️ Last answer save may have failed:', e)
+            }
+          }
+
+          console.log("[Quiz] Player completed quiz — marking as finished")
           await scoreUpdateQueue.flushNow()
           await roomManager.markPlayerFinished(
             params.roomCode,

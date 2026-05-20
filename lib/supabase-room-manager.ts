@@ -384,7 +384,7 @@ class SupabaseRoomManager {
           isPlayersSupabaseConfigured() ? participantsApi.getParticipants(roomCode) : Promise.resolve([]),
           supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
         ])
-        
+
         sessionB = results[0]
         playersFromB = results[1] as GameParticipant[]
         sessionDataA = results[2].data
@@ -681,7 +681,7 @@ class SupabaseRoomManager {
         // Robust match: Search by ID or Nickname (trimmed/lowercase)
         const isMatchById = p.id === playerId
         const isMatchByNickname = updateData.nickname && (p.nickname.trim().toLowerCase() === updateData.nickname.trim().toLowerCase())
-        
+
         if (isMatchById || isMatchByNickname) {
           hasChanges = true
           console.log(`[SupabaseRoomManager] Local update for ${p.nickname} (ID: ${p.id}, Match: ${isMatchById ? 'ID' : 'Nickname'})`)
@@ -899,11 +899,11 @@ class SupabaseRoomManager {
         // Real check: does this room exist?
         const { data: verifyRoom } = await supabase.from('game_sessions').select('host_id').eq('game_pin', roomCode).single()
         if (verifyRoom) {
-             // If we are here, we might have a hostId discrepancy. Update anyway if pin matches
-             // for the sake of starting the game (pin is unique enough)
-             await supabase.from('game_sessions')
-               .update({ countdown_started_at: countdownStartTime, status: 'waiting' })
-               .eq('game_pin', roomCode)
+          // If we are here, we might have a hostId discrepancy. Update anyway if pin matches
+          // for the sake of starting the game (pin is unique enough)
+          await supabase.from('game_sessions')
+            .update({ countdown_started_at: countdownStartTime, status: 'waiting' })
+            .eq('game_pin', roomCode)
         }
       }
 
@@ -1024,12 +1024,14 @@ class SupabaseRoomManager {
                 const calculatedDuration = participantsForJsonb[index].duration
                 const normalizedAnswers = Array.isArray(p.answers)
                   ? p.answers.map((a: any) => ({
-                      id: a.id,
-                      correct: !!a.correct,
-                      answer_id: a.answer_id !== undefined && a.answer_id !== null ? String(a.answer_id) : '',
-                      question_id: a.question_id !== undefined && a.question_id !== null ? String(a.question_id) : '',
-                      timestamp: a.timestamp
-                    }))
+                    id: a.id,
+                    correct: !!a.correct,
+                    // IMPORTANT: jangan paksa String agar skema/tipe ID tetap konsisten
+                    // GameForSmart kemungkinan sensitif terhadap tipe (number vs string) dan nilai kosong.
+                    answer_id: a.answer_id !== undefined && a.answer_id !== null ? a.answer_id : null,
+                    question_id: a.question_id !== undefined && a.question_id !== null ? a.question_id : null,
+                    timestamp: a.timestamp
+                  }))
                   : []
                 return {
                   id: p.id,
@@ -1136,10 +1138,10 @@ class SupabaseRoomManager {
   async kickPlayer(roomCode: string, playerId: string, hostId: string): Promise<boolean> {
     try {
       console.log(`[SupabaseRoomManager] 👢 Kicking player ${playerId} from room ${roomCode}`)
-      
+
       // 1. Remove from database (A & B) using existing leaveRoom logic
       const removed = await this.leaveRoom(roomCode, playerId)
-      
+
       // 2. 🚀 PROFESSIONAL BROADCAST: Send an active kick signal via Supabase Realtime
       // This is the mindset professionals use for instant cross-device updates
       const channel = supabase.channel(`room-${roomCode}`)
@@ -1155,7 +1157,7 @@ class SupabaseRoomManager {
           await supabase.removeChannel(channel)
         }
       })
-      
+
       return removed
     } catch (error) {
       console.error('[SupabaseRoomManager] Error in professional kick:', error)
@@ -1286,8 +1288,8 @@ class SupabaseRoomManager {
       // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
       .on('broadcast', { event: 'player-kicked' }, (payload) => {
         console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
-        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, { 
-          detail: { playerId: payload.payload.playerId } 
+        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
+          detail: { playerId: payload.payload.playerId }
         })
         window.dispatchEvent(kickEvent)
       })

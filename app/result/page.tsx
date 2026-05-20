@@ -338,8 +338,48 @@ function ResultPageContent() {
     console.log("[ResultPage] Opening statistics")
     console.log("[ResultPage] roomCode (PIN):", roomCode)
 
-    // 🔥 PRIORITAS 1: Kalau sessionId sudah ada, langsung pakai
+    const timeoutMs = 12_000
+    const pollIntervalMs = 800
+    const start = Date.now()
+
+    const waitUntilStatsReady = async (sessionIdToWait: string) => {
+      while (Date.now() - start < timeoutMs) {
+        try {
+          const { data, error } = await supabase
+            .from('game_sessions')
+            .select('id,status,responses,participants')
+            .eq('id', sessionIdToWait)
+            .maybeSingle()
+
+          if (error) {
+            console.warn("[ResultPage] Poll stats ready - supabase error:", error)
+          } else if (data) {
+            const responses = Array.isArray(data.responses) ? data.responses : []
+            const participants = Array.isArray(data.participants) ? data.participants : []
+
+            // Kondisi "ready": minimal ada responses/answers yang tidak kosong
+            const hasAnyAnswers =
+              responses.some((r: any) => Array.isArray(r.answers) && r.answers.length > 0) ||
+              participants.some((p: any) => Array.isArray(p.answers) && p.answers.length > 0) ||
+              participants.some((p: any) => Array.isArray(p.responses) && p.responses.length > 0)
+
+            const isFinished = data.status === 'finished'
+
+            if (hasAnyAnswers && isFinished) return true
+          }
+        } catch (e) {
+          console.warn("[ResultPage] Poll stats ready exception:", e)
+        }
+
+        await new Promise((res) => setTimeout(res, pollIntervalMs))
+      }
+
+      return false
+    }
+
+    // 🔥 PRIORITAS 1: Kalau sessionId sudah ada, tunggu sebentar sampai responses/answers sync (kalau belum siap)
     if (sessionId) {
+      await waitUntilStatsReady(sessionId)
       window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
       return
     }
@@ -351,21 +391,20 @@ function ResultPageContent() {
 
         const { data, error } = await supabase
           .from('game_sessions')
-          .select('id')
+          .select('id,status')
           .eq('game_pin', roomCode)
           .maybeSingle()
 
         if (error) {
           console.error("[ResultPage] Supabase error:", error)
           alert(`${t('common.error')}: ${error.message}`)
-
           return
         }
 
         if (data?.id) {
           console.log("[ResultPage] ✅ Found session ID:", data.id)
-          // Simpan ke state untuk下次 akses lebih cepat
           setSessionId(data.id)
+          await waitUntilStatsReady(data.id)
           window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
         } else {
           console.warn("[ResultPage] ❌ No session found for game_pin:", roomCode)
