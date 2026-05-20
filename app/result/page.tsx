@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Percent, Maximize2, Minimize2 } from "lucide-react"
+import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -564,18 +564,15 @@ function ResultPageContent() {
   const playerScore = playerRanking.player.quizScore || 0
   const totalQuestionsCount = totalQuestions
 
-  // Hitung jumlah jawaban benar dan akurasi
+  // Hitung jumlah jawaban benar
   let correctCount = 0
-  let accuracy = 0
 
   if (playerScore > totalQuestionsCount && totalQuestionsCount > 0) {
     // Ini adalah skor persentase (0-100), konversi ke jumlah jawaban benar
     correctCount = Math.round((playerScore / 100) * totalQuestionsCount)
-    accuracy = playerScore // tetap persentase
   } else {
     // Ini adalah jumlah jawaban benar langsung
     correctCount = playerScore
-    accuracy = totalQuestionsCount > 0 ? Math.round((playerScore / totalQuestionsCount) * 100) : 0
   }
 
   // Pastikan correctCount tidak melebihi totalQuestions
@@ -583,10 +580,6 @@ function ResultPageContent() {
     correctCount = totalQuestionsCount
   }
 
-  // Pastikan accuracy tidak melebihi 100
-  if (accuracy > 100) {
-    accuracy = 100
-  }
 
   const formattedTime = playerRanking.player.timeSpent !== undefined
     ? `${Math.floor(playerRanking.player.timeSpent / 60).toString().padStart(2, '0')}:${(playerRanking.player.timeSpent % 60).toString().padStart(2, '0')}`
@@ -750,25 +743,12 @@ function ResultPageContent() {
               {playerRanking.player.nickname}
             </h2>
 
-            {/* Rank Display */}
-            <div className="mb-4">
-              <div
-                className={`px-14 w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-2 rounded-lg flex items-center justify-center shadow-lg border-2 ${isEliminated
-                  ? "bg-gradient-to-r from-red-700 to-rose-800 border-red-300/60 shadow-red-900/40"
-                  : `${rankDisplay.badgeClass} ${rankDisplay.glowColor} border-white`
-                  }`}
-              >
-                <span className="text-3xl sm:text-4xl font-black text-white drop-shadow-md">{rankDisplay.icon}</span>
-              </div>
-
-            </div>
-
             {isEliminated && (
               <div
                 className="inline-flex items-center justify-center mt-2 mb-2 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
                 role="status"
               >
-                <span className="text-sm sm:text-base font-black uppercase tracking-[0.2em] text-white">
+                <span className="text-xs sm:text-base font-black uppercase tracking-[0.2em] text-white">
                   {t("result.eliminated")}
                 </span>
               </div>
@@ -825,18 +805,18 @@ function ResultPageContent() {
               </p>
             </div>
 
-            {/* Card 4: Accuracy */}
+            {/* Card 4: Rank */}
             <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-purple-400/60">
               <div className="flex items-center justify-center mb-2">
                 <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
-                  <Percent className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
+                  <Medal className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
                 </div>
               </div>
               <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
-                {accuracy}%
+                #{playerRanking.rank}
               </div>
               <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
-                {t('result.accuracy') || 'ACCURACY'}
+                {t('leaderboard.rank') || 'RANK'}
               </p>
             </div>
           </div>
