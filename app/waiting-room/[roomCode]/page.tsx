@@ -16,6 +16,7 @@ import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { useTranslation } from "react-i18next"
 import { PageTitle } from '@/components/PageTitle'
+import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
 
 export default function WaitingRoomPage() {
   const { t } = useTranslation()
@@ -112,13 +113,18 @@ export default function WaitingRoomPage() {
 
   // Listen for game start and countdown
   useEffect(() => {
-    // 🚀 PROFESSIONAL PRE-LOAD: Redirect to quiz IMMEDIATELY when countdown starts
+    // 🔑 FIX: When countdown is detected, DON'T redirect immediately.
+    // Show CountdownTimer in this page, then redirect AFTER countdown finishes.
+    // Previously, redirect to /quiz happened immediately, which then triggered
+    // shouldRedirectToInitialMemory() → skipping the countdown display entirely.
     if (room?.status === "countdown" || (room?.countdownStartTime && !room?.gameStarted)) {
-      console.log('[WaitingRoom] 🚀 Countdown detected, redirecting for pre-loading...')
-      window.location.href = `/quiz/${roomCode}`
+      console.log('[WaitingRoom] 🕐 Countdown detected — showing timer here, will redirect after it ends')
+      setForceCountdown(true)
+      // Do NOT redirect here — let CountdownTimer call handleCountdownComplete when done
     } else if (room?.status === "quiz" && !gameStarting) {
+      // Game already started (countdown already passed) → go directly
       setGameStarting(true)
-      window.location.href = `/quiz/${roomCode}`
+      window.location.href = `/game/${roomCode}/memory-challenge`
     }
   }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode])
 
@@ -324,7 +330,12 @@ export default function WaitingRoomPage() {
   }
 
   const handleCountdownComplete = () => {
-    window.location.href = `/quiz/${roomCode}`
+    // 🔑 FIX: After countdown, initialize quiz progress then go to memory-challenge.
+    // We init progress here so canAccessMemoryChallenge() lets us in without a redirect loop.
+    // Flow: countdown ends → memory game → quiz (3 soal) → memory game → quiz → ...
+    console.log('[WaitingRoom] ✅ Countdown complete — initializing progress and going to memory challenge')
+    initQuizProgressForSession(roomCode)
+    window.location.href = `/game/${roomCode}/memory-challenge`
   }
 
   if (loading || !playerInfo) {

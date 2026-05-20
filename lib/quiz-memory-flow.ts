@@ -69,7 +69,9 @@ export function shouldTriggerMemoryGameAfterAnswers(
 
 export function canAccessMemoryChallenge(roomCode: string): boolean {
   const progress = getQuizProgress(roomCode)
-  if (!progress) return false
+  // 🔑 FIX: If no progress exists at all, this is the very first visit (brand new game).
+  // Allow access so the game flow works: countdown → memory game → quiz → ...
+  if (!progress) return true
 
   if (progress.pendingMemoryGame) return true
   if (progress.memoryGamesCompleted < 1) return true
