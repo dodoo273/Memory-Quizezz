@@ -748,10 +748,15 @@ function ResultPageContent() {
         <div className="hidden md:block md:fixed md:right-3 md:top-1/2 md:-translate-y-1/2 md:z-[99999]">
           <div className="relative group">
             <button
-              onClick={openPlayerStatistics}
+              onClick={() => {
+                // Disable stats access until game fully finished to prevent "skipped"/partial data
+                if (room?.status !== 'finished') return
+                void openPlayerStatistics()
+              }}
               onMouseEnter={() => setShowStatTooltip(true)}
               onMouseLeave={() => setShowStatTooltip(false)}
-              className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 sm:h-11 sm:w-11 md:h-12 md:w-12"
+              disabled={room?.status !== 'finished'}
+              className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 sm:h-11 sm:w-11 md:h-12 md:w-12 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 background: '#ec4899',
                 border: '2px solid black',
