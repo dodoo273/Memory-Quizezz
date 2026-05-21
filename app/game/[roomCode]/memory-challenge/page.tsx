@@ -409,8 +409,8 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Target className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">VALIDATING ACCESS...</h2>
-            <p className="text-sm text-blue-200">Checking memory game access</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t("memoryChallenge.validatingAccess")}</h2>
+            <p className="text-sm text-blue-200">{t("memoryChallenge.checkingMemory")}</p>
           </div>
         </div>
       </div>

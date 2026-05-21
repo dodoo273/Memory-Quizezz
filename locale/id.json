@@ -258,7 +258,9 @@
   },
   "memoryChallenge": {
     "unlocked": "TERBUKA!",
-    "returningToQuiz": "Kembali ke kuis..."
+    "returningToQuiz": "Kembali ke kuis...",
+    "validatingAcces": "Memvalidasi akses ke tantangan memori...",
+    "checkingMemory": "Memeriksa akses permainan memori"
   },
   "pwa": {
     "installApp": "Unduh Aplikasi",

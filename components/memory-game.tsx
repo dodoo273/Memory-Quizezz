@@ -413,7 +413,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none combo-text">
           <div className="text-4xl font-black text-yellow-400 drop-shadow-[0_4px_0_rgba(0,0,0,1)] flex items-center gap-2">
             <Zap className="w-8 h-8 fill-yellow-400" />
-            {t("combo")} x{showCombo.value}
+            {t("lobby.combo")} x{showCombo.value}
 
           </div>
         </div>
