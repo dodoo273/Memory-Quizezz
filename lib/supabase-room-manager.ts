@@ -1019,19 +1019,21 @@ class SupabaseRoomManager {
             })
 
             // 🆕 Build responses array with answers for history
+            // Untuk menghindari kasus "skipped" di GameForSmart,
+            // kita hanya masukkan answer yang punya question_id & answer_id.
             const responsesForJsonb = playersFromB
               .map((p, index) => {
                 const calculatedDuration = participantsForJsonb[index].duration
                 const normalizedAnswers = Array.isArray(p.answers)
-                  ? p.answers.map((a: any) => ({
-                    id: a.id,
-                    correct: !!a.correct,
-                    // IMPORTANT: jangan paksa String agar skema/tipe ID tetap konsisten
-                    // GameForSmart kemungkinan sensitif terhadap tipe (number vs string) dan nilai kosong.
-                    answer_id: a.answer_id !== undefined && a.answer_id !== null ? a.answer_id : null,
-                    question_id: a.question_id !== undefined && a.question_id !== null ? a.question_id : null,
-                    timestamp: a.timestamp
-                  }))
+                  ? p.answers
+                    .filter((a: any) => a && a.question_id !== undefined && a.answer_id !== undefined)
+                    .map((a: any) => ({
+                      id: a.id,
+                      correct: !!a.correct,
+                      answer_id: a.answer_id !== undefined && a.answer_id !== null ? a.answer_id : null,
+                      question_id: a.question_id !== undefined && a.question_id !== null ? a.question_id : null,
+                      timestamp: a.timestamp
+                    }))
                   : []
                 return {
                   id: p.id,

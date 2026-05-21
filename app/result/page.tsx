@@ -309,10 +309,28 @@ function ResultPageContent() {
 
               if (playerIndex !== -1) {
                 const playerObj = sortedPlayers[playerIndex]
-                setPlayerRanking({
-                  rank: playerIndex + 1,
-                  totalScore: playerObj.quizScore || 0,
-                  player: playerObj
+
+                // anti-overwrite: jika room sudah finished, jangan menurunkan nilai yang lebih tinggi
+                // (contoh: DB masih partial saat realtime update terjadi)
+                setPlayerRanking((prev) => {
+                  if (prev?.player && updatedRoom?.status === 'finished') {
+                    const prevCorrect = prev.player.correctAnswers ?? -1
+                    const nextCorrect = playerObj.correctAnswers ?? -1
+                    const prevScore = prev.totalScore ?? 0
+                    const nextScore = playerObj.quizScore ?? 0
+
+                    const shouldTakeNext =
+                      nextScore >= prevScore &&
+                      (prevCorrect === -1 || nextCorrect === -1 || nextCorrect >= prevCorrect)
+
+                    if (!shouldTakeNext) return prev
+                  }
+
+                  return {
+                    rank: playerIndex + 1,
+                    totalScore: playerObj.quizScore || 0,
+                    player: playerObj
+                  }
                 })
               }
             }
@@ -347,25 +365,39 @@ function ResultPageContent() {
         try {
           const { data, error } = await supabase
             .from('game_sessions')
-            .select('id,status,responses,participants')
+            .select('id,status,responses,participants,ended_at')
             .eq('id', sessionIdToWait)
             .maybeSingle()
 
           if (error) {
             console.warn("[ResultPage] Poll stats ready - supabase error:", error)
           } else if (data) {
+            const isFinished = data.status === 'finished'
+            if (!isFinished) {
+              await new Promise((res) => setTimeout(res, pollIntervalMs))
+              continue
+            }
+
             const responses = Array.isArray(data.responses) ? data.responses : []
             const participants = Array.isArray(data.participants) ? data.participants : []
 
-            // Kondisi "ready": minimal ada responses/answers yang tidak kosong
-            const hasAnyAnswers =
-              responses.some((r: any) => Array.isArray(r.answers) && r.answers.length > 0) ||
-              participants.some((p: any) => Array.isArray(p.answers) && p.answers.length > 0) ||
-              participants.some((p: any) => Array.isArray(p.responses) && p.responses.length > 0)
+            // lebih ketat: dianggap ready jika ada jawaban yang benar-benar tersimpan
+            // (untuk GameForSmart umumnya memakai responses/answers)
+            const totalAnswersInResponses = responses.reduce((acc: number, r: any) => {
+              const answers = Array.isArray(r?.answers) ? r.answers : []
+              return acc + answers.length
+            }, 0)
 
-            const isFinished = data.status === 'finished'
+            const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
+              const answers = Array.isArray(p?.answers) ? p.answers : []
+              return acc + answers.length
+            }, 0)
 
-            if (hasAnyAnswers && isFinished) return true
+            const hasEnoughAnswers =
+              totalAnswersInResponses > 0 || totalAnswersInParticipants > 0
+
+            // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
+            if (hasEnoughAnswers) return true
           }
         } catch (e) {
           console.warn("[ResultPage] Poll stats ready exception:", e)
@@ -601,24 +633,23 @@ function ResultPageContent() {
 
   // Calculate stats - PERBAIKAN
   const totalQuestions = getTotalQuestions(room)
-  const playerScore = playerRanking.player.quizScore || 0
+
+  // Gunakan sumber yang paling deterministik untuk correctCount
+  // (di DB seharusnya sudah tersimpan di field correctAnswers)
   const totalQuestionsCount = totalQuestions
 
-  // Hitung jumlah jawaban benar
-  let correctCount = 0
-
-  if (playerScore > totalQuestionsCount && totalQuestionsCount > 0) {
-    // Ini adalah skor persentase (0-100), konversi ke jumlah jawaban benar
-    correctCount = Math.round((playerScore / 100) * totalQuestionsCount)
-  } else {
-    // Ini adalah jumlah jawaban benar langsung
-    correctCount = playerScore
-  }
-
-  // Pastikan correctCount tidak melebihi totalQuestions
-  if (correctCount > totalQuestionsCount) {
-    correctCount = totalQuestionsCount
-  }
+  const playerCorrectAnswers = playerRanking.player.correctAnswers
+  const correctCount = typeof playerCorrectAnswers === 'number'
+    ? Math.max(0, Math.min(totalQuestionsCount, playerCorrectAnswers))
+    : (() => {
+      // fallback: jika correctAnswers belum ada, gunakan heuristic lama berbasis quizScore (persentase 0-100)
+      const playerScore = playerRanking.player.quizScore ?? 0
+      if (totalQuestionsCount <= 0) return 0
+      if (playerScore > totalQuestionsCount) {
+        return Math.max(0, Math.min(totalQuestionsCount, Math.round((playerScore / 100) * totalQuestionsCount)))
+      }
+      return Math.max(0, Math.min(totalQuestionsCount, playerScore))
+    })()
 
 
   const formattedTime = playerRanking.player.timeSpent !== undefined
