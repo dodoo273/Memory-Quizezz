@@ -800,18 +800,19 @@ function ResultPageContent() {
         {/* Stats Cards Grid */}
         <div className="max-w-3xl mx-auto mb-8 ">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 -mt-10">
-            {/* Card 1: Correct Answers / Total Questions */}
-            <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
+
+            {/* Card 4: Rank */}
+            <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-purple-400/60">
               <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
+                  <Medal className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
-                {correctCount}/{totalQuestions}
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
+                {room?.status === "finished" ? `#${playerRanking.rank}` : "?"}
               </div>
-              <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-1 tracking-wider">
-                {t('result.correctAnswers') || 'CORRECT'}
+              <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
+                {t('leaderboard.rank')}
               </p>
             </div>
 
@@ -830,6 +831,21 @@ function ResultPageContent() {
               </p>
             </div>
 
+            {/* Card 1: Correct Answers / Total Questions */}
+            <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
+              <div className="flex items-center justify-center mb-2">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
+                  <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                </div>
+              </div>
+              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
+                {correctCount}/{totalQuestions}
+              </div>
+              <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-1 tracking-wider">
+                {t('result.correctAnswers') || 'CORRECT'}
+              </p>
+            </div>
+
             {/* Card 3: Time Spent */}
             <div className="bg-gradient-to-br from-cyan-500/20 to-blue-600/20 backdrop-blur-sm border border-cyan-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-cyan-400/60">
               <div className="flex items-center justify-center mb-2">
@@ -845,20 +861,6 @@ function ResultPageContent() {
               </p>
             </div>
 
-            {/* Card 4: Rank */}
-            <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-purple-400/60">
-              <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
-                  <Medal className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
-                </div>
-              </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
-                {room?.status === "finished" ? `#${playerRanking.rank}` : "?"}
-              </div>
-              <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
-                {t('leaderboard.rank')}
-              </p>
-            </div>
           </div>
         </div>
       </div>
