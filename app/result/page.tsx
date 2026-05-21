@@ -98,7 +98,28 @@ function ResultPageContent() {
                 setSessionId(sessionData.id)
                 console.log("[ResultPage] Set sessionId to ULID:", sessionData.id)
               }
+
+              // Healer: jika data session belum punya avatar/nickname (misal join via link/QR),
+              // fallback ke localStorage currentPlayer yang berisi pilihan avatar & display name
+              if (typeof window !== 'undefined') {
+                try {
+                  const raw = localStorage.getItem('currentPlayer')
+                  if (raw) {
+                    const cp = JSON.parse(raw)
+                    if (cp && cp.id && cp.id === player?.id) {
+                      player = {
+                        ...player,
+                        nickname: player?.nickname || cp.nickname,
+                        avatar: player?.avatar || cp.avatar,
+                      }
+                    }
+                  }
+                } catch {
+                  // ignore
+                }
+              }
             }
+
           } catch (error) {
             console.warn("Error getting session data:", error)
           }
