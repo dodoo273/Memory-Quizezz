@@ -95,15 +95,12 @@ function QuizSettingsPageContent() {
           const total = Array.isArray(quizData?.questions) ? quizData.questions.length : 0
           setAvailableQuestionCount(total)
 
-          // Clamp selection based on the real quiz question count
+          // Always use 5 as default question count
           const maxAllowed = total > 0 ? Math.min(20, total) : 0
-          const next = String(
-            [5, 10, 20]
-              .filter(v => v <= maxAllowed)
-              .sort((a, b) => b - a)[0] ?? 5
-          )
+          // Default to "5", but if total questions less than 5, use total
+          const defaultCount = maxAllowed >= 5 ? "5" : String(maxAllowed)
+          setQuestionCount(defaultCount)
 
-          setQuestionCount(next)
           setIsLoadingQuiz(false)
           return
         }
@@ -120,13 +117,10 @@ function QuizSettingsPageContent() {
         const total = Array.isArray(localQuizData?.questions) ? localQuizData.questions.length : 0
         setAvailableQuestionCount(total)
 
+        // Always use 5 as default question count
         const maxAllowed = total > 0 ? Math.min(20, total) : 0
-        const next = String(
-          [5, 10, 20]
-            .filter(v => v <= maxAllowed)
-            .sort((a, b) => b - a)[0] ?? 5
-        )
-        setQuestionCount(next)
+        const defaultCount = maxAllowed >= 5 ? "5" : String(maxAllowed)
+        setQuestionCount(defaultCount)
       } else {
         // If neither found, create a fallback quiz object
         console.warn("[QuizSettings] Quiz not found in both Supabase and local data for ID:", quizId)
