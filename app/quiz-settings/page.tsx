@@ -28,6 +28,7 @@ function QuizSettingsPageContent() {
   const [hostId, setHostId] = useState<string | null>(null)
   const [timeLimit, setTimeLimit] = useState("5") // Default 5 menit
   const [questionCount, setQuestionCount] = useState("5") // Default 5 questions
+  const [availableQuestionCount, setAvailableQuestionCount] = useState<number>(0)
   const [gameMode, setGameMode] = useState<"easy" | "medium" | "hard">("easy") // Default easy
   const [quiz, setQuiz] = useState<any>(null)
   const [isCreatingRoom, setIsCreatingRoom] = useState(false)
@@ -76,53 +77,77 @@ function QuizSettingsPageContent() {
 
   useEffect(() => {
     const quizId = localStorage.getItem("selectedQuizId")
-    if (quizId) {
-      setSelectedQuiz(quizId)
+    if (!quizId) {
+      router.push("/select-quiz")
+      return
+    }
 
-      // Try to get quiz data from Supabase first (for UUIDs)
-      const fetchQuizData = async () => {
-        setIsLoadingQuiz(true)
-        try {
-          const quizData = await quizApi.getQuizById(quizId)
-          if (quizData) {
-            setQuiz(quizData)
-            setQuestionCount("5") // Default to 5 questions
-            setIsLoadingQuiz(false)
-            return
-          }
-        } catch (error) {
-          console.error("[QuizSettings] Error fetching quiz:", error)
+    setSelectedQuiz(quizId)
+
+    // Try to get quiz data from Supabase first (for UUIDs)
+    const fetchQuizData = async () => {
+      setIsLoadingQuiz(true)
+      try {
+        const quizData = await quizApi.getQuizById(quizId)
+        if (quizData) {
+          setQuiz(quizData)
+
+          const total = Array.isArray(quizData?.questions) ? quizData.questions.length : 0
+          setAvailableQuestionCount(total)
+
+          // Clamp selection based on the real quiz question count
+          const maxAllowed = total > 0 ? Math.min(20, total) : 0
+          const next = String(
+            [5, 10, 20]
+              .filter(v => v <= maxAllowed)
+              .sort((a, b) => b - a)[0] ?? 5
+          )
+
+          setQuestionCount(next)
+          setIsLoadingQuiz(false)
+          return
         }
-
-        // Fallback to local data (for short IDs like "math-basic")
-        const localQuizData = getQuizById(quizId)
-
-        if (localQuizData) {
-          setQuiz(localQuizData)
-          setQuestionCount("5") // Default to 5 questions
-        } else {
-          // If neither found, create a fallback quiz object
-          console.warn("[QuizSettings] Quiz not found in both Supabase and local data for ID:", quizId)
-          const fallbackQuiz = {
-            id: quizId,
-            title: "Custom Quiz",
-            description: "A custom quiz created by the host",
-            icon: "HelpCircle",
-            color: "bg-primary/10 text-primary",
-            difficulty: "Medium" as const,
-            questions: []
-          }
-          setQuiz(fallbackQuiz)
-          setQuestionCount("5") // Default question count
-        }
-        setIsLoadingQuiz(false)
+      } catch (error) {
+        console.error("[QuizSettings] Error fetching quiz:", error)
       }
 
-      fetchQuizData()
-    } else {
-      // Redirect to select quiz if no quizId
-      router.push("/select-quiz")
+      // Fallback to local data (for short IDs like "math-basic")
+      const localQuizData = getQuizById(quizId)
+
+      if (localQuizData) {
+        setQuiz(localQuizData)
+
+        const total = Array.isArray(localQuizData?.questions) ? localQuizData.questions.length : 0
+        setAvailableQuestionCount(total)
+
+        const maxAllowed = total > 0 ? Math.min(20, total) : 0
+        const next = String(
+          [5, 10, 20]
+            .filter(v => v <= maxAllowed)
+            .sort((a, b) => b - a)[0] ?? 5
+        )
+        setQuestionCount(next)
+      } else {
+        // If neither found, create a fallback quiz object
+        console.warn("[QuizSettings] Quiz not found in both Supabase and local data for ID:", quizId)
+        const fallbackQuiz = {
+          id: quizId,
+          title: "Custom Quiz",
+          description: "A custom quiz created by the host",
+          icon: "HelpCircle",
+          color: "bg-primary/10 text-primary",
+          difficulty: "Medium" as const,
+          questions: []
+        }
+        setQuiz(fallbackQuiz)
+        setAvailableQuestionCount(0)
+        setQuestionCount("5")
+      }
+
+      setIsLoadingQuiz(false)
     }
+
+    fetchQuizData()
   }, [router])
 
   // Handle back button with confirmation
@@ -335,9 +360,6 @@ function QuizSettingsPageContent() {
                         <h2 className="text-sm sm:text-lg font-bold text-black pixel-font leading-tight">
                           {quiz.title}
                         </h2>
-                        <p className="text-[9px] sm:text-[10px] text-gray-700 pixel-font leading-relaxed">
-                          {quiz.description}
-                        </p>
                       </div>
                     </div>
                   ) : null}
@@ -390,9 +412,13 @@ function QuizSettingsPageContent() {
                         <SelectValue placeholder="Select question count" />
                       </SelectTrigger>
                       <SelectContent className="bg-white border-2 border-black">
-                        <SelectItem value="5" className="pixel-font text-[10px]">5 {t('quizSettings.questionsShort')}</SelectItem>
-                        <SelectItem value="10" className="pixel-font text-[10px]">10 {t('quizSettings.questionsShort')}</SelectItem>
-                        <SelectItem value="20" className="pixel-font text-[10px]">20 {t('quizSettings.questionsShort')}</SelectItem>
+                        {[5, 10, 20]
+                          .filter(v => availableQuestionCount === 0 ? v === 5 : v <= availableQuestionCount)
+                          .map(v => (
+                            <SelectItem key={v} value={String(v)} className="pixel-font text-[10px]">
+                              {v} {t('quizSettings.questionsShort')}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                   </div>
