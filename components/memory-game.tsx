@@ -452,18 +452,18 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
           <div className="flex justify-center items-center gap-2 flex-wrap">
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" />
-              {t("time")}:{" "}{formatTimeElapsed(timeElapsedMs)}
+              {t("lobby.time")}:{" "}{formatTimeElapsed(timeElapsedMs)}
 
             </div>
 
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
-              {t("matches")}: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
+              {t("lobby.matches")}: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
             </div>
 
 
             {combo > 1 && (
               <div className="text-xs text-yellow-400 bg-yellow-900/40 px-3 py-1 rounded-full border border-yellow-500/30 font-bold animate-pulse">
-                {t("streak")}: {combo}
+                {t("lobby.streak")}: {combo}
 
               </div>
             )}

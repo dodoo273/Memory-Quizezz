@@ -256,6 +256,10 @@
     "gameResults": "HASIL PERMAINAN",
     "champion": "JUARA"
   },
+  "memoryChallenge": {
+    "unlocked": "TERBUKA!",
+    "returningToQuiz": "Kembali ke kuis..."
+  },
   "pwa": {
     "installApp": "Unduh Aplikasi",
     "installPrompt": "Unduh MemoryQuiz sekarang!",
@@ -330,6 +334,7 @@
     "noRoomCodeAvailable": "Tidak ada kode room tersedia"
   },
   "login": {
+    "login": "MASUK",
     "signInWithGoogle": "Masuk dengan Google",
     "or": "ATAU",
     "emailPlaceholder": "Masukkan email atau username",

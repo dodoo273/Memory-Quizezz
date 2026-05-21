@@ -528,12 +528,13 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
               </div>
             </div>
             <h2 className="text-4xl font-black text-white mb-2 drop-shadow-[0_4px_0_rgba(0,0,0,0.5)] tracking-wider">
-              UNLOCKED!
+              {t("memoryChallenge.unlocked")}
             </h2>
             <div className="flex flex-col items-center gap-2">
               <div className="bg-blue-500/20 text-blue-100 px-4 py-2 rounded-lg border border-blue-400/30 backdrop-blur-sm">
-                <p className="font-bold">Returning to quiz...</p>
+                <p className="font-bold">{t("memoryChallenge.returningToQuiz")}</p>
               </div>
+
               {/* Loading spinner pixel art style */}
               <div className="flex gap-1 mt-4">
                 <div className="w-3 h-3 bg-white animate-bounce" style={{ animationDelay: '0s' }}></div>

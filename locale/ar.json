@@ -257,7 +257,15 @@
         "initializing": "جاري التهيئة...",
         "creatingRoom": "جاري إنشاء الغرفة...",
         "goingToMonitor": "الانتقال إلى صفحة المراقبة",
-        "penaltyNextMiss": "خطأ واحد آخر = إعادة خلط البطاقات"
+        "penaltyNextMiss": "خطأ واحد آخر = إعادة خلط البطاقات",
+        "shuffling": "إعادة خلط",
+        "combo": "تسلسل",
+        "matches": "مطابقات",
+        "streak": "سلسلة"
+    },
+    "memoryChallenge": {
+        "unlocked": "تم فتحه!",
+        "returningToQuiz": "العودة إلى الكويز..."
     },
     "pwa": {
         "installApp": "تثبيت التطبيق",
@@ -321,12 +329,16 @@
         "fetchError": "فشل تحميل قائمة الأصدقاء"
     },
     "leaderboard": {
+        "pageTitle": "لوحة المتصدرين",
         "rank": "الترتيب",
         "player": "اللاعب",
         "score": "النتيجة",
         "time": "الوقت",
         "statistics": "الإحصائيات",
-        "podium": "المنصة"
+        "podium": "المنصة",
+        "sessionNotFound": "لم يتم العثور على جلسة لرمز اللعبة: {{roomCode}}",
+        "failedToFetchSessionInfo": "فشل في جلب معلومات الجلسة",
+        "noRoomCodeAvailable": "لا يوجد رمز غرفة متاح"
     },
     "login": {
         "signInWithGoogle": "تسجيل الدخول بواسطة Google",

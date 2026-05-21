@@ -84,7 +84,8 @@
     "leave": "LEAVE",
     "prev": "PREV",
     "kick": "KICK",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try Again",
+    "login": "LOGIN"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",
@@ -266,6 +267,10 @@
     "initializing": "Initializing...",
     "creatingRoom": "Creating room...",
     "goingToMonitor": "GOING TO MONITOR PAGE"
+  },
+  "memoryChallenge": {
+    "unlocked": "UNLOCKED!",
+    "returningToQuiz": "Returning to quiz..."
   },
   "groups": {
     "inviteGroups": "INVITE GROUPS",
