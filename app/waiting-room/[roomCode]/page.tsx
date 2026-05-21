@@ -499,7 +499,7 @@ export default function WaitingRoomPage() {
               <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-waiting-card">
                 <div className="p-3 sm:p-4 md:p-6 relative">
                   {/* Leave Room Button - Top Right Corner */}
-                  <div className="absolute top-2 right-2 sm:top-4 sm:right-4 md:top-6 md:right-6 z-10">
+                  <div className="absolute bottom-2 left-1/2 -translate-x-1/2 sm:top-4 sm:right-4 sm:bottom-auto md:top-6 md:right-6 z-10">
                     <div className="relative pixel-button-container">
                       <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                       <AlertDialog>
@@ -556,8 +556,7 @@ export default function WaitingRoomPage() {
                   {playerInfo && (
                     <div className="mb-3 sm:mb-4 md:mb-6">
                       <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card relative overflow-hidden">
-                        {/* YOU badge */}
-                        <div className="absolute top-1.5 right-2 sm:top-2 sm:right-3 z-10">
+                        <div className="absolute top-1/2 -translate-y-1/2 right-2 sm:right-3 z-10">
                           <span className="inline-block bg-blue-600 border-2 border-black text-white font-black text-[8px] sm:text-[9px] px-2 py-0.5 rounded pixel-font tracking-wider shadow-[2px_2px_0px_rgba(0,0,0,1)]">
                             {t('waitingRoom.you')}
                           </span>
