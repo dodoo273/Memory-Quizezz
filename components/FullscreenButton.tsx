@@ -113,13 +113,17 @@ export function FullscreenButton({
                     lg:w-14 lg:h-14 
                     flex items-center justify-center 
                     transition-all hover:scale-110 active:scale-95
+                    focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-300
                 "
                 style={{
                     background: '#3b82f6',
                     border: '2px solid black',
                     borderRadius: '0px',
-                    boxShadow: `2px 2px 0px black, inset -1px -1px 0px rgba(0,0,0,0.2)`,
-                    imageRendering: 'pixelated',
+                    boxShadow: `2px 2px 0px black, 0 12px 30px rgba(0,0,0,0.35), inset -1px -1px 0px rgba(0,0,0,0.2)`,
+                    // make it pop on top of translucent/blur backgrounds
+                    backdropFilter: 'none',
+                    WebkitBackdropFilter: 'none',
+                    position: 'relative',
                 }}
                 aria-label={isFullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
             >

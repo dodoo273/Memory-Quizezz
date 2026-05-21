@@ -43,6 +43,69 @@ function LobbyPageContent() {
   const [showQRModal, setShowQRModal] = useState(false)
   const [qrSize, setQrSize] = useState(800)
 
+  // fullscreen QR (tap pada QR di modal)
+  const qrFullscreenElRef = useRef<HTMLDivElement | null>(null)
+  const [isQrFullscreen, setIsQrFullscreen] = useState(false)
+  const [qrFullscreenFailed, setQrFullscreenFailed] = useState(false)
+
+  const requestFullscreenForQr = async () => {
+    if (typeof document === "undefined") return
+    const el = qrFullscreenElRef.current
+    if (!el) return
+
+    const doc = document as any
+    try {
+      const currentlyFullscreen = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+      if (currentlyFullscreen) return
+
+      const anyEl = el as any
+      if (el.requestFullscreen) {
+        await el.requestFullscreen()
+      } else if (anyEl.webkitRequestFullscreen) {
+        anyEl.webkitRequestFullscreen()
+      } else if (anyEl.mozRequestFullScreen) {
+        anyEl.mozRequestFullScreen()
+      } else if (anyEl.msRequestFullscreen) {
+        anyEl.msRequestFullscreen()
+      }
+    } catch (e) {
+      // ignore (browser may block fullscreen on non-user gesture)
+      console.warn("QR fullscreen request failed", e)
+      setQrFullscreenFailed(true)
+      setTimeout(() => setQrFullscreenFailed(false), 2000)
+    }
+  }
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      const doc = document as any
+      const active = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+      setIsQrFullscreen(active)
+    }
+
+    document.addEventListener("fullscreenchange", onFullscreenChange)
+    document.addEventListener("webkitfullscreenchange", onFullscreenChange)
+    document.addEventListener("mozfullscreenchange", onFullscreenChange)
+    document.addEventListener("MSFullscreenChange", onFullscreenChange)
+
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange)
+      document.removeEventListener("webkitfullscreenchange", onFullscreenChange)
+      document.removeEventListener("mozfullscreenchange", onFullscreenChange)
+      document.removeEventListener("MSFullscreenChange", onFullscreenChange)
+    }
+  }, [])
+
   // Invite Groups states
   const [inviteGroupsOpen, setInviteGroupsOpen] = useState(false)
   const [userGroups, setUserGroups] = useState<any[]>([])
@@ -1053,7 +1116,7 @@ function LobbyPageContent() {
                       <div className="bg-white text-black rounded-lg py-2 sm:py-3 px-3 sm:px-4 w-full flex flex-col justify-center items-center relative">
                         <button
                           onClick={() => setShowQRModal(true)}
-                          className="hidden sm:block absolute top-1 right-1 p-1.5 hover:bg-gray-100 rounded transition-colors z-10 border-2 border-black"
+                          className="absolute top-1 right-1 p-1.5 hover:bg-gray-100 rounded transition-colors z-10 border-2 border-black"
                         >
                           <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
                         </button>
@@ -1092,12 +1155,28 @@ function LobbyPageContent() {
                     >
                       <div
                         className="bg-white p-5 rounded-xl"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={async (e) => {
+                          if (qrFullscreenFailed) return
+                          e.stopPropagation()
+                          // mobile: tap QR => langsung fullscreen
+                          await requestFullscreenForQr()
+                          // tetap biarkan modal terbuka; user bisa keluar fullscreen untuk kembali
+                        }}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault()
+                            void requestFullscreenForQr()
+                          }
+                        }}
+                        ref={qrFullscreenElRef}
                       >
                         <QRCodeSVG
                           value={joinUrl}
                           size={Math.min(window.innerWidth - 100, window.innerHeight - 100, 450)}
                         />
+                        {/* Note: padding container ini yang akan di-fullscreen */}
                       </div>
                     </div>
                   </DialogContent>
