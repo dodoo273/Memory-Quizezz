@@ -409,8 +409,9 @@ class SupabaseRoomManager {
       // 1. Process players from Supabase B (Realtime DB) - Primary Source
       if (playersFromB && playersFromB.length > 0) {
         playersFromB.forEach((p: GameParticipant) => {
-          // Use trimmed and lowercase nickname as key for robust deduplication
-          const key = p.nickname.trim().toLowerCase()
+          // Deduplication MUST use stable player id (NOT nickname)
+          const key = p.id
+          if (!key) return
           playerMap.set(key, this._convertParticipantToPlayer(p))
         })
       }
@@ -418,7 +419,7 @@ class SupabaseRoomManager {
       // 2. Process players from Supabase A (JSONB fallback)
       const participantsA = Array.isArray(sessionDataA?.participants) ? sessionDataA.participants : []
       participantsA.forEach((p: any) => {
-        const key = (p.nickname || '').trim().toLowerCase()
+        const key = p.id
         if (key && !playerMap.has(key)) {
           console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
           playerMap.set(key, {
@@ -435,6 +436,7 @@ class SupabaseRoomManager {
           })
         }
       })
+
 
       players = Array.from(playerMap.values())
 
