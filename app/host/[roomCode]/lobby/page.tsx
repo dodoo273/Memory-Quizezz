@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, Users, Copy, QrCode, Share, Play, Maximize2, Minimize2, ChevronLeft, ChevronRight, AlertTriangle, X, Check, UserPlus, Search } from "lucide-react"
+import { Users, Copy, QrCode, Share, Play, Maximize2, Minimize2, AlertTriangle, X, Check, UserPlus, Search } from "lucide-react"
+import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { QRCodeSVG } from "qrcode.react"
 import Link from "next/link"
 import { roomManager, type Room } from "@/lib/room-manager"
@@ -33,6 +34,8 @@ function LobbyPageContent() {
   const params = useParams()
   const router = useRouter()
   const { t } = useTranslation()
+  const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
+  const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const [hostId, setHostId] = useState<string | null>(null)
   const [quizId, setQuizId] = useState<string | null>(null)
@@ -1099,11 +1102,11 @@ function LobbyPageContent() {
                 <div className="bg-white border-2 border-black rounded py-2 px-2 relative flex items-center justify-center min-h-[100px] sm:min-h-[120px] overflow-hidden">
                   <button
                     onClick={copyRoomCode}
-                    className={`absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
+                    className={`absolute inset-inline-end-1 sm:inset-inline-end-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
                   >
                     {copiedCode ? <span className="font-bold text-sm sm:text-base md:text-xl">✓</span> : <Copy className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />}
                   </button>
-                  <div className="text-center w-full pr-12 sm:pr-14 pl-2">
+                  <div className="text-center w-full pe-12 sm:pe-14 ps-2">
                     <div className="pixel-font text-black font-bold !text-[30px] sm:!text-[50px] md:!text-[60px] lg:!text-[70px] xl:!text-[75px] leading-none whitespace-nowrap tracking-tighter">
                       {roomCode}
                     </div>
@@ -1338,11 +1341,11 @@ function LobbyPageContent() {
                     {totalPages > 1 && (
                       <div className="flex items-center justify-between">
                         <Button onClick={goToPreviousPage} disabled={currentPage === 0} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          <ChevronLeft className="h-3 w-3" />
+                          <ChevronLeftIcon className="h-3 w-3" />
                         </Button>
                         <span className="text-white text-xs pixel-font">{currentPage + 1} / {totalPages}</span>
                         <Button onClick={goToNextPage} disabled={currentPage === totalPages - 1} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
-                          <ChevronRight className="h-3 w-3" />
+                          <ChevronRightIcon className="h-3 w-3" />
                         </Button>
                       </div>
                     )}

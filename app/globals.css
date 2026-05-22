@@ -3715,3 +3715,23 @@ button,
 .animate-pulse {
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+/* RTL (Right-to-Left) Support Utilities */
+/* Ensure html element has proper dir attribute set by RTLProvider */
+
+html[dir="rtl"] {
+  direction: rtl;
+}
+
+html[dir="ltr"] {
+  direction: ltr;
+}
+
+/* Helper utilities for RTL-aware positioning */
+/* These work in conjunction with Tailwind's inset-inline-* utilities */
+/* Usage: inset-inline-start-* for LTR left, RTL right
+           inset-inline-end-* for LTR right, RTL left
+           ps-* for LTR pl, RTL pr
+           pe-* for LTR pr, RTL pl
+           ms-* for LTR ml, RTL mr
+           me-* for LTR mr, RTL ml */

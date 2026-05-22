@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { useTranslation } from "react-i18next"
 import { Button } from "@/components/ui/button"
+import { useDirectionalIcon, useDirectionalMargin } from "@/hooks/use-directional-icon"
 import { cn } from "@/lib/utils"
 
 type BackButtonTone = "default" | "danger"
@@ -44,8 +45,11 @@ export function BackButton({
   fullWidth = false,
   ariaLabel = "Go back"
 }: BackButtonProps) {
+  const { i18n } = useTranslation()
+  const ArrowIcon = useDirectionalIcon('arrow', 'left')
   const styles = toneStyles[tone]
   const isLabeled = variant === "labeled" || !!label
+  const marginClass = useDirectionalMargin("mr-1 sm:mr-1.5", "ml-1 sm:ml-1.5")
 
   const buttonClassName = cn(
     "relative flex items-center justify-center border-2 border-black rounded-lg transition-all duration-200 bg-gradient-to-br",
@@ -57,7 +61,7 @@ export function BackButton({
 
   const inner = (
     <>
-      <ArrowLeft className={cn(iconSize, isLabeled && "mr-1 sm:mr-1.5")} aria-hidden />
+      <ArrowIcon className={cn(iconSize, isLabeled && marginClass)} aria-hidden />
       {label ? (
         <span className="pixel-font text-[9px] leading-none sm:text-[10px]">{label}</span>
       ) : null}

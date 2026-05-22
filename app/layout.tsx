@@ -5,6 +5,7 @@ import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { AuthGuard } from '../components/auth-guard'
 import { I18nInitializer } from '../components/i18n-initializer'
+import { RTLProvider } from '../components/rtl-provider'
 import { PageTransition } from '../components/page-transition'
 import { AuthProvider } from '@/contexts/AuthContext'
 
@@ -89,14 +90,16 @@ export default function RootLayout({
       </head>
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
         <I18nInitializer>
-          <AuthProvider>
-            <AuthGuard>
-              <PageTransition>
-                {children}
-              </PageTransition>
-            </AuthGuard>
-          </AuthProvider>
-          <Analytics />
+          <RTLProvider>
+            <AuthProvider>
+              <AuthGuard>
+                <PageTransition>
+                  {children}
+                </PageTransition>
+              </AuthGuard>
+            </AuthProvider>
+            <Analytics />
+          </RTLProvider>
         </I18nInitializer>
       </body>
     </html>
