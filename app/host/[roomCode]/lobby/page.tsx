@@ -172,7 +172,7 @@ function LobbyPageContent() {
 
       const { data: profile, error } = await supabase
         .from('profiles')
-        .select('id, username, nickname, fullname, avatar_url')  // ← SELECT semua field yang dibutuhkan
+        .select('id, username, nickname, fullname, avatar_url')
         .eq('auth_user_id', user.id)
         .single()
 
@@ -280,7 +280,7 @@ function LobbyPageContent() {
       const { data: existingSession } = await supabase
         .from('game_sessions')
         .select('id')
-        .eq('game_pin', roomCode)  // ✅ pakai game_pin
+        .eq('game_pin', roomCode)
         .maybeSingle()
 
       if (existingSession?.id) {
@@ -290,7 +290,7 @@ function LobbyPageContent() {
         const { data: newSession, error: sessionError } = await supabase
           .from('game_sessions')
           .insert({
-            game_pin: roomCode,  // ✅ pakai game_pin
+            game_pin: roomCode,
             status: 'waiting',
             created_at: new Date().toISOString()
           })
@@ -317,7 +317,7 @@ function LobbyPageContent() {
           entity_id: gameSessionId,
           content: {
             message: `${inviterName} invited you to join MemoryQuiz game!`,
-            game_pin: roomCode,  // ✅ simpan game_pin di content
+            game_pin: roomCode,
             gameSessionId: gameSessionId,
             inviterName: inviterName,
             gameType: 'MemoryQuiz',
@@ -1114,11 +1114,12 @@ function LobbyPageContent() {
                   <div className="bg-white border-2 border-black rounded p-2 sm:p-3 md:p-4">
                     <div className="relative inline-block w-full max-w-full">
                       <div className="bg-white text-black rounded-lg py-2 sm:py-3 px-3 sm:px-4 w-full flex flex-col justify-center items-center relative">
+                        {/* TOMBOL FULLSCREEN QR - DIPERBAIKI UNTUK MOBILE */}
                         <button
                           onClick={() => setShowQRModal(true)}
-                          className="absolute top-1 right-1 p-1.5 hover:bg-gray-100 rounded transition-colors z-10 border-2 border-black"
+                          className="absolute top-1 right-1 p-0.5 hover:bg-gray-100 rounded transition-colors z-10 border border-black w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center bg-white/80"
                         >
-                          <Maximize2 className="w-4 h-4 sm:w-5 sm:h-5 text-gray-600" />
+                          <Maximize2 className="w-3 h-3 sm:w-4 sm:h-4 text-gray-600" />
                         </button>
 
                         <div className="mb-3 py-0.5 w-full flex justify-center">
@@ -1150,17 +1151,16 @@ function LobbyPageContent() {
                   <DialogContent className="max-w-fit w-auto h-auto z-50 bg-transparent border-none shadow-none p-0 overflow-hidden">
                     <DialogTitle className="sr-only">QR Code</DialogTitle>
                     <div
-                      className="flex justify-center items-center p-4"
+                      className="flex justify-center items-center p-2 sm:p-4"
                       onClick={() => setShowQRModal(false)}
                     >
+                      {/* KONTAINER QR DI DALAM MODAL - DIPERBAIKI UNTUK MOBILE */}
                       <div
-                        className="bg-white p-5 rounded-xl"
+                        className="bg-white p-1 sm:p-5 rounded-xl max-w-[90vw] max-h-[90vh] flex items-center justify-center"
                         onClick={async (e) => {
                           if (qrFullscreenFailed) return
                           e.stopPropagation()
-                          // mobile: tap QR => langsung fullscreen
                           await requestFullscreenForQr()
-                          // tetap biarkan modal terbuka; user bisa keluar fullscreen untuk kembali
                         }}
                         role="button"
                         tabIndex={0}
@@ -1174,9 +1174,8 @@ function LobbyPageContent() {
                       >
                         <QRCodeSVG
                           value={joinUrl}
-                          size={Math.min(window.innerWidth - 100, window.innerHeight - 100, 450)}
+                          size={typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.75, window.innerHeight * 0.75, 300) : 300}
                         />
-                        {/* Note: padding container ini yang akan di-fullscreen */}
                       </div>
                     </div>
                   </DialogContent>
@@ -1219,10 +1218,10 @@ function LobbyPageContent() {
                               viewBox="0 0 28 24"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="2"        // ← stroke-width → strokeWidth
-                              strokeLinecap="round"  // ← stroke-linecap → strokeLinecap
-                              strokeLinejoin="round" // ← stroke-linejoin → strokeLinejoin
-                              className="lucide lucide-users-plus h-5 w-5"  // ← class → className
+                              strokeWidth="2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className="lucide lucide-users-plus h-5 w-5"
                             >
                               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                               <path d="M16 3.128a4 4 0 0 1 0 7.744" />
@@ -1340,12 +1339,10 @@ function LobbyPageContent() {
                       <div className="flex items-center justify-between">
                         <Button onClick={goToPreviousPage} disabled={currentPage === 0} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
                           <ChevronLeft className="h-3 w-3" />
-                          {/* {t('common.prev')} */}
                         </Button>
                         <span className="text-white text-xs pixel-font">{currentPage + 1} / {totalPages}</span>
                         <Button onClick={goToNextPage} disabled={currentPage === totalPages - 1} className="bg-gray-500 border-2 border-black rounded-lg text-white px-3 py-1 disabled:opacity-50">
                           <ChevronRight className="h-3 w-3" />
-                          {/* {t('common.next')} <ChevronRight className="h-3 w-3" /> */}
                         </Button>
                       </div>
                     )}
@@ -1357,11 +1354,10 @@ function LobbyPageContent() {
         </div>
       </div>
 
-      {/* Invite Friends Dialog - WARNA BIRU (sesuai tema) */}
+      {/* Invite Friends Dialog */}
       <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
-            {/* Tombol X di pojok kanan atas */}
             <button
               onClick={() => setInviteFriendsOpen(false)}
               className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
@@ -1377,7 +1373,6 @@ function LobbyPageContent() {
               <p className="text-white/80 text-xs pixel-font-sm">{t('friends.inviteDesc')}</p>
             </div>
 
-            {/* Search Input */}
             <div className="mb-3">
               <div className="relative">
                 <Input
@@ -1441,16 +1436,14 @@ function LobbyPageContent() {
                 })
               )}
             </div>
-
-            {/* HAPUS tombol CLOSE di sini - hanya X di pojok */}
           </div>
         </DialogContent>
       </Dialog>
-      {/* Invite Groups Dialog - WARNA BIRU */}
+
+      {/* Invite Groups Dialog */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
-            {/* Tombol X di pojok kanan atas */}
             <button
               onClick={() => setInviteGroupsOpen(false)}
               className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
@@ -1484,7 +1477,6 @@ function LobbyPageContent() {
               <p className="text-white/80 text-xs pixel-font-sm">{t('groups.inviteDesc')}</p>
             </div>
 
-            {/* Search Input */}
             <div className="mb-3">
               <div className="relative">
                 <Input
@@ -1547,7 +1539,7 @@ function LobbyPageContent() {
                             </TooltipTrigger>
                             <TooltipContent
                               side="left"
-                              className="bg-gray-900 border border-gray-600 text-white text-[10px]  py-2 px-3"
+                              className="bg-gray-900 border border-gray-600 text-white text-[10px] py-2 px-3"
                             >
                               {t('groups.memberCannotInvite')}
                             </TooltipContent>
@@ -1563,8 +1555,6 @@ function LobbyPageContent() {
             <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg">
               <p className="text-white/60 text-[8px] text-center pixel-font">{t('groups.inviteNote')}</p>
             </div>
-
-            {/* HAPUS tombol CLOSE di sini - hanya X di pojok */}
           </div>
         </DialogContent>
       </Dialog>
