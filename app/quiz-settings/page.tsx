@@ -23,8 +23,7 @@ import { PageTitle } from '@/components/PageTitle'
 function QuizSettingsPageContent() {
 
   const router = useRouter()
-  const { t, i18n } = useTranslation()
-  const isRTL = i18n.language === 'ar'
+  const { t } = useTranslation()
   const [selectedQuiz, setSelectedQuiz] = useState<string | null>(null)
   const [hostId, setHostId] = useState<string | null>(null)
   const [timeLimit, setTimeLimit] = useState("5")
@@ -399,8 +398,7 @@ function QuizSettingsPageContent() {
                     </div>
 
                     {/* 3 Tombol Game Mode */}
-                    <div className={`flex gap-2 ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
-                      {/* Easy Button */}
+                    <div className="flex gap-2">
                       <button
                         type="button"
                         onClick={() => setGameMode("easy")}
@@ -415,7 +413,6 @@ function QuizSettingsPageContent() {
                         {t('quizSettings.easy')}
                       </button>
 
-                      {/* Medium Button */}
                       <button
                         type="button"
                         onClick={() => setGameMode("medium")}
@@ -430,7 +427,6 @@ function QuizSettingsPageContent() {
                         {t('quizSettings.medium')}
                       </button>
 
-                      {/* Hard Button */}
                       <button
                         type="button"
                         onClick={() => setGameMode("hard")}

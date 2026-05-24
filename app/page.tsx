@@ -162,11 +162,11 @@ export default function HomePage() {
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
 
-      <div className="absolute top-4 inset-inline-start-4 sm:top-6 sm:inset-inline-start-6 md:top-8 md:inset-inline-start-8 z-50">
+      <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-50">
         <GameForSmartLogo />
       </div>
 
-      <div className="absolute top-4 inset-inline-end-4 sm:top-6 sm:inset-inline-end-6 md:top-8 md:inset-inline-end-8 z-50 flex items-start gap-2 sm:gap-3">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-50 flex items-start gap-2 sm:gap-3">
 
         <div className="menu-container relative">
           <div className="relative flex items-center gap-2">
@@ -195,7 +195,7 @@ export default function HomePage() {
 
           {/* Dropdown Menu */}
           {isMenuOpen && (
-            <div className="cursor-pointer absolute top-14 inset-inline-end-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
+            <div className="cursor-pointer absolute top-14 right-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
               <div className="py-2">
                 {/* User Profile Header — shown on mobile inside dropdown */}
                 {user && profile && (
