@@ -53,13 +53,13 @@ export function isPlayerEliminated(
 
 /**
  * Menentukan status skor pemain untuk indikator warna
- * Returns 'low' jika skor < 70 (berwarna merah), 'high' jika skor >= 70 (berwarna hijau)
+ * Returns 'low' jika skor < 75 (berwarna merah), 'high' jika skor >= 75 (berwarna hijau)
  */
 export function getPlayerScoreStatus(
   player: QuizProgressPlayer & { quizScore?: number }
 ): 'low' | 'high' {
   const score = player.quizScore ?? 0
-  return score < 70 ? 'low' : 'high'
+  return score < 75 ? 'low' : 'high'
 }
 
 export type LeaderboardSortPlayer = QuizProgressPlayer & {

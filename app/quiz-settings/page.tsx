@@ -97,7 +97,7 @@ function QuizSettingsPageContent() {
               .sort((a, b) => b - a)[0] ?? 5
           )
 
-          setQuestionCount(next)
+          setQuestionCount("5")
           setIsLoadingQuiz(false)
           return
         }

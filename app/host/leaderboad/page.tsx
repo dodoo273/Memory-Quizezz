@@ -332,7 +332,7 @@ function LeaderboardHostPageContent() {
   // Helper untuk mendapatkan status skor
   const getScoreStatusColor = (player: Player) => {
     const score = Math.min(player.quizScore || 0, 100)
-    return score < 70 ? 'low' : 'high' // low = merah, high = hijau
+    return score < 75 ? 'low' : 'high' // low = merah, high = hijau
   }
   const sortedPlayers = sortPlayersForLeaderboard(playersToUse, room)
     .map(player => ({
