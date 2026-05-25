@@ -170,6 +170,7 @@
   },
   "lobby": {
     "title": "LOBBY PERMAINAN",
+    "time": "WAKTU",
     "loading": "MEMUAT...",
     "roomCode": "KODE ROOM",
     "copy": "SALIN",

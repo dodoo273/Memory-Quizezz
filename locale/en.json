@@ -175,6 +175,7 @@
   },
   "lobby": {
     "title": "GAME LOBBY",
+    "time": "TIME",
     "loading": "LOADING...",
     "roomCode": "ROOM CODE",
     "copy": "COPY",
