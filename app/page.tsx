@@ -169,10 +169,10 @@ export default function HomePage() {
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-50 flex items-start gap-2 sm:gap-3">
 
         <div className="menu-container relative">
-          <div className="relative flex items-center gap-2">
+          <div className="relative flex flex-row items-center gap-2">
             {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
             {user && profile && (
-              <div className="hidden sm:flex">
+              <div className="hidden sm:flex order-first">
                 <UserProfileComponent
                   userProfile={profile}
                   onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -183,7 +183,7 @@ export default function HomePage() {
             {/* Hamburger Menu Button */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
+              className="order-last cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
             >
               {isMenuOpen ? (
                 <X className="w-6 h-6 text-white" />
