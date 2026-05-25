@@ -40,6 +40,7 @@ export function hasCompletedAllQuizQuestions(
 }
 
 /**
+ * @deprecated Sistem eliminasi sudah dihapus. Gunakan getPlayerScoreStatus() untuk indikator skor.
  * Tereliminasi = permainan selesai (host akhiri / waktu habis) DAN belum menjawab semua soal.
  */
 export function isPlayerEliminated(
@@ -50,6 +51,17 @@ export function isPlayerEliminated(
   return !hasCompletedAllQuizQuestions(player, room)
 }
 
+/**
+ * Menentukan status skor pemain untuk indikator warna
+ * Returns 'low' jika skor < 75 (berwarna merah), 'high' jika skor >= 75 (berwarna hijau)
+ */
+export function getPlayerScoreStatus(
+  player: QuizProgressPlayer & { quizScore?: number }
+): 'low' | 'high' {
+  const score = player.quizScore ?? 0
+  return score < 75 ? 'low' : 'high'
+}
+
 export type LeaderboardSortPlayer = QuizProgressPlayer & {
   quizScore?: number
   timeSpent?: number
@@ -57,17 +69,14 @@ export type LeaderboardSortPlayer = QuizProgressPlayer & {
 }
 
 /**
- * Urutan leaderboard: tidak tereliminasi → skor (tinggi) → waktu (cepat) → masuk room lebih dulu.
+ * Urutan leaderboard: skor (tinggi) → waktu (cepat) → masuk room lebih dulu.
+ * Sistem eliminasi sudah dihapus, sekarang hanya berdasarkan skor dan waktu.
  */
 export function comparePlayersForLeaderboard(
   a: LeaderboardSortPlayer,
   b: LeaderboardSortPlayer,
   room: Pick<QuizProgressRoom, "status" | "questions" | "settings">
 ): number {
-  const aElim = isPlayerEliminated(a, room) ? 1 : 0
-  const bElim = isPlayerEliminated(b, room) ? 1 : 0
-  if (aElim !== bElim) return aElim - bElim
-
   const aScore = a.quizScore ?? 0
   const bScore = b.quizScore ?? 0
   if (bScore !== aScore) return bScore - aScore

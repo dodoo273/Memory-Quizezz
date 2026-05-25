@@ -12,7 +12,7 @@ import { supabase } from "@/lib/supabase"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
-import { isPlayerEliminated, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
+import { sortPlayersForLeaderboard, getPlayerScoreStatus } from "@/lib/player-quiz-progress"
 
 interface Player {
   id: string
@@ -329,7 +329,11 @@ function LeaderboardHostPageContent() {
   }
 
   const playersToUse = playersWithCorrectAvatars.length > 0 ? playersWithCorrectAvatars : (room?.players.filter(p => !p.isHost) || [])
-  const isEliminatedPlayer = (player: Player) => isPlayerEliminated(player, room)
+  // Helper untuk mendapatkan status skor
+  const getScoreStatusColor = (player: Player) => {
+    const score = Math.min(player.quizScore || 0, 100)
+    return score < 75 ? 'low' : 'high' // low = merah, high = hijau
+  }
   const sortedPlayers = sortPlayersForLeaderboard(playersToUse, room)
     .map(player => ({
       ...player,
@@ -731,64 +735,56 @@ function LeaderboardHostPageContent() {
           )}
 
           {/* Mobile Leaderboard Table */}
-          <div className="bg-slate-900/40 border-2 border-indigo-400/30 rounded-2xl p-2 sm:p-4 backdrop-blur-sm relative z-10 shadow-xl mt-4">
+          <div className="bg-blue-900/80 border border-blue-700/80 rounded-sm p-3 backdrop-blur-xl relative z-10 shadow-[0_30px_80px_rgba(15,23,42,0.45)] mt-4">
             {/* Table Header */}
-            <div className="grid grid-cols-[auto_1fr_auto_auto] gap-2 sm:gap-3 px-1 sm:px-2 py-2 mb-2 border-b border-indigo-400/30 items-center">
-              <div className="text-yellow-400 font-bold text-[10px] sm:text-[11px] pixel-font min-w-[32px] sm:min-w-[40px]">{t('leaderboard.rank') || 'RANK'}</div>
-              <div className="text-yellow-400 font-bold text-[10px] sm:text-[11px] pixel-font pl-1">{t('leaderboard.player') || 'PLAYER'}</div>
-              <div className="text-yellow-400 font-bold text-[10px] sm:text-[11px] pixel-font text-right min-w-[35px] sm:min-w-[45px]">{t('leaderboard.score') || 'SCORE'}</div>
-              <div className="text-yellow-400 font-bold text-[10px] sm:text-[11px] pixel-font text-right min-w-[40px] sm:min-w-[50px]">{t('leaderboard.time') || 'TIME'}</div>
+            <div className="grid grid-cols-[minmax(36px,auto)_1.2fr_auto_auto] gap-3 items-center px-1 pb-3 mb-3 border-b border-blue-700/60">
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-left">{t('leaderboard.rank') || 'JUARA'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-left">{t('leaderboard.player') || 'NAMA'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-right">{t('leaderboard.score') || 'SKOR'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-right">{t('leaderboard.time') || 'WAKTU'}</div>
             </div>
 
             {/* Table Rows */}
-            <div className="space-y-2">
+            <div className="space-y-3">
               {sortedPlayers.map((player, index) => {
                 const rank = index + 1
-                const isEliminated = isEliminatedPlayer(player)
+                const scoreStatus = getScoreStatusColor(player)
+                const isLowScore = scoreStatus === 'low'
+                const rowBg = isLowScore ? 'from-red-950/90 to-red-900/90 border-red-500/40' : 'from-green-950/90 to-emerald-950/90 border-green-500/40'
+                const rankStyle = rank === 1 ? 'text-yellow-300' : rank === 2 ? 'text-slate-200' : rank === 3 ? 'text-amber-300' : 'text-slate-300'
+
                 return (
                   <div key={player.id} className="relative group">
-                    <div className="absolute inset-0 bg-gradient-to-r from-indigo-400/10 to-purple-400/10 rounded-lg blur-md opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
-                    <div className={`${isEliminated ? 'bg-gradient-to-r from-red-900/80 to-rose-900/80 border-red-500/60' : 'bg-gradient-to-r from-slate-800/80 to-slate-900/80 border-slate-600/50'} relative border rounded-lg p-2 backdrop-blur-sm hover:shadow-lg transition-all duration-300`}>
-                      <div className="grid grid-cols-[auto_1fr_auto_auto] items-center gap-2 sm:gap-3 px-1">
-                        {/* Rank */}
-                        <div className={`font-black text-sm sm:text-base min-w-[32px] sm:min-w-[40px] ${rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-400' : 'text-white'}`}>#{rank}</div>
 
-                        {/* Player Info */}
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-slate-400 overflow-hidden shadow-sm flex-shrink-0">
-                            {/^https?:\/\//.test(player.avatar) ? (<RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={32} height={32} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-white font-bold text-[10px] sm:text-xs">{player.nickname.charAt(0).toUpperCase()}</span></div>)}
-                          </div>
-                          <div className="relative group/name min-w-0 flex-1">
-                            <h4 className={`font-bold text-xs sm:text-sm truncate cursor-help ${isEliminated ? 'text-red-300' : 'text-white'}`}>
-                              {player.nickname.length > 12 ? player.nickname.substring(0, 10) + '…' : player.nickname}
-                            </h4>
-                            {player.nickname.length > 12 && (
-                              <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
-                                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2 py-1 rounded border border-black shadow-lg whitespace-nowrap">
-                                  {player.nickname}
-                                  <div className="absolute -bottom-1 left-4 w-0 h-0 border-l-[4px] border-l-transparent border-r-[4px] border-r-transparent border-t-[4px] border-t-black"></div>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
+                    <div className="grid grid-cols-[minmax(36px,auto)_1.4fr_auto_auto] items-center gap-8">
+                      <div className={`flex items-center justify-center text-[9px] font-bold ${rankStyle}`}>
+                        #{rank}
+                      </div>
 
-                        {/* Score */}
-                        <div className="text-right min-w-[35px] sm:min-w-[45px]">
-                          <div className={`${isEliminated ? 'bg-gradient-to-r from-red-700 to-rose-700' : 'bg-gradient-to-r from-indigo-500 to-purple-600'} rounded text-white font-bold text-xs sm:text-sm px-1.5 py-0.5 inline-block`}>
-                            {Math.min(player.quizScore || 0, 100)}
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* <div className="h-10 w-10 rounded-full border border-slate-700 bg-slate-900 overflow-hidden flex-shrink-0 shadow-inner">
+                          {/^https?:\/\//.test(player.avatar) ? (
+                            <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center text-white font-bold text-base">
+                              {player.nickname.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                        </div> */}
+                        <div className="min-w-0">
+                          <div className={`truncate text-[9px] font-semibold text-white`}>
+                            {/* ${isLowScore ? 'text-red-500' : 'text-green-500'} */}
+                            {player.nickname}
                           </div>
-                        </div>
-
-                        {/* Time */}
-                        <div className="text-right min-w-[40px] sm:min-w-[50px] flex flex-col sm:flex-row items-end sm:items-center justify-end gap-0.5 sm:gap-1">
-                          <span className={`${isEliminated ? 'text-red-300' : 'text-cyan-300'} font-bold text-[10px] sm:text-xs leading-none`}>{formatTime(player.timeSpent || 0)}</span>
                         </div>
                       </div>
 
-                      {/* Progress Bar */}
-                      <div className="w-full bg-black/30 rounded-full h-1 mt-2">
-                        <div className={`${isEliminated ? 'bg-gradient-to-r from-red-500 to-rose-500' : 'bg-gradient-to-r from-yellow-400 to-amber-500'} h-1 rounded-full transition-all duration-500`} style={{ width: `${Math.min((player.quizScore || 0), 100)}%` }}></div>
+                      <div className="text-right">
+                        <div className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-bold text-[9px] `}>{Math.min(player.quizScore || 0, 100)}</div>
+                      </div>
+
+                      <div className="text-right flex flex-col items-end gap-0">
+                        <span className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-semibold text-[9px] tracking-wide`}>{formatTime(player.timeSpent || 0)}</span>
                       </div>
                     </div>
                   </div>
@@ -888,7 +884,8 @@ function LeaderboardHostPageContent() {
               <div className="space-y-2 max-h-[500px] overflow-y-auto pr-2">
                 {sortedPlayers.map((player, index) => {
                   const rank = index + 1
-                  const isEliminated = isEliminatedPlayer(player)
+                  const scoreStatus = getScoreStatusColor(player)
+                  const isLowScore = scoreStatus === 'low'
                   return (
                     <div key={player.id} className="group relative">
                       <div className="absolute inset-0 bg-gradient-to-r from-indigo-400/20 to-purple-400/20 rounded-lg blur-md group-hover:blur-lg transition-all duration-500 opacity-0 group-hover:opacity-100"></div>
@@ -899,11 +896,12 @@ function LeaderboardHostPageContent() {
 
                           {/* Player Info */}
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-full border-2 border-slate-400 overflow-hidden shadow-md flex-shrink-0">
+                            {/* <div className="w-10 h-10 rounded-full border-2 border-slate-400 overflow-hidden shadow-md flex-shrink-0">
                               {/^https?:\/\//.test(player.avatar) ? (<RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-white font-bold text-sm">{player.nickname.charAt(0).toUpperCase()}</span></div>)}
-                            </div>
+                            </div> */}
                             <div className="relative group/name min-w-0 flex-1">
-                              <h4 className={`font-bold text-sm truncate cursor-help ${isEliminated ? 'text-red-300' : 'text-white'}`}>
+                              <h4 className={`font-bold text-sm truncate cursor-help text-white`}>
+                                {/* ${isLowScore ? 'text-red-300' : 'text-green-300'} */}
                                 {player.nickname.length > 25 ? player.nickname.substring(0, 23) + '…' : player.nickname}
                               </h4>
                               {player.nickname.length > 25 && (
@@ -918,10 +916,14 @@ function LeaderboardHostPageContent() {
                           </div>
 
                           {/* Score */}
-                          <div className="text-center"><div className={`${isEliminated ? 'bg-gradient-to-r from-red-700 to-rose-700' : 'bg-gradient-to-r from-indigo-500 to-purple-600'} rounded-lg px-3 py-1 inline-block`}><span className="text-white font-bold text-base">{Math.min(player.quizScore || 0, 100)}</span></div></div>
+                          <div className="text-center">
+                            <span className={`font-bold text-base ${isLowScore ? 'text-red-500' : 'text-green-500'}`}>
+                              {Math.min(player.quizScore || 0, 100)}
+                            </span>
+                          </div>
 
                           {/* Time */}
-                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className={`w-3.5 h-3.5 ${isEliminated ? 'text-red-300' : 'text-cyan-400'}`} /><span className={`${isEliminated ? 'text-red-300' : 'text-cyan-300'} font-bold text-sm`}>{formatTime(player.timeSpent || 0)}</span></div>
+                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className={`w-3.5 h-3.5 ${isLowScore ? 'text-red-500' : 'text-green-500'}`} /><span className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-bold text-sm`}>{formatTime(player.timeSpent || 0)}</span></div>
                         </div>
                       </div>
                     </div>

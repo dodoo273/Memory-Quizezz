@@ -129,11 +129,11 @@
     "loading": "MEMUAT...",
     "preparingSettings": "MENYIAPKAN PENGATURAN KUIS",
     "loadingQuizData": "Memuat data kuis...",
-    "timeLimit": "BATAS WAKTU",
+    "timeLimit": "DURASI",
     "minutes": "MENIT",
-    "questions": "PERTANYAAN",
+    "questions": "SOAL",
     "questionsShort": "SOAL",
-    "gameMode": "MODE PERMAINAN",
+    "gameMode": "TINGKAT KESULITAN",
     "easy": "MUDAH",
     "medium": "SEDANG",
     "hard": "SULIT",
@@ -259,7 +259,7 @@
   "memoryChallenge": {
     "unlocked": "TERBUKA!",
     "returningToQuiz": "Kembali ke kuis...",
-    "validatingAcces": "Memvalidasi akses ke tantangan memori...",
+    "validatingAccess": "Memvalidasi akses ke tantangan memori...",
     "checkingMemory": "Memeriksa akses permainan memori"
   },
   "pwa": {

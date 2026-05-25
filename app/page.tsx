@@ -15,11 +15,12 @@ import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
 import { GameForSmartLogo } from "@/components/gameforsmart-logo"
 import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import {
   Dialog,
   DialogContent,
@@ -41,9 +42,11 @@ export default function HomePage() {
   const dragCardRef = useRef<HTMLDivElement | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { user, profile, loading, isRestoringSession } = useAuth()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const { canInstall, hasInstallEvent, showPrompt, triggerInstall, dismissPrompt } = usePwaInstall()
+  const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
+  const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
 
   const { toast } = useToast()
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
@@ -166,10 +169,10 @@ export default function HomePage() {
       <div className="absolute top-4 right-4 sm:top-6 sm:right-6 md:top-8 md:right-8 z-50 flex items-start gap-2 sm:gap-3">
 
         <div className="menu-container relative">
-          <div className="relative flex items-center gap-2">
+          <div className="relative flex flex-row items-center gap-2">
             {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
             {user && profile && (
-              <div className="hidden sm:flex">
+              <div className="hidden sm:flex order-first">
                 <UserProfileComponent
                   userProfile={profile}
                   onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -180,7 +183,7 @@ export default function HomePage() {
             {/* Hamburger Menu Button */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
+              className="order-last cursor-pointer w-12 h-12 bg-purple-900/90 backdrop-blur-md border-2 border-purple-500/60 rounded-xl flex items-center justify-center hover:bg-purple-800/95 transition-all duration-300 shadow-xl"
             >
               {isMenuOpen ? (
                 <X className="w-6 h-6 text-white" />
@@ -578,7 +581,7 @@ export default function HomePage() {
                 disabled={current === 1}
                 className="border-2 border-black rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-bold text-black hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50 pixel-font-sm sm:px-4 sm:py-2 sm:text-xs"
               >
-                <ChevronLeft className="mr-0.5 h-3 w-3 sm:mr-1 sm:h-4 sm:w-4" />
+                <ChevronLeftIcon className={cn("h-3 w-3 sm:mr-1 sm:h-4 sm:w-4", i18n.language === 'ar' ? 'ml-0.5 sm:ml-1' : 'mr-0.5')} />
                 {t('common.back')}
               </Button>
 
@@ -597,7 +600,7 @@ export default function HomePage() {
                 className="bg-white hover:bg-gray-100 border-2 border-black rounded-lg text-black font-bold pixel-font-sm px-4 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {t('common.next')}
-                <ChevronRight className="h-4 w-4 ml-1" />
+                <ChevronRightIcon className={cn("h-4 w-4", i18n.language === 'ar' ? 'mr-1' : 'ml-1')} />
               </Button>
             </div>
 

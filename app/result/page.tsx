@@ -14,7 +14,6 @@ import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import {
   getTotalQuestions,
-  isPlayerEliminated,
   sortPlayersForLeaderboard,
 } from "@/lib/player-quiz-progress"
 
@@ -650,7 +649,6 @@ function ResultPageContent() {
   }
 
   const rankDisplay = getRankDisplay(playerRanking.rank)
-  const isEliminated = isPlayerEliminated(playerRanking.player, room)
 
   // Calculate stats - PERBAIKAN
   const totalQuestions = getTotalQuestions(room)
@@ -836,20 +834,9 @@ function ResultPageContent() {
             </div>
 
             {/* Player Name */}
-            <h2 className={`text-xl sm:text-2xl font-bold mb-3 drop-shadow-lg line-clamp-2 leading-tight ${isEliminated ? "text-red-200" : "text-white/95"}`}>
+            <h2 className="text-xl sm:text-2xl font-bold mb-3 drop-shadow-lg line-clamp-2 leading-tight text-white">
               {playerRanking.player.nickname}
             </h2>
-
-            {isEliminated && (
-              <div
-                className="inline-flex items-center justify-center mt-2 mb-2 px-4 py-1.5 rounded-md border-2 border-red-400/70 bg-red-600/90 shadow-lg shadow-red-900/40"
-                role="status"
-              >
-                <span className="text-xs sm:text-base font-black uppercase tracking-[0.2em] text-white">
-                  {t("result.eliminated")}
-                </span>
-              </div>
-            )}
 
           </div>
         </div>

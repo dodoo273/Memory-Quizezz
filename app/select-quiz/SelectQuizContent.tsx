@@ -4,14 +4,15 @@ import { useState, useMemo, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
-  ArrowLeft, Search, Check, ChevronUp, ChevronDown, Heart, User,
+  Search, Check, ChevronUp, ChevronDown, Heart, User,
   Clock, Book, BookOpen, Beaker, Calculator, Globe, Languages,
-  Laptop, Dumbbell, Film, Briefcase, ChevronLeft, ChevronRight,
+  Laptop, Dumbbell, Film, Briefcase,
   Loader2, Users, RefreshCw, Ghost, Play, HelpCircle, Star, X, Gamepad2
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuizzes, useQuizzesPaginated, preloadCategoryImages } from "@/hooks/use-quiz"
+import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import {
   Tooltip,
   TooltipContent,
@@ -128,6 +129,8 @@ export default function SelectQuizContent({
 }: SelectQuizContentProps) {
   const router = useRouter()
   const { t } = useTranslation()
+  const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
+  const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
   const [searchInput, setSearchInput] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
@@ -405,13 +408,13 @@ export default function SelectQuizContent({
               <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
                 {/* Search Input */}
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                  <Search className="pointer-events-none absolute inset-inline-start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                   <Input
                     placeholder={t("selectQuiz.searchPlaceholder")}
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     onKeyDown={handleSearch}
-                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white pl-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px]"
+                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white ps-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px]"
                   />
                 </div>
 
@@ -529,14 +532,14 @@ export default function SelectQuizContent({
 
                 {totalPages > 1 && (
                   <div className="flex justify-center items-center gap-1 sm:gap-2 mt-6 sm:mt-8 md:mt-10 mb-6 sm:mb-8">
-                    <PaginationButton onClick={handlePreviousPage} disabled={currentPage === 1} icon={<ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5" />} />
+                    <PaginationButton onClick={handlePreviousPage} disabled={currentPage === 1} icon={<ChevronLeftIcon className="h-4 w-4 sm:h-5 sm:w-5" />} />
                     <div className="flex gap-1 sm:gap-2">
                       {generatePageNumbers().map((page, i) => (
                         page === '...' ? <span key={`ellipsis-${i}`} className="px-2 py-2 text-white text-xs sm:text-sm">...</span> :
                           <button key={`page-${page}`} onClick={() => handlePageClick(Number(page))} className={`w-7 h-7 sm:w-8 sm:h-8 md:w-9 md:h-9 border-2 border-black font-bold text-[9px] sm:text-[10px] md:text-xs transition-all pixel-font ${currentPage === page ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"}`}>{page}</button>
                       ))}
                     </div>
-                    <PaginationButton onClick={handleNextPage} disabled={currentPage === totalPages} icon={<ChevronRight className="h-4 w-4 sm:h-5 sm:w-5" />} />
+                    <PaginationButton onClick={handleNextPage} disabled={currentPage === totalPages} icon={<ChevronRightIcon className="h-4 w-4 sm:h-5 sm:w-5" />} />
                   </div>
                 )}
               </>
@@ -628,7 +631,7 @@ function QuizDetailDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-sm sm:max-w-md w-[92%] rounded-2xl p-0 overflow-hidden [&>button:last-child]:hidden fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] z-50"
+        className="bg-gradient-to-br from-blue-500 to-purple-500 border-4 border-black shadow-2xl max-w-sm sm:max-w-md w-[92%] rounded-2xl p-0 overflow-hidden [&>button:last-child]:hidden fixed top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] z-50 rtl:left-auto rtl:right-[50%] rtl:translate-x-[50%]"
       >
         {isLoading ? (
           // Loading state
@@ -655,7 +658,7 @@ function QuizDetailDialog({
             {/* Custom exit button */}
             <button
               onClick={() => onOpenChange(false)}
-              className="absolute top-4 right-4 text-white/70 hover:text-white transition-colors p-1"
+              className="absolute top-4 inset-inline-end-4 text-white/70 hover:text-white transition-colors p-1"
             >
               <X className="w-5 h-5" />
             </button>

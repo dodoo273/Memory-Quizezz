@@ -134,11 +134,11 @@
     "loading": "LOADING...",
     "preparingSettings": "PREPARING QUIZ SETTINGS",
     "loadingQuizData": "Loading quiz data...",
-    "timeLimit": "TIME LIMIT",
+    "timeLimit": "DURATION",
     "minutes": "MIN",
     "questions": "QUESTIONS",
     "questionsShort": "Questions",
-    "gameMode": "GAME MODE",
+    "gameMode": "DIFFICULTY",
     "easy": "EASY",
     "medium": "MEDIUM",
     "hard": "HARD",
@@ -270,7 +270,9 @@
   },
   "memoryChallenge": {
     "unlocked": "UNLOCKED!",
-    "returningToQuiz": "Returning to quiz..."
+    "returningToQuiz": "Returning to quiz...",
+    "validatingAccess": "Validating access to memory challenge...",
+    "checkingMemory": "Checking memory game access"
   },
   "groups": {
     "inviteGroups": "INVITE GROUPS",
