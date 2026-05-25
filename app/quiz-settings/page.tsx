@@ -18,7 +18,7 @@ import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { PageTitle } from '@/components/PageTitle'
 
-
+// halo gais
 
 function QuizSettingsPageContent() {
 
@@ -119,7 +119,7 @@ function QuizSettingsPageContent() {
             .filter(v => v <= maxAllowed)
             .sort((a, b) => b - a)[0] ?? 5
         )
-        setQuestionCount(next)
+        setQuestionCount("5")
       } else {
         console.warn("[QuizSettings] Quiz not found in both Supabase and local data for ID:", quizId)
         const fallbackQuiz = {
