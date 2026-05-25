@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { ArrowLeft, Users, Clock } from "lucide-react"
+import { Users, Clock } from "lucide-react"
+import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
@@ -22,6 +23,7 @@ export default function WaitingRoomPage() {
   const { t } = useTranslation()
   const params = useParams()
   const router = useRouter()
+  const ArrowLeftIcon = useDirectionalIcon('arrow', 'left')
   const roomCode = params.roomCode as string
   const { room, loading } = useRoom(roomCode)
   const [gameStarting, setGameStarting] = useState(false)
@@ -499,13 +501,13 @@ export default function WaitingRoomPage() {
               <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-waiting-card">
                 <div className="p-3 sm:p-4 md:p-6 relative">
                   {/* Leave Room Button - Top Right Corner */}
-                  <div className="absolute top-2 right-2 sm:top-4 sm:right-4 md:top-6 md:right-6 z-10">
+                  <div className="absolute bottom-2 inset-x-1/2 -translate-x-1/2 sm:top-4 sm:inset-inline-end-4 sm:bottom-auto md:top-6 md:inset-inline-end-6 z-10">
                     <div className="relative pixel-button-container">
                       <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
                           <Button className="relative flex min-h-8 items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 hover:from-red-400 hover:to-red-500 sm:min-h-9 sm:px-3 sm:py-1.5 sm:text-xs md:min-h-10 md:text-sm">
-                            <ArrowLeft className="mr-1 h-2.5 w-2.5 shrink-0 sm:mr-1.5 sm:h-3 sm:w-3" />
+                            <ArrowLeftIcon className="me-1 h-2.5 w-2.5 shrink-0 sm:me-1.5 sm:h-3 sm:w-3" />
                             <span className="pixel-font-sm hidden sm:inline">{t('waitingRoom.leaveRoom')}</span>
                             <span className="pixel-font-sm sm:hidden">{t('waitingRoom.leaveRoomShort')}</span>
                           </Button>
