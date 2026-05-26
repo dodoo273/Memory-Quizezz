@@ -170,16 +170,6 @@ export default function HomePage() {
 
         <div className="menu-container relative">
           <div className="relative flex flex-row items-center gap-2">
-            {/* User Profile (when logged in) - hidden on mobile, show on sm+ */}
-            {user && profile && (
-              <div className="hidden sm:flex order-first">
-                <UserProfileComponent
-                  userProfile={profile}
-                  onClick={() => setIsMenuOpen(!isMenuOpen)}
-                />
-              </div>
-            )}
-
             {/* Hamburger Menu Button */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -197,9 +187,9 @@ export default function HomePage() {
           {isMenuOpen && (
             <div className="cursor-pointer absolute top-14 right-0 bg-purple-900/95 backdrop-blur-md border-2 border-purple-500/60 rounded-2xl shadow-2xl min-w-48 overflow-hidden">
               <div className="py-2">
-                {/* User Profile Header — shown on mobile inside dropdown */}
+                {/* User Profile Header — shown inside dropdown */}
                 {user && profile && (
-                  <div className="sm:hidden flex items-center gap-3 px-4 py-3 border-b border-purple-500/40">
+                  <div className="flex items-center gap-3 px-4 py-3 border-b border-purple-500/40">
                     {/* Avatar */}
                     {profile.avatar_url ? (
                       <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-purple-400 flex-shrink-0">

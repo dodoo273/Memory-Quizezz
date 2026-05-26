@@ -56,6 +56,11 @@ function formatPlayerName(nickname: string): string {
   }
 }
 
+function getTruncatedName(nickname: string, maxLength = 10): string {
+  if (nickname.length <= maxLength) return nickname
+  return `${nickname.slice(0, maxLength)}…`
+}
+
 function formatTime(seconds: number): string {
   if (!seconds || seconds <= 0) return "00:00"
   const mins = Math.floor(seconds / 60)
@@ -466,9 +471,9 @@ function LeaderboardHostPageContent() {
             </button>
             {showHomeTooltip && (
               <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                <div className="relative bg-black text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-white/20 shadow-lg">
                   {t('common.home') || 'HOME'}
-                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
+                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-black"></div>
                 </div>
               </div>
             )}
@@ -494,9 +499,9 @@ function LeaderboardHostPageContent() {
             </button>
             {showRestartTooltip && (
               <div className="absolute left-full ml-2 sm:ml-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                <div className="relative bg-black text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-white/20 shadow-lg">
                   {t('common.restart') || 'RESTART'}
-                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-blue-600"></div>
+                  <div className="absolute -left-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-r-[8px] border-r-black"></div>
                 </div>
               </div>
             )}
@@ -526,9 +531,9 @@ function LeaderboardHostPageContent() {
             </button>
             {showStatTooltip && (
               <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">
-                <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black shadow-lg">
+                <div className="relative bg-black text-white text-[10px] sm:text-xs font-bold px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border border-white/20 shadow-lg">
                   {t('leaderboard.statistics') || 'STATS'}
-                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-blue-600"></div>
+                  <div className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] border-t-transparent border-b-[6px] border-b-transparent border-l-[8px] border-l-black"></div>
                 </div>
               </div>
             )}
@@ -643,7 +648,7 @@ function LeaderboardHostPageContent() {
                         </span>
                         {sortedPlayers[1].nickname.length > 9 && (
                           <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
-                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                            <div className="relative bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">
                               {sortedPlayers[1].nickname}
                               <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
                             </div>
@@ -679,7 +684,7 @@ function LeaderboardHostPageContent() {
                         </span>
                         {sortedPlayers[0].nickname.length > 9 && (
                           <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
-                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                            <div className="relative bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">
                               {sortedPlayers[0].nickname}
                               <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
                             </div>
@@ -715,7 +720,7 @@ function LeaderboardHostPageContent() {
                         </span>
                         {sortedPlayers[2].nickname.length > 9 && (
                           <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[200] pointer-events-none">
-                            <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-black shadow-lg whitespace-nowrap">
+                            <div className="relative bg-black text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">
                               {sortedPlayers[2].nickname}
                               <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[5px] border-l-transparent border-r-[5px] border-r-transparent border-t-[6px] border-t-black"></div>
                             </div>
@@ -809,9 +814,9 @@ function LeaderboardHostPageContent() {
                       <div className="w-24 h-24 rounded-full border-4 border-slate-400 overflow-hidden mx-auto mb-6 shadow-2xl">
                         {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
-                      <div className="relative group/name2 text-center">
-                        <h3 className="text-2xl font-bold text-slate-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[1].nickname)}</h3>
-                        {sortedPlayers[1].nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name2:opacity-100 group-hover/name2:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{sortedPlayers[1].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
+                      <div className="relative group/name2 text-center" title={sortedPlayers[1].nickname}>
+                        <h3 className="text-2xl font-bold text-slate-200 mb-6 text-center truncate overflow-hidden whitespace-nowrap">{getTruncatedName(sortedPlayers[1].nickname, 10)}</h3>
+                        {sortedPlayers[1].nickname.length > 10 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name2:opacity-100 group-hover/name2:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">{sortedPlayers[1].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
                       <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div></div>
                     </div>
@@ -834,9 +839,9 @@ function LeaderboardHostPageContent() {
                           </div>
                         </div>
                       </div>
-                      <div className="relative group/name1 text-center">
-                        <h2 className="text-2xl font-bold text-white mb-1 text-center whitespace-pre-line leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]">{formatPlayerName(champion.nickname)}</h2>
-                        {champion.nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name1:opacity-100 group-hover/name1:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{champion.nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
+                      <div className="relative group/name1 text-center" title={champion.nickname}>
+                        <h2 className="text-2xl font-bold text-white mb-1 text-center truncate overflow-hidden whitespace-nowrap leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)]">{getTruncatedName(champion.nickname, 10)}</h2>
+                        {champion.nickname.length > 10 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name1:opacity-100 group-hover/name1:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">{champion.nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
                       <div className="mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-10 py-7 shadow-lg border-2 border-amber-700/40"><div className="text-5xl font-bold text-white text-center leading-none">{Math.min(champion.quizScore || 0, 100)}</div></div>
                       <div className="absolute bottom-6 left-6 opacity-50"><Zap className="w-5 h-5 text-yellow-700" /></div>
@@ -856,9 +861,9 @@ function LeaderboardHostPageContent() {
                       <div className="w-24 h-24 rounded-full border-4 border-amber-500 overflow-hidden mx-auto mb-6 shadow-2xl">
                         {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
-                      <div className="relative group/name3 text-center">
-                        <h3 className="text-2xl font-bold text-amber-200 mb-6 text-center whitespace-pre-line">{formatPlayerName(sortedPlayers[2].nickname)}</h3>
-                        {sortedPlayers[2].nickname.length > 15 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name3:opacity-100 group-hover/name3:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">{sortedPlayers[2].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
+                      <div className="relative group/name3 text-center" title={sortedPlayers[2].nickname}>
+                        <h3 className="text-2xl font-bold text-amber-200 mb-6 text-center truncate overflow-hidden whitespace-nowrap">{getTruncatedName(sortedPlayers[2].nickname, 10)}</h3>
+                        {sortedPlayers[2].nickname.length > 10 && (<div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name3:opacity-100 group-hover/name3:visible transition-all duration-200 z-[100] pointer-events-none"><div className="relative bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">{sortedPlayers[2].nickname}<div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div></div></div>)}
                       </div>
                       <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div></div>
                     </div>
@@ -906,7 +911,7 @@ function LeaderboardHostPageContent() {
                               </h4>
                               {player.nickname.length > 25 && (
                                 <div className="absolute left-0 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
-                                  <div className="relative bg-gradient-to-br from-purple-600 to-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg border-2 border-black shadow-lg whitespace-nowrap">
+                                  <div className="relative bg-black text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/20 shadow-lg whitespace-nowrap">
                                     {player.nickname}
                                     <div className="absolute -bottom-2 left-4 w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-black"></div>
                                   </div>

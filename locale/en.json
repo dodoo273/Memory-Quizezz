@@ -171,10 +171,12 @@
     "gameEnding": "GAME ENDING...",
     "finalizingScores": "Finalizing scores...",
     "redirectingInSeconds": "Redirecting in 5 seconds...",
-    "quizProgress": "QUIZ PROGRESS"
+    "quizProgress": "QUIZ PROGRESS",
+    "finished": "Finished"
   },
   "lobby": {
     "title": "GAME LOBBY",
+    "time": "TIME",
     "loading": "LOADING...",
     "roomCode": "ROOM CODE",
     "copy": "COPY",
