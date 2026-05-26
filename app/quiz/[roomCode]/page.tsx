@@ -266,7 +266,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [params.roomCode])
 
-  const finishGameAsHost = useCallback(async () => {
+  const finishGameAsHost = useCallback(async (
+    finalScore: number = score,
+    finalQuestionsAnswered: number = questionsAnswered,
+    finalCorrectAnswers: number = correctAnswers
+  ) => {
     if (!params.roomCode) return
     try {
       if (playerId) {
@@ -274,9 +278,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         void roomManager.markPlayerFinished(
           params.roomCode,
           playerId,
-          score,
-          Math.max(questionsAnswered, questions.length),
-          correctAnswers
+          finalScore,
+          Math.max(finalQuestionsAnswered, questions.length),
+          finalCorrectAnswers
         )
       }
       await roomManager.updateGameStatus(params.roomCode, "finished")
@@ -1090,7 +1094,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setCountdownToNext((prev: number) => {
         if (prev <= 1) {
           clearInterval(countdownInterval)
-          handleNextQuestion()
+          handleNextQuestion(newScore, newQuestionsAnswered, newCorrectAnswers)
           return 0
         }
         return prev - 1
@@ -1099,7 +1103,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }
 
   // CRITICAL: Handle next question dengan final sync yang lebih robust
-  const handleNextQuestion = async () => {
+  const handleNextQuestion = async (
+    latestScore: number = score,
+    latestQuestionsAnswered: number = questionsAnswered,
+    latestCorrectAnswers: number = correctAnswers
+  ) => {
     if (currentQuestion < questions.length - 1) {
       setCurrentQuestion(currentQuestion + 1)
       setSelectedAnswer(null)
@@ -1121,7 +1129,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           progressChannel.postMessage({
             type: 'progress-update',
             playerId,
-            updateData: { questionsAnswered, quizScore: score },
+            updateData: { questionsAnswered: latestQuestionsAnswered, quizScore: latestScore },
             timestamp: Date.now()
           })
           progressChannel.close()
@@ -1133,7 +1141,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (isHost) {
         console.log("[Quiz] Host completed quiz — finishing game and redirecting to leaderboard")
         broadcastProgress()
-        void finishGameAsHost()
+        void finishGameAsHost(latestScore, latestQuestionsAnswered, latestCorrectAnswers)
         return
       }
 
@@ -1158,9 +1166,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           await roomManager.markPlayerFinished(
             params.roomCode,
             playerId,
-            score,
-            Math.max(questionsAnswered, questions.length),
-            correctAnswers
+            latestScore,
+            Math.max(latestQuestionsAnswered, questions.length),
+            latestCorrectAnswers
           )
           try {
             const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
@@ -1173,9 +1181,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   id: playerId,
                   nickname: cp?.nickname || "",
                   avatar: cp?.avatar || "",
-                  quizScore: score,
-                  questionsAnswered,
-                  correctAnswers,
+                  quizScore: latestScore,
+                  questionsAnswered: latestQuestionsAnswered,
+                  correctAnswers: latestCorrectAnswers,
                 })
               )
             }
