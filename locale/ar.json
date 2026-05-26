@@ -166,7 +166,8 @@
         "gameEnding": "انتهاء اللعبة...",
         "finalizingScores": "إنهاء النتائج...",
         "redirectingInSeconds": "جاري التوجيه خلال 5 ثوانٍ...",
-        "quizProgress": "تقدم الاختبار"
+        "quizProgress": "تقدم الاختبار",
+        "finished": "انتهى"
     },
     "lobby": {
         "title": "ردهة اللعبة",

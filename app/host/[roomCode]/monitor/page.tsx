@@ -13,6 +13,11 @@ import { useTranslation } from "react-i18next"
 import { supabasePlayers, isPlayersSupabaseConfigured } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -675,25 +680,37 @@ function MonitorPageContent() {
         <PageCornerLogos memoryQuizNoLink />
 
         <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-8 ${pageCornerLogoContentPadding}`}>
-          {/* DIV Bawah: Player Counter, Time, dan End Game (sejajar dengan jarak ideal) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between mb-6 sm:mb-8 gap-4">
-            {/* Kiri: Player Counter + Time */}
-            <div className="flex flex-row items-center gap-3">
+          {/* Header: Player Count (left), Prominent Center Timer, End Game (right) */}
+          <div className="flex flex-col sm:flex-row items-center justify-between mb-6 sm:mb-8 gap-4">
+            {/* Left: Player Count */}
+            <div className="flex items-center gap-3 mr-auto">
               <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2">
                 <span className="text-blue-400 font-bold text-xs sm:text-sm pixel-font">
                   {players.length} {players.length === 1 ? (t('lobby.player') || 'PLAYER') : (t('lobby.players') || 'PLAYERS')}
                 </span>
               </div>
-              <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-3 sm:px-4 py-1.5 sm:py-2 flex items-center gap-2`}>
-                <Clock className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
-                <span className={`font-bold text-xs sm:text-sm pixel-font ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
-                  {getTimerDisplayText(timerState)}
-                </span>
+            </div>
+
+            {/* Center: Prominent Timer for easy viewing */}
+            <div className="flex-1 flex items-center justify-center">
+              <div className="text-center">
+                <div className={`font-mono font-black tracking-wider px-3 py-1.5 sm:px-5 sm:py-2 rounded-lg border-2 transition-all duration-300 ${showTimeWarning
+                  ? 'bg-red-500/20 border-red-500 text-red-400 shadow-[0_0_12px_rgba(239,68,68,0.3)]'
+                  : 'bg-black/30 border-white/30 text-white'
+                  }`}>
+                  <div className="text-[8px] sm:text-[9px] font-bold pixel-font text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">
+                    {t('monitor.title') || 'TIME LEFT'}
+                  </div>
+                  <div className={`font-black text-3xl sm:text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'
+                    }`}>
+                    {getTimerDisplayText(timerState)}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* Kanan: Tombol End Game */}
-            <div className="flex items-center w-full sm:w-auto">
+            {/* Right: End Game Button */}
+            <div className="flex items-center w-full sm:w-auto ml-auto">
               <AlertDialog>
                 <AlertDialogTrigger className="relative pixel-button-container w-full sm:w-auto">
                   <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -759,84 +776,52 @@ function MonitorPageContent() {
                     className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                      {sortedPlayers.map((player, index) => {
-                        const rank = index + 1
-                        const quizScore = player.quizScore || 0
-                        const totalScore = quizScore
+                      {sortedPlayers.map((player) => {
                         const totalQuizQuestions = getTotalQuestions(room)
                         const questionsAnswered = getAnsweredQuestionCount(player)
-                        const isEliminated = isPlayerEliminated(player, room)
-                        const quizProgress =
-                          totalQuizQuestions > 0
-                            ? Math.min((questionsAnswered / totalQuizQuestions) * 100, 100)
-                            : 0
-                        const rankingChange = rankingChanges[player.id]
+                        const completed = hasCompletedAllQuizQuestions(player, room)
+                        const quizProgress = totalQuizQuestions > 0 ? Math.min((questionsAnswered / totalQuizQuestions) * 100, 100) : 0
 
                         return (
-                          <div key={player.id} className={`relative border-2 rounded-lg p-3 sm:p-4 pixel-player-card transition-all duration-300 ${isEliminated ? 'bg-linear-to-br from-red-600/25 to-rose-700/20 border-red-400/60' : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'}`}>
-                            <div className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-2 mb-2 sm:mb-3">
-                              <div className="flex items-center gap-1 flex-shrink-0">
-                                <div
-                                  className={`text-sm sm:text-base font-bold ${rank === 1 ? "text-yellow-500" : rank === 2 ? "text-gray-400" : rank === 3 ? "text-amber-600" : "text-blue-400"}`}
-                                >
-                                  #{rank}
-                                </div>
-                                {rankingChange === "up" && <TrendingUp className="h-3 w-3 text-green-500" />}
-                                {rankingChange === "down" && <TrendingDown className="h-3 w-3 text-red-500" />}
-                              </div>
-                              <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                                <RobustGoogleAvatar
-                                  avatarUrl={player.avatar}
-                                  alt={`${player.nickname} avatar`}
-                                  className="w-full h-full"
-                                  width={40}
-                                  height={40}
-                                />
-                              </div>
-                              <div className="min-w-0 overflow-hidden">
-                                <h3 className={`font-bold text-sm sm:text-base truncate ${isEliminated ? 'text-red-300' : 'text-white'}`} title={player.nickname}>
-                                  {player.nickname}
-                                </h3>
-                              </div>
-                              <div className={`${isEliminated ? 'bg-red-500/25 border-red-500/60' : 'bg-yellow-500/20 border-yellow-500/50'} border-2 rounded-lg px-2 py-1 flex-shrink-0 min-w-[50px]`}>
-                                <div className="text-center">
-                                  <span className={`${isEliminated ? 'text-red-300' : 'text-yellow-400'} font-bold text-xs sm:text-sm block leading-tight`}>{totalScore}</span>
-                                </div>
-                              </div>
+                          <div key={player.id} className={`relative border-2 rounded-lg p-3 sm:p-4 pixel-player-card transition-all duration-300 ${completed ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60' : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'}`}>
+                            <div className="absolute top-3 right-3 text-[11px] sm:text-xs text-slate-300 font-bold tracking-wide">
+                              {questionsAnswered} / {totalQuizQuestions}
                             </div>
+                            <div className="flex items-center gap-3 mb-3">
+                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${player.nickname || 'Player'} avatar`} className="w-full h-full object-cover" width={48} height={48} />
+                              </div>
+                              <div className="min-w-0">
+                                {(() => {
+                                  const playerName = player.nickname || 'Player'
+                                  const isLongName = playerName.length > 18
 
-                            <div className="space-y-2 sm:space-y-3">
-                              <div>
-                                <div className="flex items-center justify-between mb-1">
-                                  <span className="text-xs font-bold text-slate-300">{t('monitor.quizProgress')}</span>
-                                  <span className={`text-xs sm:text-sm font-bold ${questionsAnswered >= totalQuizQuestions
-                                    ? 'text-green-300'
-                                    : questionsAnswered > 0
-                                      ? 'text-blue-300'
-                                      : 'text-gray-400'
-                                    }`}>
-                                    {questionsAnswered}/{totalQuizQuestions}
-                                  </span>
-                                </div>
-                                <div className="w-full bg-black/30 border-2 border-white/30 rounded-lg h-3 sm:h-4 relative overflow-hidden">
-                                  <div
-                                    className={`h-full rounded-lg transition-all duration-500 ${questionsAnswered >= totalQuizQuestions
-                                      ? 'bg-linear-to-r from-green-400 to-emerald-400'
-                                      : questionsAnswered > 0
-                                        ? 'bg-linear-to-r from-blue-400 to-purple-400'
-                                        : 'bg-linear-to-r from-gray-400 to-gray-500'
-                                      }`}
-                                    style={{ width: `${Math.max(quizProgress, 2)}%` }}
-                                  />
-                                  {questionsAnswered > 0 && questionsAnswered < totalQuizQuestions && (
-                                    <div className="absolute inset-0 bg-linear-to-r from-transparent via-white/20 to-transparent animate-pulse"></div>
-                                  )}
-                                  {questionsAnswered >= totalQuizQuestions && (
-                                    <div className="absolute inset-0 bg-linear-to-r from-transparent via-green-300/30 to-transparent animate-ping"></div>
-                                  )}
-                                </div>
+                                  if (isLongName) {
+                                    return (
+                                      <Tooltip>
+                                        <TooltipTrigger asChild>
+                                          <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`} title={playerName}>{playerName}</h3>
+                                        </TooltipTrigger>
+                                        <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
+                                      </Tooltip>
+                                    )
+                                  }
+
+                                  return (
+                                    <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`} title={playerName}>{playerName}</h3>
+                                  )
+                                })()}
                               </div>
                             </div>
+                            {!completed ? (
+                              <div className="w-full bg-white/10 rounded h-2 overflow-hidden mt-3">
+                                <div className="h-full bg-emerald-500 transition-all duration-300" style={{ width: `${quizProgress}%` }} />
+                              </div>
+                            ) : (
+                              <div className="mt-3 inline-block px-3 py-1 rounded-full bg-emerald-600 text-white font-bold text-sm">
+                                {t('monitor.finished') || 'Finished'}
+                              </div>
+                            )}
                           </div>
                         )
                       })}

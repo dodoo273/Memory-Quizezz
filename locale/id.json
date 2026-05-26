@@ -166,7 +166,8 @@
     "gameEnding": "PERMAINAN BERAKHIR...",
     "finalizingScores": "Menyelesaikan skor...",
     "redirectingInSeconds": "Mengalihkan dalam 5 detik...",
-    "quizProgress": "PROGRES KUIS"
+    "quizProgress": "PROGRES KUIS",
+    "finished": "Selesai"
   },
   "lobby": {
     "title": "LOBBY PERMAINAN",
