@@ -318,7 +318,7 @@ function JoinPageContent() {
       }
 
       await new Promise(resolve => setTimeout(resolve, 100))
-      router.push(`/waiting-room/${activeCode}`)
+      router.push(`/player/${activeCode}/waiting`)
     } else {
       setRoomError(t('join.failedToJoin'))
       setHasClickedJoin(false)
