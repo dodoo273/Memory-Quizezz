@@ -16,7 +16,11 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   // Routes that don't require authentication
   const publicRoutes = ['/', '/login', '/auth/callback']
-  const isPublicRoute = publicRoutes.includes(pathname)
+  const isPublicRoute = 
+    publicRoutes.includes(pathname) || 
+    pathname.startsWith('/player') || 
+    pathname.startsWith('/host') || 
+    pathname.startsWith('/join')
 
   // Check if this is a join route with possible room code (supports /join and /join/<code>)
   const isJoinRoute = pathname.startsWith('/join')
