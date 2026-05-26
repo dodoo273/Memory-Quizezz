@@ -315,7 +315,10 @@ export const participantsApi = {
             let duration = 0
             const now = new Date()
 
-            if (typeof forcedDurationSeconds === 'number') {
+            if (current?.duration && current.duration > 0) {
+                // PROTECT EXISTING DATA: Do not overwrite if player already has a valid duration
+                duration = current.duration
+            } else if (typeof forcedDurationSeconds === 'number') {
                 duration = Math.max(0, Math.floor(forcedDurationSeconds))
             } else if (current?.started_at) {
                 duration = Math.floor((now.getTime() - new Date(current.started_at).getTime()) / 1000)
@@ -329,10 +332,10 @@ export const participantsApi = {
             const { error } = await supabasePlayers
                 .from('participants')
                 .update({
-                    score: finalScore,
-                    current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
-                    correct: correct !== undefined ? correct : current?.correct,
-                    finished_at: now.toISOString(),
+                    score: Math.max(finalScore, current?.score || 0),
+                    current_question: questionsAnswered !== undefined ? Math.max(questionsAnswered, current?.current_question || 0) : current?.current_question,
+                    correct: correct !== undefined ? Math.max(correct, current?.correct || 0) : current?.correct,
+                    finished_at: current?.finished_at || now.toISOString(),
                     duration
                 })
                 .eq('id', playerId)
