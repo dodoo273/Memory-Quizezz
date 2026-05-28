@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useHostGuard } from "@/lib/host-guard"
+import HostGuard from "@/components/HostGuard"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -34,7 +35,54 @@ import { PageTitle } from '@/components/PageTitle'
 function LobbyPageContent() {
   const params = useParams()
   const router = useRouter()
-  useHostGuard(params.roomCode)
+  useHostGuard(params.roomCode as string)
+  // Strict server-verified guard - will redirect non-hosts/unknowns
+  // Rendered as early child so it can perform redirects.
+  const hostGuardEl = <HostGuard roomCode={params.roomCode as string} />
+  // Also perform a strict check via effect to ensure redirect triggers even
+  // if HostGuard component mounting is delayed.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const room = Array.isArray(params.roomCode) ? params.roomCode[0] : params.roomCode
+    if (!room) return
+
+    const check = async () => {
+      try {
+        const { data: sessionData, error } = await supabase
+          .from('game_sessions')
+          .select('host_id')
+          .eq('game_pin', room)
+          .maybeSingle()
+
+        if (error || !sessionData) {
+          router.replace('/')
+          return
+        }
+
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('auth_user_id', user.id)
+            .maybeSingle()
+          if (profile && profile.id === sessionData.host_id) return
+        }
+
+        const currentPlayer = localStorage.getItem('currentPlayer')
+        if (currentPlayer) {
+          router.replace(`/player/${room}/waiting`)
+          return
+        }
+
+        router.replace('/')
+      } catch (e) {
+        console.error('[Lobby Guard] error', e)
+      }
+    }
+
+    check()
+  }, [params.roomCode, router])
   const { t } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')

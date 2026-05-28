@@ -6,6 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import { useHostGuard } from "@/lib/host-guard"
+import HostGuard from "@/components/HostGuard"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
@@ -82,6 +84,8 @@ function LeaderboardHostPageContent() {
   const router = useRouter()
 
   const roomCodeFromQuery = searchParams.get("roomCode")
+  useHostGuard(roomCodeFromQuery)
+  const hostGuardEl = <HostGuard roomCode={roomCodeFromQuery || undefined} />
   const [roomCode, setRoomCode] = useState<string | null>(roomCodeFromQuery)
   const [resolvingCode, setResolvingCode] = useState(true)
   const [sessionId, setSessionId] = useState<string | null>(null)
