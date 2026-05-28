@@ -48,9 +48,10 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     if (!shouldPromptUnloadRef.current) return
 
     event.preventDefault()
-    event.returnValue = 'You must complete the memory game before leaving!'
+    const message = t('memoryChallenge.leaveGameWarning')
+    event.returnValue = message
     return event.returnValue
-  }, [])
+  }, [t])
 
   const handlePopState = useCallback((event: PopStateEvent) => {
     if (!shouldPromptUnloadRef.current) return
@@ -437,7 +438,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
             <div className="w-12 h-12 bg-linear-to-r from-red-400 to-orange-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Target className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">ACCESS DENIED</h2>
+            <h2 className="text-xl font-bold text-white mb-2">{t('memoryChallenge.accessDenied')}</h2>
             <p className="text-sm text-red-200">{t('lobby.redirectingToQuiz')}</p>
           </div>
         </div>

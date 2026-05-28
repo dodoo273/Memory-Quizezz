@@ -281,8 +281,10 @@
     "memoryChallenge": {
         "unlocked": "تم فتحه!",
         "returningToQuiz": "العودة إلى الكويز...",
-        "validatingAcces": "جارٍ التحقق من الوصول إلى تحدي الذاكرة...",
-        "checkingMemory": "جارٍ التحقق من تقدم الذاكرة..."
+        "validatingAccess": "جارٍ التحقق من الوصول إلى تحدي الذاكرة...",
+        "checkingMemory": "جارٍ التحقق من تقدم الذاكرة...",
+        "accessDenied": "تم رفض الوصول",
+        "leaveGameWarning": "يجب عليك إكمال لعبة الذاكرة قبل مغادرة هذه الصفحة!"
     },
     "pwa": {
         "installApp": "تثبيت التطبيق",

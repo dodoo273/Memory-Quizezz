@@ -275,7 +275,9 @@
     "unlocked": "TERBUKA!",
     "returningToQuiz": "Kembali ke kuis...",
     "validatingAccess": "Memvalidasi akses ke tantangan memori...",
-    "checkingMemory": "Memeriksa akses permainan memori"
+    "checkingMemory": "Memeriksa akses permainan memori",
+    "accessDenied": "AKSES DITOLAK",
+    "leaveGameWarning": "Anda harus menyelesaikan permainan memori sebelum meninggalkan halaman ini!"
   },
   "pwa": {
     "installApp": "Unduh Aplikasi",
