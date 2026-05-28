@@ -35,7 +35,7 @@ function JoinPageContent() {
   const { user, profile: userProfile, loading: authLoading } = useAuth()
   const isAuthenticated = !!user
 
-  const displayName = userProfile?.username || userProfile?.nickname || userProfile?.email?.split('@')[0] || "Player"
+  const displayName = userProfile?.nickname || userProfile?.email?.split('@')[0] || "Player"
 
   const [roomCode, setRoomCode] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState("")
