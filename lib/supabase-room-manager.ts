@@ -985,14 +985,6 @@ class SupabaseRoomManager {
           const playersFromB = await participantsApi.getParticipants(roomCode)
           console.log('[SupabaseRoomManager] Players from Supabase B:', playersFromB.length, playersFromB)
 
-          const sessionData = await sessionsApi.getSession(roomCode)
-          const sessionStartedAt = sessionData?.started_at || null
-          const sessionEndedAt = updateData.ended_at || new Date().toISOString()
-          let sessionDuration = 0
-          if (sessionStartedAt) {
-            sessionDuration = Math.max(0, Math.floor((new Date(sessionEndedAt).getTime() - new Date(sessionStartedAt).getTime()) / 1000))
-          }
-
           if (playersFromB.length > 0) {
             // Convert to JSONB format matching Supabase A schema
             const participantsForJsonb = playersFromB.map(p => {
@@ -1007,9 +999,6 @@ class SupabaseRoomManager {
                 }
                 return 0
               })()
-              
-              // USER REQUEST: Use session duration for the stats dashboard, fallback to player duration if session start is missing
-              const finalDurationForStats = sessionDuration > 0 ? sessionDuration : calculatedDuration
 
               return {
                 id: p.id,
@@ -1025,8 +1014,8 @@ class SupabaseRoomManager {
                 correct: correctCount,
                 current_question: totalQ,
                 total_question: totalQ,
-                duration: finalDurationForStats, // Used by GameForSmart stats
-                time_spent: finalDurationForStats, // Used by GameForSmart stats
+                duration: calculatedDuration,
+                time_spent: calculatedDuration,
                 accuracy: totalQ > 0 ? ((correctCount / totalQ) * 100).toFixed(2) : "0.00"
               }
             })

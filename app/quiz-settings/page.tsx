@@ -232,15 +232,6 @@ function QuizSettingsPageContent() {
         }),
       )
 
-      // Persist currentHostId for this browser session so host views are recognized
-      try {
-        if (typeof sessionStorage !== 'undefined' && hostId) {
-          sessionStorage.setItem('currentHostId', hostId)
-        }
-      } catch (e) {
-        // ignore
-      }
-
       localStorage.setItem(
         `game-${room.code}`,
         JSON.stringify({

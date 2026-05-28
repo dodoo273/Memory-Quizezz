@@ -2,8 +2,6 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { useHostGuard } from "@/lib/host-guard"
-import HostGuard from "@/components/HostGuard"
 import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
@@ -44,50 +42,6 @@ import {
 function MonitorPageContent() {
   const params = useParams()
   const router = useRouter()
-  useHostGuard(params.roomCode as string)
-  const hostGuardEl = <HostGuard roomCode={params.roomCode as string} />
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const room = Array.isArray(params.roomCode) ? params.roomCode[0] : params.roomCode
-    if (!room) return
-
-    const check = async () => {
-      try {
-        const { data: sessionData, error } = await supabase
-          .from('game_sessions')
-          .select('host_id')
-          .eq('game_pin', room)
-          .maybeSingle()
-
-        if (error || !sessionData) {
-          router.replace('/')
-          return
-        }
-
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('auth_user_id', user.id)
-            .maybeSingle()
-          if (profile && profile.id === sessionData.host_id) return
-        }
-
-        const currentPlayer = localStorage.getItem('currentPlayer')
-        if (currentPlayer) {
-          router.replace(`/player/${room}/waiting`)
-          return
-        }
-
-        router.replace('/')
-      } catch (e) {
-        console.error('[Monitor Guard] error', e)
-      }
-    }
-
-    check()
-  }, [params.roomCode, router])
   const { t } = useTranslation()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const previousRankingsRef = useRef<{ [key: string]: number }>({})

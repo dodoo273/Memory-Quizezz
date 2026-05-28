@@ -8,7 +8,6 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { initQuizProgressForSession, memoryChallengePath } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
-import { useRouter } from "next/navigation"
 
 interface CountdownPageProps {
   params: {
@@ -23,7 +22,6 @@ interface CountdownPageProps {
 
 export default function CountdownPage({ params, searchParams }: CountdownPageProps) {
   const { t } = useTranslation()
-  const router = useRouter()
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [isHost, setIsHost] = useState(false)
   const [hostId, setHostId] = useState<string | null>(null)
@@ -82,10 +80,10 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
   useEffect(() => {
     if (!loading && (!room || !room.gameStarted)) {
-      router.replace("/")
+      window.location.href = "/"
       return
     }
-  }, [room, loading, router])
+  }, [room, loading])
 
   const handleCountdownComplete = () => {
 
@@ -95,11 +93,12 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
     if (isHost) {
       // Host goes to monitor page - immediate redirect
-      router.replace(`/host/${params.roomCode}/monitor`)
+
+      window.location.replace(`/monitor?roomCode=${params.roomCode}`)
     } else {
       // Player: memory game dulu, baru kuis
       initQuizProgressForSession(params.roomCode)
-      router.replace(memoryChallengePath(params.roomCode))
+      window.location.replace(memoryChallengePath(params.roomCode))
     }
   }
 

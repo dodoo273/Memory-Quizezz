@@ -15,7 +15,6 @@ import {
 } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
-import { useRouter } from "next/navigation"
 
 interface MemoryChallengePageProps {
   params: {
@@ -25,7 +24,6 @@ interface MemoryChallengePageProps {
 
 export default function MemoryChallengePage({ params }: MemoryChallengePageProps) {
   const { t } = useTranslation()
-  const router = useRouter()
   const [correctMatches, setCorrectMatches] = useState(0)
   const [gameCompleted, setGameCompleted] = useState(false)
 
@@ -128,12 +126,13 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     }
   }, [gameCompleted, handlePopState, handleBeforeUnload, handleKeyDown])
 
+  // Monitor room status for game end
   useEffect(() => {
     if (room && room.status === "finished") {
       shouldPromptUnloadRef.current = false
-      router.replace(`/result?roomCode=${params.roomCode}`)
+      window.location.href = `/result?roomCode=${params.roomCode}`
     }
-  }, [room?.status, params.roomCode, router])
+  }, [room?.status, params.roomCode])
 
   // 🚀 OPTIMIZED: Reduced polling interval for game end detection (fallback only)
   // Primary detection is via Realtime subscription (useRoom) and BroadcastChannel above
@@ -146,7 +145,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
           if (currentRoom && currentRoom.status === "finished") {
             clearInterval(gameEndPolling)
             shouldPromptUnloadRef.current = false
-            router.replace(`/result?roomCode=${params.roomCode}`)
+            window.location.href = `/result?roomCode=${params.roomCode}`
           }
         } catch (error) {
           console.error("[Memory Challenge] Error in game end polling:", error)
@@ -155,7 +154,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
       return () => clearInterval(gameEndPolling)
     }
-  }, [params.roomCode, router])
+  }, [params.roomCode])
 
   // Listen for immediate game end broadcast
   useEffect(() => {
@@ -166,7 +165,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         if (event.data.type === 'game-ended') {
 
           broadcastChannel.close()
-          router.replace(`/result?roomCode=${params.roomCode}`)
+          window.location.href = `/result?roomCode=${params.roomCode}`
         }
       }
 
@@ -174,7 +173,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         broadcastChannel.close()
       }
     }
-  }, [params.roomCode, router])
+  }, [params.roomCode])
 
   // Initialize progress from localStorage/Supabase on component mount
   useEffect(() => {
@@ -229,17 +228,17 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
           return
         }
 
-        router.replace(`/quiz/${params.roomCode}`)
+        window.location.href = `/quiz/${params.roomCode}`
       } catch (error) {
         console.error("[Memory Challenge] Error checking access:", error)
-        router.replace(`/quiz/${params.roomCode}`)
+        window.location.href = `/quiz/${params.roomCode}`
       }
     }
 
     if (playerId !== null) {
       checkAccess()
     }
-  }, [params.roomCode, playerId, router])
+  }, [params.roomCode, playerId])
 
   // Removed timer countdown - memory game is now an obstacle without time pressure
 
@@ -325,28 +324,28 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         if (isHost) {
           console.log('[Memory Challenge] Host calling updateGameStatus...')
           await roomManager.updateGameStatus(params.roomCode, "finished")
-          router.replace(`/host/leaderboad?roomCode=${params.roomCode}`)
+          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
         } else {
           // Player: Just redirect, don't update game status
           console.log('[Memory Challenge] Player redirecting to result...')
-          router.replace(`/result?roomCode=${params.roomCode}`)
+          window.location.href = `/result?roomCode=${params.roomCode}`
         }
       } catch (error) {
         console.error("[Memory Challenge] Error ending game:", error)
         // Fallback to quiz page
-        router.replace(`/quiz/${params.roomCode}`)
+        window.location.href = `/quiz/${params.roomCode}`
       }
     } else {
       // Continue to quiz for remaining questions
       console.log('[Memory Challenge] Returning to quiz for remaining questions...')
       try {
-        router.replace(`/quiz/${params.roomCode}`)
+        window.location.href = `/quiz/${params.roomCode}`
       } catch (error) {
         console.error("[Memory Challenge] Redirect failed:", error)
         console.error("[Memory Challenge] Redirect failed:", error)
         console.error("[Memory Challenge] Redirect failed:", error)
         // Fallback redirect
-        router.replace(`/quiz/${params.roomCode}`)
+        window.location.replace(`/quiz/${params.roomCode}`)
       }
     }
   }
