@@ -65,13 +65,13 @@ function MonitorPageContent() {
       if (room.status === "finished" && isHost && isHostDetected && !redirecting && roomCode) {
         setRedirecting(true)
         setTimeout(() => {
-          const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
+          const redirectUrl = `/host/leaderboard?roomCode=${roomCode}`
           try {
-            window.location.href = redirectUrl
+            router.push(redirectUrl)
           } catch (error) {
             console.error("[Monitor] Immediate redirect error:", error)
             try {
-              window.location.replace(redirectUrl)
+              router.replace(redirectUrl)
             } catch (error2) {
               router.push(redirectUrl)
             }
@@ -80,13 +80,13 @@ function MonitorPageContent() {
       } else if (room.status === "finished" && !redirecting && roomCode) {
         setRedirecting(true)
         setTimeout(() => {
-          const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
+          const redirectUrl = `/host/leaderboard?roomCode=${roomCode}`
           try {
-            window.location.href = redirectUrl
+            router.push(redirectUrl)
           } catch (error) {
             console.error("[Monitor] Fallback redirect error:", error)
             try {
-              window.location.replace(redirectUrl)
+              router.replace(redirectUrl)
             } catch (error2) {
               router.push(redirectUrl)
             }
@@ -129,10 +129,10 @@ function MonitorPageContent() {
       })
 
       console.log('[Monitor] Redirecting to leaderboard (time up)...')
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     } catch (error) {
       console.error("[Monitor] Error ending game due to timer expiration:", error)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     }
   }, [timeUpHandled, roomCode])
 
@@ -255,7 +255,7 @@ function MonitorPageContent() {
       console.log('[Monitor] Received Supabase game-ended broadcast, redirecting to leaderboard')
       setRedirecting(true)
       setLastVerifiedCompletion(true)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     }).subscribe()
 
     return () => {
@@ -274,7 +274,7 @@ function MonitorPageContent() {
           console.log('[Monitor] Fallback check detected game finished, redirecting...')
           setRedirecting(true)
           setLastVerifiedCompletion(true)
-          window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+          router.push(`/host/leaderboard?roomCode=${roomCode}`)
         }
       } catch (error) {
         console.error('[Monitor] Error checking for finished:', error)
@@ -331,7 +331,7 @@ function MonitorPageContent() {
           })
 
           console.log('[Monitor] Redirecting to leaderboard (from polling)...')
-          window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+          router.push(`/host/leaderboard?roomCode=${roomCode}`)
         }
       } catch (error) {
         console.error('[Monitor] Error in player completion polling:', error)
@@ -384,15 +384,15 @@ function MonitorPageContent() {
 
       const redirectToLeaderboard = () => {
         try {
-          const url = `/host/leaderboad?roomCode=${roomCode}`
-          window.location.href = url
+          const url = `/host/leaderboard?roomCode=${roomCode}`
+          router.push(url)
         } catch (error) {
           console.error("[Monitor] Error with window.location.href", error)
           try {
-            window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
+            router.replace(`/host/leaderboard?roomCode=${roomCode}`)
           } catch (error2) {
             console.error("[Monitor] Error with window.location.replace", error2)
-            router.push(`/host/leaderboad?roomCode=${roomCode}`)
+            router.push(`/host/leaderboard?roomCode=${roomCode}`)
           }
         }
       }
@@ -495,7 +495,7 @@ function MonitorPageContent() {
             })
 
             console.log('[Monitor] Data synced, redirecting to leaderboard...')
-            window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+            router.push(`/host/leaderboard?roomCode=${roomCode}`)
 
           } catch (error) {
             console.error(`[Monitor] Error during force finish attempt ${attempt}:`, error)
@@ -505,9 +505,9 @@ function MonitorPageContent() {
             setRedirecting(true)
             setTimeout(() => {
               try {
-                window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+                router.push(`/host/leaderboard?roomCode=${roomCode}`)
               } catch (error) {
-                window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
+                router.replace(`/host/leaderboard?roomCode=${roomCode}`)
               }
             }, 1000)
           }
@@ -531,9 +531,9 @@ function MonitorPageContent() {
         setRedirecting(true)
         setTimeout(() => {
           try {
-            window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+            router.push(`/host/leaderboard?roomCode=${roomCode}`)
           } catch (error) {
-            window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
+            router.replace(`/host/leaderboard?roomCode=${roomCode}`)
           }
         }, 100)
       }
@@ -577,10 +577,10 @@ function MonitorPageContent() {
       ])
 
       console.log('[Monitor] Data synced and broadcast sent. Redirecting to leaderboard...')
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     } catch (error) {
       console.error("Error ending game:", error)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     }
   }
 

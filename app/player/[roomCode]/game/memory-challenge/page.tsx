@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import { useRouter } from "next/navigation"
 import { MemoryGame } from "@/components/memory-game"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Target } from "lucide-react"
@@ -23,6 +24,7 @@ interface MemoryChallengePageProps {
 }
 
 export default function MemoryChallengePage({ params }: MemoryChallengePageProps) {
+  const router = useRouter()
   const { t } = useTranslation()
   const [correctMatches, setCorrectMatches] = useState(0)
   const [gameCompleted, setGameCompleted] = useState(false)
@@ -130,7 +132,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   useEffect(() => {
     if (room && room.status === "finished") {
       shouldPromptUnloadRef.current = false
-      window.location.href = `/result?roomCode=${params.roomCode}`
+      router.push(`/player/${params.roomCode}/result`)
     }
   }, [room?.status, params.roomCode])
 
@@ -145,7 +147,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
           if (currentRoom && currentRoom.status === "finished") {
             clearInterval(gameEndPolling)
             shouldPromptUnloadRef.current = false
-            window.location.href = `/result?roomCode=${params.roomCode}`
+            router.push(`/player/${params.roomCode}/result`)
           }
         } catch (error) {
           console.error("[Memory Challenge] Error in game end polling:", error)
@@ -165,7 +167,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         if (event.data.type === 'game-ended') {
 
           broadcastChannel.close()
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          router.push(`/player/${params.roomCode}/result`)
         }
       }
 
@@ -228,10 +230,10 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
           return
         }
 
-        window.location.href = `/quiz/${params.roomCode}`
+        router.push(`/player/${params.roomCode}/quiz`)
       } catch (error) {
         console.error("[Memory Challenge] Error checking access:", error)
-        window.location.href = `/quiz/${params.roomCode}`
+        router.push(`/player/${params.roomCode}/quiz`)
       }
     }
 
@@ -324,28 +326,28 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
         if (isHost) {
           console.log('[Memory Challenge] Host calling updateGameStatus...')
           await roomManager.updateGameStatus(params.roomCode, "finished")
-          window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+          router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
         } else {
           // Player: Just redirect, don't update game status
           console.log('[Memory Challenge] Player redirecting to result...')
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          router.push(`/player/${params.roomCode}/result`)
         }
       } catch (error) {
         console.error("[Memory Challenge] Error ending game:", error)
         // Fallback to quiz page
-        window.location.href = `/quiz/${params.roomCode}`
+        router.push(`/player/${params.roomCode}/quiz`)
       }
     } else {
       // Continue to quiz for remaining questions
       console.log('[Memory Challenge] Returning to quiz for remaining questions...')
       try {
-        window.location.href = `/quiz/${params.roomCode}`
+        router.push(`/player/${params.roomCode}/quiz`)
       } catch (error) {
         console.error("[Memory Challenge] Redirect failed:", error)
         console.error("[Memory Challenge] Redirect failed:", error)
         console.error("[Memory Challenge] Redirect failed:", error)
         // Fallback redirect
-        window.location.replace(`/quiz/${params.roomCode}`)
+        router.replace(`/player/${params.roomCode}/quiz`)
       }
     }
   }

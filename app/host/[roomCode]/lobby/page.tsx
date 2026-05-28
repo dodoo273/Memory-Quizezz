@@ -689,12 +689,12 @@ function LobbyPageContent() {
 
       const success = await roomManager.startGame(roomCode, hostId)
       if (success) {
-        window.location.replace(`/host/${roomCode}/monitor`)
+        router.replace(`/host/${roomCode}/monitor`)
       } else {
-        window.location.replace(`/host/${roomCode}/monitor`)
+        router.replace(`/host/${roomCode}/monitor`)
       }
     } catch (error) {
-      window.location.replace(`/host/${roomCode}/monitor`)
+      router.replace(`/host/${roomCode}/monitor`)
     }
   }
 

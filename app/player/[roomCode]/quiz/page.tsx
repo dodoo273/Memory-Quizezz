@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import { useRouter } from "next/navigation"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -127,6 +128,7 @@ function isImageUrl(text: string): boolean {
 }
 
 export default function QuizPage({ params, searchParams }: QuizPageProps) {
+  const router = useRouter()
   const { t } = useTranslation()
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentQuestion, setCurrentQuestion] = useState(0)
@@ -217,7 +219,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (typeof window === "undefined" || isHost) return
 
       if (hasUnfinishedMemoryGame(params.roomCode)) {
-        window.location.href = memoryChallengePath(params.roomCode)
+        router.push(memoryChallengePath(params.roomCode))
       }
     }
 
@@ -242,13 +244,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         pendingMemoryGame: true
       }
       saveQuizProgress(params.roomCode, { ...progress, pendingMemoryGame: true })
-      window.location.href = memoryChallengePath(params.roomCode)
+      router.push(memoryChallengePath(params.roomCode))
     }
   }, [gameStarted, room, isHost, params.roomCode])
 
   const redirectHostToLeaderboard = useCallback(() => {
     if (!params.roomCode) return
-    window.location.replace(`/host/leaderboad?roomCode=${params.roomCode}`)
+    router.replace(`/host/leaderboard?roomCode=${params.roomCode}`)
   }, [params.roomCode])
 
   const broadcastGameEnded = useCallback(() => {
@@ -321,14 +323,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       } else {
         // Player: Just redirect, don't update game status
         console.log('[Quiz] Player redirecting to result page...')
-        window.location.href = `/result?roomCode=${params.roomCode}`
+        router.push(`/player/${params.roomCode}/result`)
       }
     } catch (error) {
       console.error("[Quiz] ❌ Error ending game due to timer expiration:", error)
       if (!isHost) {
-        window.location.href = `/result?roomCode=${params.roomCode}`
+        router.push(`/player/${params.roomCode}/result`)
       } else {
-        window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+        router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
       }
     }
   }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost])
@@ -415,7 +417,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (isHost) {
         redirectHostToLeaderboard()
       } else {
-        window.location.replace(`/result?roomCode=${params.roomCode}`)
+        router.replace(`/player/${params.roomCode}/result`)
       }
     }
   }, [room?.status, isHost, params.roomCode, redirectHostToLeaderboard])
@@ -443,7 +445,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         if (event.data.type === 'game-ended') {
 
           broadcastChannel.close()
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          router.push(`/player/${params.roomCode}/result`)
         }
       }
 
@@ -493,7 +495,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     if (!loading && (!room || (!room.gameStarted && !isInCountdown))) {
       console.warn('[Quiz] 🔒 Security redirect: Game not started and not in countdown')
-      window.location.href = "/"
+      router.push("/")
       return
     }
 
@@ -852,14 +854,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             } else {
               // Player: Just redirect
               console.log('[Quiz] Player redirecting to result after memory return...')
-              window.location.href = `/result?roomCode=${params.roomCode}`
+              router.push(`/player/${params.roomCode}/result`)
             }
           } catch (error) {
             console.error("[Quiz] ❌ Error ending game after memory return:", error)
             if (!isHost) {
-              window.location.href = `/result?roomCode=${params.roomCode}`
+              router.push(`/player/${params.roomCode}/result`)
             } else {
-              window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+              router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
             }
           }
         }
@@ -998,7 +1000,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       })
 
       setTimeout(() => {
-        window.location.href = memoryChallengePath(params.roomCode)
+        router.push(memoryChallengePath(params.roomCode))
       }, 2000)
       return
     }
@@ -1119,8 +1121,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setRedirecting(true)
       setGameFinished(true)
 
-      const resultUrl = `/result?roomCode=${params.roomCode}`
-      const leaderboardUrl = `/host/leaderboad?roomCode=${params.roomCode}`
+      const resultUrl = `/player/${params.roomCode}/result`
+      const leaderboardUrl = `/host/leaderboard?roomCode=${params.roomCode}`
 
       const broadcastProgress = () => {
         try {
@@ -1192,10 +1194,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           }
         }
         broadcastProgress()
-        window.location.replace(resultUrl)
+        router.replace(resultUrl)
       } catch (error) {
         console.error("[Quiz] Error in player final sync:", error)
-        window.location.replace(resultUrl)
+        router.replace(resultUrl)
       }
     }
   }

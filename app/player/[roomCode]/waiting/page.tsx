@@ -130,7 +130,7 @@ export default function WaitingRoomPage() {
     } else if (room?.status === "quiz" && !gameStarting) {
       // Game already started (countdown already passed) → go directly
       setGameStarting(true)
-      window.location.href = `/game/${roomCode}/memory-challenge`
+      router.push(`/player/${roomCode}/game/memory-challenge`)
     }
   }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode])
 
@@ -176,7 +176,7 @@ export default function WaitingRoomPage() {
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        window.location.href = "/"
+        router.push("/")
       }
     }
 
@@ -187,7 +187,7 @@ export default function WaitingRoomPage() {
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        window.location.href = "/join?message=host-left"
+        router.push("/join?message=host-left")
       }
     }
 
@@ -216,7 +216,7 @@ export default function WaitingRoomPage() {
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        window.location.href = "/?message=kicked"
+        router.push("/?message=kicked")
       }
     }
     window.addEventListener(`kick-detected-${roomCode}` as any, handleRealtimeKick)
@@ -264,7 +264,7 @@ export default function WaitingRoomPage() {
               if (typeof window !== 'undefined') {
                 localStorage.removeItem("currentPlayer")
               }
-              window.location.href = "/?message=kicked"
+              router.push("/?message=kicked")
             } else {
               console.log('[WaitingRoom] 😇 Player found in fresh room data, cancelling kick.')
               isKickedConfirming.current = false
@@ -299,7 +299,7 @@ export default function WaitingRoomPage() {
           if (typeof window !== 'undefined') {
             localStorage.removeItem("currentPlayer")
           }
-          window.location.href = "/join?message=host-left"
+          router.push("/join?message=host-left")
         }
       } catch (error) {
         console.error('[WaitingRoom] Error checking room existence:', error)
@@ -341,7 +341,7 @@ export default function WaitingRoomPage() {
     // Flow: countdown ends → memory game → quiz (3 soal) → memory game → quiz → ...
     console.log('[WaitingRoom] ✅ Countdown complete — initializing progress and going to memory challenge')
     initQuizProgressForSession(roomCode)
-    window.location.href = `/game/${roomCode}/memory-challenge`
+    router.push(`/player/${roomCode}/game/memory-challenge`)
   }
 
   // Measure header and button widths to decide whether to switch layout
