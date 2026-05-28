@@ -271,7 +271,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const finishGameAsHost = useCallback(async (
     finalScore: number = score,
     finalQuestionsAnswered: number = questionsAnswered,
-    finalCorrectAnswers: number = correctAnswers
+    finalCorrectAnswers: number = correctAnswers,
+    forcedDurationSeconds?: number
   ) => {
     if (!params.roomCode) return
     try {
@@ -282,7 +283,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           playerId,
           finalScore,
           Math.max(finalQuestionsAnswered, questions.length),
-          finalCorrectAnswers
+          finalCorrectAnswers,
+          typeof forcedDurationSeconds === 'number' ? forcedDurationSeconds : undefined
         )
       }
       await roomManager.updateGameStatus(params.roomCode, "finished")
@@ -315,13 +317,23 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // 🚀 OPTIMIZED: Flush all pending queue updates before game ends
       await scoreUpdateQueue.flushNow()
 
-      // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
-      // Player calling this would overwrite the host's synced data
       if (isHost) {
         setGameFinished(true)
-        void finishGameAsHost()
+        void finishGameAsHost(
+          score,
+          questionsAnswered,
+          correctAnswers,
+          Math.max(0, Math.floor((room?.settings?.totalTimeLimit || 0) * 60))
+        )
       } else {
-        // Player: Just redirect, don't update game status
+        if (params.roomCode && room?.status !== 'finished') {
+          try {
+            await roomManager.updateGameStatus(params.roomCode, 'finished')
+          } catch (updateError) {
+            console.warn('[Quiz] Non-host failed to update game status on time up:', updateError)
+          }
+        }
+
         console.log('[Quiz] Player redirecting to result page...')
         router.push(`/player/${params.roomCode}/result`)
       }
