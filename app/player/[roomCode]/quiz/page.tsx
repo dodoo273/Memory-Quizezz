@@ -626,7 +626,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               return o.text || ""
             }
 
-            correctIndex = options.findIndex(opt => getOptText(opt).trim() === correctStr)
+            // PRIORITY 1: Match correct against raw option IDs (for ID-based quizzes)
+            // e.g. correct:"1" should match the option with id:"1", not the option with text "1"
+            if (Array.isArray(rawOptions)) {
+              correctIndex = rawOptions.findIndex((opt: any) =>
+                typeof opt === 'object' && opt !== null && opt.id != null && String(opt.id).trim() === correctStr
+              )
+            }
+
+            // PRIORITY 2: Match by option text (exact)
+            if (correctIndex === -1) {
+              correctIndex = options.findIndex(opt => getOptText(opt).trim() === correctStr)
+            }
 
             if (correctIndex === -1) {
               correctIndex = options.findIndex(opt => getOptText(opt).toLowerCase().trim() === correctStr.toLowerCase())
