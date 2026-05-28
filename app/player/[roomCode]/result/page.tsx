@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
-import { useSearchParams, useRouter } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
@@ -64,9 +64,10 @@ function ResultPageContent() {
   const [showHomeTooltip, setShowHomeTooltip] = useState(false)
   const [showStatTooltip, setShowStatTooltip] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
-  const searchParams = useSearchParams()
+  const params = useParams()
   const router = useRouter()
-  const roomCode = searchParams.get("roomCode")
+  // 🔑 FIX: roomCode berasal dari path /player/[roomCode]/result, bukan query string
+  const roomCode = params.roomCode as string
 
   // 🚀 PROFESSIONAL RETRY SYSTEM: Increase to 10 attempts for slow syncs
   const fetchRoom = async (attempt = 1, maxAttempts = 10) => {
@@ -292,6 +293,8 @@ function ResultPageContent() {
 
   useEffect(() => {
     if (!roomCode) {
+      // roomCode harusnya selalu ada dari URL path /player/[roomCode]/result
+      console.error('[ResultPage] roomCode tidak ditemukan di URL params')
       router.push("/")
       return
     }
@@ -990,6 +993,7 @@ export default function ResultPage() {
           </div>
         </div>
       }>
+        {/* ResultPageContent menggunakan useParams() untuk baca roomCode dari URL path */}
         <ResultPageContent />
       </Suspense>
     </>

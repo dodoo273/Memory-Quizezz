@@ -131,6 +131,10 @@ export default function WaitingRoomPage() {
       // Game already started (countdown already passed) → go directly
       setGameStarting(true)
       router.push(`/player/${roomCode}/game/memory-challenge`)
+    } else if (room?.status === "finished") {
+      // 🔑 FIX: Host ended the game, redirect player to result page
+      console.log('[WaitingRoom] 🏁 Game finished — redirecting player to result page')
+      router.push(`/player/${roomCode}/result`)
     }
   }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode])
 

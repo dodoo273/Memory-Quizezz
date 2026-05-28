@@ -492,12 +492,23 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   useEffect(() => {
     // 🚀 FIX: Allow access if in countdown even if gameStarted is technically false
     const isInCountdown = room?.status === "countdown" || (room?.countdownStartTime && !room?.gameStarted)
+    // 🔑 FIX: Jangan redirect ke "/" jika game sudah finished — redirect ke result
+    const isFinished = room?.status === "finished"
+
+    if (!loading && isFinished && params.roomCode) {
+      console.warn('[Quiz] 🔒 Game finished — redirecting to result page')
+      if (!isHost) {
+        router.push(`/player/${params.roomCode}/result`)
+      }
+      return
+    }
 
     if (!loading && (!room || (!room.gameStarted && !isInCountdown))) {
       console.warn('[Quiz] 🔒 Security redirect: Game not started and not in countdown')
       router.push("/")
       return
     }
+
 
     // Wait for room, loading, and playerId to be ready
     if (!room || loading || !playerId) {
