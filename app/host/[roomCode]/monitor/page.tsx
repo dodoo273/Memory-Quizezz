@@ -2,6 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
+import { useHostGuard } from "@/lib/host-guard"
 import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
@@ -42,6 +43,7 @@ import {
 function MonitorPageContent() {
   const params = useParams()
   const router = useRouter()
+  useHostGuard(params.roomCode)
   const { t } = useTranslation()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const previousRankingsRef = useRef<{ [key: string]: number }>({})
