@@ -65,7 +65,12 @@
       "played": "PLAYED",
       "showMore": "Show More",
       "showLess": "Show Less"
-    }
+    },
+    "emptyState": {
+      "title": "QUIZ NOT FOUND!",
+      "description": "Try adjusting your search terms or category filter"
+    },
+    "noDescription": "No description available for this quiz."
   },
   "common": {
     "close": "CLOSE",
@@ -85,7 +90,16 @@
     "prev": "PREV",
     "kick": "KICK",
     "tryAgain": "Try Again",
-    "login": "LOGIN"
+    "login": "LOGIN",
+    "loadingQuiz": "LOADING QUIZ...",
+    "preparingQuestions": "Preparing your questions",
+    "loadingQuestions": "Loading questions...",
+    "syncingProgress": "Syncing progress...",
+    "loadingQuestion": "LOADING QUESTION...",
+    "preparingAnswerChoices": "Preparing answer choices",
+    "quizCompleted": "QUIZ COMPLETED!",
+    "quizNotFound": "Quiz Not Found",
+    "error": "error"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",

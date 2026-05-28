@@ -785,7 +785,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       } else {
         console.error("[Quiz] ❌ Failed to load any questions")
         setQuestions([])
-        setQuizTitle("Quiz Not Found")
+        setQuizTitle(t('common.quizNotFound'))
       }
     }
 
@@ -1250,8 +1250,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">LOADING QUIZ...</h2>
-            <p className="text-sm text-blue-200">Preparing your questions</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.loadingQuiz')}</h2>
+            <p className="text-sm text-blue-200">{t('common.preparingQuestions')}</p>
           </div>
         </div>
       </div>
@@ -1267,8 +1267,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           <CardContent className="py-8">
             <div className="text-lg">
               {!gameStarted ? t('lobby.invalidGameSession') :
-                questions.length === 0 ? 'Loading questions...' :
-                  currentQuestion < 0 ? 'Syncing progress...' : // <-- FIX: Tambahkan pesan ini
+                questions.length === 0 ? t('common.loadingQuestions') :
+                  currentQuestion < 0 ? t('common.syncingProgress') : // <-- FIX: Tambahkan pesan ini
                     t('lobby.loadingQuiz')}
             </div>
           </CardContent>
@@ -1288,7 +1288,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Trophy className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">QUIZ COMPLETED!</h2>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.quizCompleted')}</h2>
             <p className="text-sm text-blue-200">
               {isHost ? t("lobby.redirectingToLeaderboard") : t("lobby.redirectingToResults")}
             </p>
@@ -1311,8 +1311,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">LOADING QUESTION...</h2>
-            <p className="text-sm text-blue-200">Preparing answer choices</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.loadingQuestion')}</h2>
+            <p className="text-sm text-blue-200">{t('common.preparingAnswerChoices')}</p>
           </div>
         </div>
       </div>
@@ -1328,8 +1328,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">SYNCING PROGRESS...</h2>
-            <p className="text-sm text-blue-200">Please wait</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.syncingProgress')}</h2>
+            <p className="text-sm text-blue-200">{t('common.loading')}</p>
           </div>
         </div>
       </div>

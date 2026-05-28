@@ -59,7 +59,7 @@ export default function WaitingRoomPage() {
 
           if (sessionData && sessionData.user_type === 'player' && sessionData.room_code === roomCode) {
             const playerData = {
-              nickname: sessionData.user_data.nickname || sessionData.user_data.username,
+              nickname: sessionData.user_data.nickname,
               avatar: sessionData.user_data.avatar,
               playerId: sessionData.user_data.id,
             }
@@ -79,7 +79,7 @@ export default function WaitingRoomPage() {
 
               if (player.roomCode === roomCode) {
                 const playerData = {
-                  nickname: player.nickname || player.username,
+                  nickname: player.nickname,
                   avatar: player.avatar,
                   playerId: player.id,
                 }

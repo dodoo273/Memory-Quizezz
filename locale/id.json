@@ -59,7 +59,12 @@
       "played": "DIMAINKAN",
       "showMore": "Lihat Selengkapnya",
       "showLess": "Lihat Sedikit"
-    }
+    },
+    "emptyState": {
+      "title": "KUIS TIDAK DITEMUKAN!",
+      "description": "Coba sesuaikan kata kunci pencarian atau filter kategori"
+    },
+    "noDescription": "Tidak ada deskripsi tersedia untuk kuis ini."
   },
   "common": {
     "close": "TUTUP",
@@ -80,7 +85,15 @@
     "kick": "KELUARKAN",
     "tryAgain": "Coba Lagi",
     "error": "error",
-    "login": "MASUK"
+    "login": "MASUK",
+    "loadingQuiz": "MEMUAT KUIS...",
+    "preparingQuestions": "Menyiapkan pertanyaan Anda",
+    "loadingQuestions": "Memuat pertanyaan...",
+    "syncingProgress": "Menyinkronkan kemajuan...",
+    "loadingQuestion": "MEMUAT PERTANYAAN...",
+    "preparingAnswerChoices": "Menyiapkan pilihan jawaban",
+    "quizCompleted": "KUIS SELESAI!",
+    "quizNotFound": "Kuis Tidak Ditemukan"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",

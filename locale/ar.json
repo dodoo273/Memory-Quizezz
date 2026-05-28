@@ -59,7 +59,12 @@
             "played": "تم اللعب",
             "showMore": "عرض المزيد",
             "showLess": "عرض أقل"
-        }
+        },
+        "emptyState": {
+            "title": "لم يتم العثور على اختبارات!",
+            "description": "حاول تعديل مصطلحات البحث أو تصفية الفئات"
+        },
+        "noDescription": "لا توجد وصف متاح لهذا الاختبار."
     },
     "common": {
         "startQuiz": "بدء الاختبار",
@@ -80,7 +85,15 @@
         "prev": "السابق",
         "tryAgain": "حاول مرة أخرى",
         "error": "خطأ",
-        "login": "تسجيل الدخول"
+        "login": "تسجيل الدخول",
+        "loadingQuiz": "جاري تحميل الاختبار...",
+        "preparingQuestions": "تجهيز أسئلتك",
+        "loadingQuestions": "جاري تحميل الأسئلة...",
+        "syncingProgress": "مزامنة التقدم...",
+        "loadingQuestion": "جاري تحميل السؤال...",
+        "preparingAnswerChoices": "تجهيز خيارات الإجابة",
+        "quizCompleted": "اكتمل الاختبار!",
+        "quizNotFound": "لم يتم العثور على الاختبار"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
