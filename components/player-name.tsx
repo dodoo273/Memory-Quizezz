@@ -7,13 +7,18 @@ interface PlayerNameProps {
   name: string
   className?: string
   uppercase?: boolean
+  maxLength?: number
 }
 
-export function PlayerName({ name, className = '', uppercase = true }: PlayerNameProps) {
+export function PlayerName({ name, className = '', uppercase = true, maxLength }: PlayerNameProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [isTruncated, setIsTruncated] = useState(false)
 
+  const isStaticallyTruncated = maxLength !== undefined && name.length > maxLength
+
   useEffect(() => {
+    if (maxLength !== undefined) return
+
     const el = ref.current
     if (!el) return
 
@@ -37,20 +42,44 @@ export function PlayerName({ name, className = '', uppercase = true }: PlayerNam
       if (ro) ro.disconnect()
       window.removeEventListener('resize', check)
     }
-  }, [name])
+  }, [name, maxLength])
 
-  const display = uppercase ? name.toUpperCase() : name
+  const displayString = isStaticallyTruncated ? name.slice(0, maxLength) + '...' : name
+  const display = uppercase ? displayString.toUpperCase() : displayString
 
-  if (isTruncated) {
+  const shouldShowTooltip = isStaticallyTruncated || isTruncated
+
+  const [isOpen, setIsOpen] = useState(false)
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout
+    if (isOpen) {
+      // Auto close tooltip after 2.5 seconds (mainly for mobile)
+      timer = setTimeout(() => {
+        setIsOpen(false)
+      }, 2500)
+    }
+    return () => clearTimeout(timer)
+  }, [isOpen])
+
+  if (shouldShowTooltip) {
     return (
-      <Tooltip>
-        <TooltipTrigger>
-          <div ref={ref} className={`truncate min-w-0 ${className}`}>
+      <Tooltip open={isOpen} onOpenChange={setIsOpen}>
+        <TooltipTrigger asChild>
+          <div 
+            ref={ref} 
+            tabIndex={0} 
+            className={`truncate min-w-0 outline-none cursor-help ${className}`}
+            onClick={(e) => {
+              setIsOpen(true);
+              e.stopPropagation();
+            }}
+          >
             {display}
           </div>
         </TooltipTrigger>
         <TooltipContent sideOffset={4}>
-          <div className="text-sm">{name}</div>
+          <div className="text-sm font-bold text-white break-words">{uppercase ? name.toUpperCase() : name}</div>
         </TooltipContent>
       </Tooltip>
     )

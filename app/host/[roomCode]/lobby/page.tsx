@@ -30,6 +30,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { PageTitle } from '@/components/PageTitle'
+import { PlayerName } from '@/components/player-name'
 
 function LobbyPageContent() {
   const params = useParams()
@@ -1324,18 +1325,8 @@ function LobbyPageContent() {
                           )}
                           <div className="flex flex-col items-center gap-1 w-full">
                             <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full flex-shrink-0" />
-                            <div className="relative group/name w-full">
-                              <div className="font-bold text-black pixel-font text-[8px] text-center truncate w-full px-1 cursor-help">
-                                {player.nickname.toUpperCase()}
-                              </div>
-                              {player.nickname.length > 7 && (
-                                <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 opacity-0 invisible group-hover/name:opacity-100 group-hover/name:visible transition-all duration-200 z-[100] pointer-events-none">
-                                  <div className="relative bg-slate-950 text-white text-[10px] font-bold px-3 py-1.5 rounded-none border-2 border-white shadow-[6px_6px_0px_rgba(0,0,0,1)] whitespace-nowrap pixel-font animate-in zoom-in-90 duration-200">
-                                    {player.nickname}
-                                    <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[8px] border-l-transparent border-r-[8px] border-r-transparent border-t-[8px] border-t-white"></div>
-                                  </div>
-                                </div>
-                              )}
+                            <div className="relative w-full">
+                              <PlayerName name={player.nickname} className="font-bold text-black pixel-font text-[8px] text-center block w-full px-1" uppercase={true} maxLength={7} />
                             </div>
                           </div>
                         </div>

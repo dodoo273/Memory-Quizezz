@@ -472,7 +472,7 @@ function JoinPageContent() {
                     </div>
                     <div className="flex-1">
                       <p className="text-black/50 font-bold text-xs sm:text-sm">{t('join.playingAs')}</p>
-                      <PlayerName name={displayName} className="text-black text-base sm:text-2xl font-bold mt-0.5 max-w-[10ch] sm:max-w-[18ch]" uppercase={false} />
+                      <PlayerName name={displayName} className="text-black text-base sm:text-2xl font-bold mt-0.5 max-w-[10ch] sm:max-w-[18ch]" uppercase={false} maxLength={10} />
                     </div>
                   </div>
                 </div>

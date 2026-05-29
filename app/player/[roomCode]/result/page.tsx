@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
+import { PlayerName } from '@/components/player-name'
 import {
   getTotalQuestions,
   sortPlayersForLeaderboard,
@@ -837,9 +838,14 @@ function ResultPageContent() {
             </div>
 
             {/* Player Name */}
-            <h2 className="text-xl sm:text-2xl font-bold mb-3 drop-shadow-lg line-clamp-2 leading-tight text-white">
-              {playerRanking.player.nickname}
-            </h2>
+            <div className="mb-3 drop-shadow-lg w-full px-2 flex justify-center items-center">
+              <PlayerName 
+                name={playerRanking.player.nickname} 
+                className="text-xl sm:text-2xl font-bold leading-tight text-white text-center block" 
+                uppercase={false} 
+                maxLength={15} 
+              />
+            </div>
 
           </div>
         </div>

@@ -708,7 +708,7 @@ function MonitorPageContent() {
                                     return (
                                       <Tooltip>
                                         <TooltipTrigger asChild>
-                                          <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`} title={playerName}>{playerName}</h3>
+                                          <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
                                         </TooltipTrigger>
                                         <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
                                       </Tooltip>
@@ -716,7 +716,7 @@ function MonitorPageContent() {
                                   }
 
                                   return (
-                                    <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`} title={playerName}>{playerName}</h3>
+                                    <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
                                   )
                                 })()}
                               </div>

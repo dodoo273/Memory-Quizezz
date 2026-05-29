@@ -46,13 +46,13 @@ function TooltipContent({
         data-slot="tooltip-content"
         sideOffset={sideOffset}
         className={cn(
-          'bg-white border-2 border-black shadow-lg text-black font-bold animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit origin-(--radix-tooltip-content-transform-origin) rounded-none px-3 py-1.5 text-sm text-balance',
+          'bg-black border-2 border-white shadow-lg text-white font-bold animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-[99999] max-w-[200px] break-words whitespace-normal origin-(--radix-tooltip-content-transform-origin) rounded-none px-3 py-1.5 text-sm text-balance',
           className,
         )}
         {...props}
       >
         {children}
-        <TooltipPrimitive.Arrow className="bg-white border-b-2 border-r-2 border-black fill-white z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none" />
+        <TooltipPrimitive.Arrow className="bg-black border-b-2 border-r-2 border-white fill-black z-[99999] size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-none" />
       </TooltipPrimitive.Content>
     </TooltipPrimitive.Portal>
   )
