@@ -58,6 +58,34 @@ export default function HostGuard({ roomCode }: HostGuardProps) {
           return
         }
 
+        // Fast-path: allow host if current browser storage holds a matching host session
+        try {
+          const currentHostRaw = localStorage.getItem('currentHost')
+          if (currentHostRaw) {
+            const currentHost = JSON.parse(currentHostRaw)
+            const storedHostId = currentHost?.hostId || currentHost?.id || null
+            const storedRoomCode = currentHost?.roomCode || null
+            if (storedHostId && sessionData.host_id && storedHostId === sessionData.host_id) {
+              if (!storedRoomCode || storedRoomCode === roomCode) {
+                setChecking(false)
+                return
+              }
+            }
+          }
+        } catch (e) {
+          // ignore parse/storage errors
+        }
+
+        try {
+          const currentHostId = sessionStorage.getItem('currentHostId')
+          if (currentHostId && sessionData.host_id && currentHostId === sessionData.host_id) {
+            setChecking(false)
+            return
+          }
+        } catch (e) {
+          // ignore
+        }
+
         // Fast-path: check localStorage for known participant identity
         try {
           const currentPlayer = localStorage.getItem('currentPlayer')

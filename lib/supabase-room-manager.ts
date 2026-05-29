@@ -180,7 +180,8 @@ class SupabaseRoomManager {
       // Generate looped and randomized questions
       let sessionQuestions: any[] = []
       const originalQuestions = quizData?.questions || []
-      const targetCount = settings.questionCount === 0 ? originalQuestions.length : settings.questionCount
+      const requestedCount = settings.questionCount === 0 ? originalQuestions.length : settings.questionCount
+      const targetCount = Math.min(requestedCount, originalQuestions.length)
 
       if (originalQuestions.length > 0) {
         // Helper to shuffle array
@@ -212,12 +213,13 @@ class SupabaseRoomManager {
       // 🚀 SUPABASE B: Create session FIRST for realtime operations
       let supabaseBSessionId: string | null = null
       if (isPlayersSupabaseConfigured()) {
+        const normalizedQuestionCount = Math.min(settings.questionCount === 0 ? originalQuestions.length : settings.questionCount, originalQuestions.length)
         const sessionB = await sessionsApi.createSession({
           game_pin: roomCode,
           host_id: hostId,
           quiz_id: quizId,
           settings: {
-            questionCount: settings.questionCount === 0 ? originalQuestions.length : settings.questionCount,
+            questionCount: normalizedQuestionCount,
             totalTimeLimit: settings.totalTimeLimit
           },
           questions: sessionQuestions

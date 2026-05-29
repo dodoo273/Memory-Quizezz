@@ -69,6 +69,38 @@ function LobbyPageContent() {
           if (profile && profile.id === sessionData.host_id) return
         }
 
+        let hostValidated = false
+        try {
+          const currentHostRaw = localStorage.getItem('currentHost')
+          if (currentHostRaw) {
+            const currentHost = JSON.parse(currentHostRaw)
+            const storedHostId = currentHost?.hostId || currentHost?.id || null
+            const storedRoomCode = currentHost?.roomCode || null
+            if (storedHostId && sessionData.host_id && storedHostId === sessionData.host_id) {
+              if (!storedRoomCode || storedRoomCode === room) {
+                hostValidated = true
+              }
+            }
+          }
+        } catch (e) {
+          // ignore parse/storage errors
+        }
+
+        if (!hostValidated) {
+          try {
+            const currentHostId = sessionStorage.getItem('currentHostId')
+            if (currentHostId && sessionData.host_id && currentHostId === sessionData.host_id) {
+              hostValidated = true
+            }
+          } catch (e) {
+            // ignore
+          }
+        }
+
+        if (hostValidated) {
+          return
+        }
+
         const currentPlayer = localStorage.getItem('currentPlayer')
         if (currentPlayer) {
           router.replace(`/player/${room}/waiting`)

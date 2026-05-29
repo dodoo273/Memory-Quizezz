@@ -34,6 +34,23 @@ function QuizSettingsPageContent() {
   const [isCreatingRoom, setIsCreatingRoom] = useState(false)
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(true)
 
+  const questionOptions = (() => {
+    if (availableQuestionCount <= 0) return [5]
+    const values = [5, 10, 20].filter(v => v <= availableQuestionCount)
+    if (!values.includes(availableQuestionCount)) {
+      values.push(availableQuestionCount)
+    }
+    return [...new Set(values)]
+  })()
+
+  useEffect(() => {
+    if (availableQuestionCount <= 0) return
+    const parsed = Number.parseInt(questionCount, 10)
+    if (!questionOptions.includes(parsed)) {
+      setQuestionCount(String(questionOptions[questionOptions.length - 1]))
+    }
+  }, [availableQuestionCount, questionCount])
+
   const [showBackDialog, setShowBackDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -186,8 +203,17 @@ function QuizSettingsPageContent() {
     try {
       const quizTitle = quiz?.title || `Quiz ${selectedQuiz}`
 
+      const finalQuestionCount = availableQuestionCount > 0
+        ? Math.min(parseInt(questionCount), availableQuestionCount)
+        : parseInt(questionCount)
+
+      const parsedCount = Number.parseInt(questionCount, 10)
+      const finalQuestionCount = availableQuestionCount > 0
+        ? Math.min(Math.max(parsedCount, 1), availableQuestionCount)
+        : Math.max(parsedCount, 1)
+
       const room = await roomManager.createRoom(hostId, {
-        questionCount: parseInt(questionCount),
+        questionCount: finalQuestionCount,
         totalTimeLimit: parseInt(timeLimit),
         gameMode: gameMode,
       }, selectedQuiz, quizTitle)
@@ -384,15 +410,18 @@ function QuizSettingsPageContent() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-white border-2 border-black">
-                        {[5, 10, 20]
-                          .filter(v => availableQuestionCount === 0 ? v === 5 : v <= availableQuestionCount)
-                          .map(v => (
-                            <SelectItem key={v} value={String(v)} className="pixel-font text-[9px] sm:text-[10px]">
-                              {v} {t('quizSettings.questionsShort')}
-                            </SelectItem>
-                          ))}
+                        {questionOptions.map(v => (
+                          <SelectItem key={v} value={String(v)} className="pixel-font text-[9px] sm:text-[10px]">
+                            {v} {t('quizSettings.questionsShort')}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
+                    <p className="mt-2 text-[8px] text-gray-600 pixel-font">
+                      {availableQuestionCount > 0
+                        ? `Total soal tersedia: ${availableQuestionCount}. Pilih jumlah soal hingga batas ini agar tidak terjadi pengulangan.`
+                        : 'Memuat jumlah soal quiz...'}
+                    </p>
                   </div>
 
                   {/* Game Mode - 3 Tombol Easy, Medium, Hard */}
