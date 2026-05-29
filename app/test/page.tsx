@@ -194,8 +194,8 @@ export default function StressTestPage() {
         addLog(`🚀 Joining ${userCount} users concurrently (1-10s delays)...`);
 
         const joinPromises = Array.from({ length: userCount }, async (_, i) => {
-            // Each bot has random delay 1-10 seconds
-            await randomDelayRange(1000, 10000);
+            // Tiap bot diberi jeda acak sangat cepat (50 - 1000ms) agar semua bot langsung masuk dengan cepat
+            await randomDelayRange(50, 1000);
 
             if (stopRef.current) return null;
 
