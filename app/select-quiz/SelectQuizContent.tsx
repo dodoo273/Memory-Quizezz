@@ -408,13 +408,13 @@ export default function SelectQuizContent({
               <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
                 {/* Search Input */}
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute inset-inline-start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                  <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                   <Input
                     placeholder={t("selectQuiz.searchPlaceholder")}
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     onKeyDown={handleSearch}
-                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white px-3 ps-10 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 rtl:ps-3 rtl:pe-10 sm:placeholder:text-[10px]"
+                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white ps-11 pe-4 text-sm font-bold text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px] pixel-font"
                   />
                 </div>
 
