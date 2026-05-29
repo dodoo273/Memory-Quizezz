@@ -1,0 +1,29 @@
+export interface ProfileLike {
+  nickname?: string | null
+  fullname?: string | null
+  username?: string | null
+  email?: string | null
+}
+
+export function getDisplayName(profile?: ProfileLike): string {
+  if (!profile) return 'player'
+
+  const nickname = profile.nickname?.trim()
+  if (nickname) return nickname
+
+  const fullname = profile.fullname?.trim()
+  if (fullname) return fullname
+
+  let username = profile.username?.trim() || ''
+  const email = profile.email?.trim()?.toLowerCase() || ''
+
+  // Do not use Gmail-derived local part as display name. If email is Gmail
+  // and username equals the local-part of that Gmail address, avoid using it.
+  if (email.endsWith('@gmail.com') && username && username === email.split('@')[0]) {
+    username = ''
+  }
+
+  return username || 'player'
+}
+
+export default getDisplayName

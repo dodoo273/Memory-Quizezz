@@ -19,6 +19,8 @@ import { useToast } from "@/hooks/use-toast"
 import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { useTranslation } from "react-i18next"
+import PlayerName from '@/components/player-name'
+import getDisplayName from '@/lib/display-name'
 
 function JoinPageContent() {
   const searchParams = useSearchParams()
@@ -35,7 +37,7 @@ function JoinPageContent() {
   const { user, profile: userProfile, loading: authLoading } = useAuth()
   const isAuthenticated = !!user
 
-  const displayName = userProfile?.nickname || userProfile?.email?.split('@')[0] || "Player"
+  const displayName = getDisplayName(userProfile ?? undefined)
 
   const [roomCode, setRoomCode] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState("")
@@ -470,9 +472,7 @@ function JoinPageContent() {
                     </div>
                     <div className="flex-1">
                       <p className="text-black/50 font-bold text-xs sm:text-sm">{t('join.playingAs')}</p>
-                      <p className="text-black text-base sm:text-2xl font-bold mt-0.5">
-                        {displayName}
-                      </p>
+                      <PlayerName name={displayName} className="text-black text-base sm:text-2xl font-bold mt-0.5 max-w-[10ch] sm:max-w-[18ch]" uppercase={false} />
                     </div>
                   </div>
                 </div>
