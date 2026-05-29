@@ -503,7 +503,7 @@ export default function WaitingRoomPage() {
 
   return (
     <>
-      <PageTitle title={`Waiting Room | MemoryQuiz`} />
+      <PageTitle title={`Waiting Room`} />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>

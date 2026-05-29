@@ -975,7 +975,7 @@ export default function LeaderboardHostPage() {
   const { t } = useTranslation()
   return (
     <>
-      <PageTitle title={`Leaderboard | MemoryQuiz`} />
+      <PageTitle title={`Leaderboard`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>

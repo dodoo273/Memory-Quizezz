@@ -839,11 +839,11 @@ function ResultPageContent() {
 
             {/* Player Name */}
             <div className="mb-3 drop-shadow-lg w-full px-2 flex justify-center items-center">
-              <PlayerName 
-                name={playerRanking.player.nickname} 
-                className="text-xl sm:text-2xl font-bold leading-tight text-white text-center block" 
-                uppercase={false} 
-                maxLength={15} 
+              <PlayerName
+                name={playerRanking.player.nickname}
+                className="text-xl sm:text-2xl font-bold leading-tight text-white text-center block"
+                uppercase={false}
+                maxLength={15}
               />
             </div>
 
@@ -985,7 +985,7 @@ export default function ResultPage() {
   const { t } = useTranslation()
   return (
     <>
-      <PageTitle title={`Result | MemoryQuiz`} />
+      <PageTitle title={`Result`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="relative z-10 flex items-center justify-center min-h-screen">

@@ -575,7 +575,7 @@ function PixelBackgroundElements() {
 export default function QuizSettingsPage() {
   return (
     <>
-      <PageTitle title={`Settings | MemoryQuiz`} />
+      <PageTitle title={`Settings`} />
       <Suspense fallback={
         <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
           <div className="relative z-10 text-center">
