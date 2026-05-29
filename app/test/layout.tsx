@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-    title: "Test | Memory Quiz",
+    title: "Test",
 };
 
 export default function StressTestLayout({
