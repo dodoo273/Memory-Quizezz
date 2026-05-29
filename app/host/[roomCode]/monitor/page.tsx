@@ -39,10 +39,12 @@ import {
   isPlayerEliminated,
   sortPlayersForLeaderboard,
 } from "@/lib/player-quiz-progress"
+import { useHostGuard } from "@/lib/host-guard"
 
 function MonitorPageContent() {
   const params = useParams()
   const router = useRouter()
+  useHostGuard(params.roomCode as string)
   const { t } = useTranslation()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const previousRankingsRef = useRef<{ [key: string]: number }>({})

@@ -31,10 +31,11 @@ import {
 } from "@/components/ui/tooltip"
 import { PageTitle } from '@/components/PageTitle'
 import { PlayerName } from '@/components/player-name'
-
+import { useHostGuard } from "@/lib/host-guard"
 function LobbyPageContent() {
   const params = useParams()
   const router = useRouter()
+  useHostGuard(params.roomCode as string)
   const { t } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
