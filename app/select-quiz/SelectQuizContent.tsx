@@ -658,13 +658,13 @@ function QuizDetailDialog({
             {/* Custom exit button */}
             <button
               onClick={() => onOpenChange(false)}
-              className="absolute top-4 inset-inline-end-4 text-white/70 hover:text-white transition-colors p-1"
+              className="absolute top-4 right-4 rtl:right-auto rtl:left-4 text-white/70 hover:text-white transition-colors p-1"
             >
               <X className="w-5 h-5" />
             </button>
 
             {/* Badges top-left */}
-            <div className="flex items-center flex-wrap gap-2 mb-4 pr-8">
+            <div className="flex items-center flex-wrap gap-2 mb-4 pr-8 rtl:pr-0 rtl:pl-8">
               <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black border-2 border-black text-white uppercase pixel-font-sm shadow-md ${getCategoryColor(quiz?.category || 'general')}`}>
                 {translateCategory(quiz?.category)}
               </span>
