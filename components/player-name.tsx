@@ -50,13 +50,15 @@ export function PlayerName({ name, className = '', uppercase = true, maxLength }
   const shouldShowTooltip = isStaticallyTruncated || isTruncated
 
   const [isOpen, setIsOpen] = useState(false)
+  const isTouch = useRef(false)
 
   useEffect(() => {
     let timer: NodeJS.Timeout
-    if (isOpen) {
-      // Auto close tooltip after 2.5 seconds (mainly for mobile)
+    // Only auto-close if it was opened via touch
+    if (isOpen && isTouch.current) {
       timer = setTimeout(() => {
         setIsOpen(false)
+        isTouch.current = false
       }, 2500)
     }
     return () => clearTimeout(timer)
@@ -64,21 +66,38 @@ export function PlayerName({ name, className = '', uppercase = true, maxLength }
 
   if (shouldShowTooltip) {
     return (
-      <Tooltip open={isOpen} onOpenChange={setIsOpen}>
+      <Tooltip 
+        open={isOpen} 
+        onOpenChange={(open) => {
+          if (isTouch.current && !open) return; // Prevent Radix from closing it via mouseleave on touch
+          setIsOpen(open);
+        }}
+      >
         <TooltipTrigger asChild>
           <div 
             ref={ref} 
             tabIndex={0} 
             className={`truncate min-w-0 outline-none cursor-help ${className}`}
+            onTouchStart={() => {
+              isTouch.current = true;
+            }}
             onClick={(e) => {
-              setIsOpen(true);
+              if (isTouch.current) {
+                setIsOpen(true);
+              }
               e.stopPropagation();
             }}
           >
             {display}
           </div>
         </TooltipTrigger>
-        <TooltipContent sideOffset={4}>
+        <TooltipContent 
+          sideOffset={4}
+          onPointerDownOutside={() => {
+            setIsOpen(false);
+            isTouch.current = false;
+          }}
+        >
           <div className="text-sm font-bold text-white break-words">{uppercase ? name.toUpperCase() : name}</div>
         </TooltipContent>
       </Tooltip>
