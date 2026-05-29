@@ -41,6 +41,8 @@ interface TestUser {
     correctAnswers: number;
     score: number;
     completed: boolean;
+    startTime?: number;
+    duration?: number;
 }
 
 interface SessionData {
@@ -265,6 +267,7 @@ export default function StressTestPage() {
         const botPromises = usersRef.current.map(async (user) => {
             let localCorrectAnswers = 0;
             let localScore = 0;
+            user.startTime = Date.now();
 
             for (let qIndex = 0; qIndex < totalQuestions; qIndex++) {
                 if (stopRef.current || user.completed) break;
@@ -335,19 +338,16 @@ export default function StressTestPage() {
 
                     if (qIndex === totalQuestions - 1) {
                         user.completed = true;
+                        user.duration = Math.floor((Date.now() - (user.startTime || Date.now())) / 1000);
                         setCompletedCount(prev => prev + 1);
 
                         // 🚀 TRIGGER GAME END: When first bot finishes, end game for all
                         if (!firstBotFinishedRef.current && !stopRef.current) {
                             firstBotFinishedRef.current = true;
                             stopRef.current = true; // Stop all other bots IMMEDIATELY
-                            addLog(`🏁 ${user.nickname} finished first! Ending game...`);
+                            addLog(`🏁 ${user.nickname} finished first! Syncing data before ending game...`);
 
                             try {
-                                // Update game status to finished
-                                await sessionsApi.updateStatus(roomCode, 'finished');
-                                addLog(`🛑 Game ended`);
-
                                 // 🚀 SET COMPLETED COUNT TO ALL JOINED USERS
                                 // Since 1 finish = all finish, all joined users are "completed"
                                 setCompletedCount(usersRef.current.length);
@@ -382,8 +382,20 @@ export default function StressTestPage() {
                                     const existingIndex = existingParticipants.findIndex(
                                         (p: any) => p.id === bot.id || p.nickname === bot.nickname
                                     );
+                                    
+                                    const localUser = usersRef.current.find(u => u.id === bot.id);
+                                    
                                     // Calculate duration once
-                                    const calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
+                                    let calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
+                                    
+                                    // Fallback to local tracking to ensure it never stays 0 if they played
+                                    if ((!calculatedDuration || calculatedDuration <= 0) && localUser) {
+                                        if (localUser.duration) {
+                                            calculatedDuration = localUser.duration;
+                                        } else if (localUser.startTime) {
+                                            calculatedDuration = Math.floor((Date.now() - localUser.startTime) / 1000);
+                                        }
+                                    }
 
                                     const botData = {
                                         id: bot.id,
@@ -429,6 +441,19 @@ export default function StressTestPage() {
                                     } else {
                                         existingResponses.push(responseData);
                                     }
+
+                                    // 🚀 SYNC BACK TO SUPABASE B: Ensure duration is saved in realtime DB
+                                    // otherwise the leaderboard will read '0' from Supabase B and override Supabase A's correct duration
+                                    if (calculatedDuration > 0) {
+                                        await participantsApi.markFinished(
+                                            roomCode,
+                                            bot.id,
+                                            bot.score,
+                                            bot.current_question,
+                                            correctCount,
+                                            calculatedDuration
+                                        ).catch(err => console.error("[Test] Error marking bot finished in Supabase B:", err));
+                                    }
                                 }
 
                                 // Update Supabase A with participants AND responses
@@ -446,6 +471,10 @@ export default function StressTestPage() {
                                 } else {
                                     addLog(`✅ ${allParticipants.length} participants + responses synced`);
                                 }
+
+                                // 🚀 NOW TRIGGER GAME END: After all data is safely written
+                                await sessionsApi.updateStatus(roomCode, 'finished');
+                                addLog(`🛑 Game ended & broadcast sent`);
 
                                 setGameEnded(true);
                             } catch (err) {
