@@ -29,93 +29,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { PageTitle } from '@/components/PageTitle'
-
+import { useHostGuard } from "@/lib/host-guard"
 function LobbyPageContent() {
   const params = useParams()
   const router = useRouter()
-<<<<<<< HEAD
   useHostGuard(params.roomCode as string)
-  // Strict server-verified guard - will redirect non-hosts/unknowns
-  // Rendered as early child so it can perform redirects.
-  const hostGuardEl = <HostGuard roomCode={params.roomCode as string} />
-  // Also perform a strict check via effect to ensure redirect triggers even
-  // if HostGuard component mounting is delayed.
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const room = Array.isArray(params.roomCode) ? params.roomCode[0] : params.roomCode
-    if (!room) return
-
-    const check = async () => {
-      try {
-        const { data: sessionData, error } = await supabase
-          .from('game_sessions')
-          .select('host_id')
-          .eq('game_pin', room)
-          .maybeSingle()
-
-        if (error || !sessionData) {
-          router.replace('/')
-          return
-        }
-
-        const { data: { user } } = await supabase.auth.getUser()
-        if (user) {
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('auth_user_id', user.id)
-            .maybeSingle()
-          if (profile && profile.id === sessionData.host_id) return
-        }
-
-        let hostValidated = false
-        try {
-          const currentHostRaw = localStorage.getItem('currentHost')
-          if (currentHostRaw) {
-            const currentHost = JSON.parse(currentHostRaw)
-            const storedHostId = currentHost?.hostId || currentHost?.id || null
-            const storedRoomCode = currentHost?.roomCode || null
-            if (storedHostId && sessionData.host_id && storedHostId === sessionData.host_id) {
-              if (!storedRoomCode || storedRoomCode === room) {
-                hostValidated = true
-              }
-            }
-          }
-        } catch (e) {
-          // ignore parse/storage errors
-        }
-
-        if (!hostValidated) {
-          try {
-            const currentHostId = sessionStorage.getItem('currentHostId')
-            if (currentHostId && sessionData.host_id && currentHostId === sessionData.host_id) {
-              hostValidated = true
-            }
-          } catch (e) {
-            // ignore
-          }
-        }
-
-        if (hostValidated) {
-          return
-        }
-
-        const currentPlayer = localStorage.getItem('currentPlayer')
-        if (currentPlayer) {
-          router.replace(`/player/${room}/waiting`)
-          return
-        }
-
-        router.replace('/')
-      } catch (e) {
-        console.error('[Lobby Guard] error', e)
-      }
-    }
-
-    check()
-  }, [params.roomCode, router])
-=======
->>>>>>> e2df38a95bdcf5dea7d0a25c254d9a15b1e0ec2f
   const { t } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
