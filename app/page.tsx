@@ -18,6 +18,7 @@ import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
+import getDisplayName from '@/lib/display-name'
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -51,6 +52,8 @@ export default function HomePage() {
   const { toast } = useToast()
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+
+  const displayName = getDisplayName(profile ?? { username: user?.email?.split('@')[0] || '', email: user?.email || '' })
 
   const [howToPlayOpen, setHowToPlayOpen] = useState(false)
   const [current, setCurrent] = useState(1)
@@ -195,7 +198,7 @@ export default function HomePage() {
                       <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-purple-400 flex-shrink-0">
                         <img
                           src={profile.avatar_url}
-                          alt={profile.nickname || 'User'}
+                          alt={displayName}
                           className="w-full h-full object-cover"
                           onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                         />
@@ -210,7 +213,7 @@ export default function HomePage() {
                     {/* Name - truncated */}
                     <div className="flex flex-col min-w-0">
                       <span className="text-white font-bold text-[10px] pixel-font leading-tight truncate max-w-[130px]">
-                        {profile.nickname || profile.fullname || profile.email || 'User'}
+                        {displayName}
                       </span>
                     </div>
                   </div>
@@ -410,7 +413,7 @@ export default function HomePage() {
         isOpen={showLogoutConfirmation}
         onConfirm={performLogout}
         onCancel={cancelLogout}
-        userName={profile?.nickname || profile?.fullname || user?.email}
+        userName={displayName}
       />
 
       <PwaInstallBanner

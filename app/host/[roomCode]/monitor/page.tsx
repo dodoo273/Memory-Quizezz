@@ -17,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import getDisplayName from '@/lib/display-name'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -696,11 +697,11 @@ function MonitorPageContent() {
                             </div>
                             <div className="flex items-center gap-3 mb-3">
                               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
-                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${player.nickname || 'Player'} avatar`} className="w-full h-full object-cover" width={48} height={48} />
+                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={48} height={48} />
                               </div>
                               <div className="min-w-0">
                                 {(() => {
-                                  const playerName = player.nickname || 'Player'
+                                  const playerName = getDisplayName(player)
                                   const isLongName = playerName.length > 18
 
                                   if (isLongName) {

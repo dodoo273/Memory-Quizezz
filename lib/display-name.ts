@@ -1,6 +1,8 @@
 export interface ProfileLike {
   nickname?: string | null
   fullname?: string | null
+  full_name?: string | null
+  name?: string | null
   username?: string | null
   email?: string | null
 }
@@ -11,7 +13,7 @@ export function getDisplayName(profile?: ProfileLike): string {
   const nickname = profile.nickname?.trim()
   if (nickname) return nickname
 
-  const fullname = profile.fullname?.trim()
+  const fullname = profile.fullname?.trim() || profile.full_name?.trim() || profile.name?.trim()
   if (fullname) return fullname
 
   let username = profile.username?.trim() || ''

@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { supabase } from "@/lib/supabase"
+import getDisplayName from '@/lib/display-name'
 import { UsersIcon, Crown, Shield, User, Send, CheckCircle, Lock } from "lucide-react"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { ToastNotification } from "@/components/toast-notification"
@@ -273,8 +274,8 @@ function LobbyPageContent() {
         return
       }
 
-      const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
-      const inviterName = profile.nickname || profile.username || profile.fullname || 'Host'
+      const friendName = getDisplayName({ nickname: friend.nickname, fullname: friend.fullname, username: friend.username }) || 'Friend'
+      const inviterName = getDisplayName({ nickname: profile.nickname, fullname: profile.fullname, username: profile.username }) || 'Host'
 
       // ✅ STEP 1: Cari atau buat game_session untuk room ini (pakai game_pin)
       let gameSessionId = null
@@ -438,12 +439,15 @@ function LobbyPageContent() {
       })
 
       // Ambil nama dari berbagai kemungkinan field
-      const inviterName = inviterMember?.name ||
-        inviterMember?.fullname ||
-        inviterMember?.username ||
-        profile?.nickname ||
-        profile?.username ||
-        'Host'
+      const inviterName = getDisplayName({
+        nickname: inviterMember?.nickname || inviterMember?.name,
+        fullname: inviterMember?.fullname || inviterMember?.name,
+        username: inviterMember?.username,
+      }) || getDisplayName({
+        nickname: profile?.nickname,
+        fullname: profile?.fullname,
+        username: profile?.username,
+      }) || 'Host'
 
       // STEP 1: Cari atau buat game_session untuk room ini (pakai game_pin)
       let gameSessionId = null
@@ -1396,7 +1400,7 @@ function LobbyPageContent() {
                   <p className="text-white/70 text-xs mt-2">{t('friends.loading')}</p>
                 </div>
               ) : friendsList.filter(f => {
-                const name = f.nickname || f.username || f.fullname || 'Friend'
+                const name = getDisplayName({ nickname: f.nickname, fullname: f.fullname, username: f.username }) || 'Friend'
                 return name.toLowerCase().includes(friendSearchTerm.toLowerCase())
               }).length === 0 ? (
                 <div className="text-center py-8">
@@ -1405,11 +1409,11 @@ function LobbyPageContent() {
                 </div>
               ) : (
                 friendsList.filter(f => {
-                  const name = f.nickname || f.username || f.fullname || 'Friend'
+                  const name = getDisplayName({ nickname: f.nickname, fullname: f.fullname, username: f.username }) || 'Friend'
                   return name.toLowerCase().includes(friendSearchTerm.toLowerCase())
                 }).map((friend) => {
                   const isInvited = invitedFriends.includes(friend.id)
-                  const friendName = friend.nickname || friend.username || friend.fullname || 'Friend'
+                  const friendName = getDisplayName({ nickname: friend.nickname, fullname: friend.fullname, username: friend.username }) || 'Friend'
                   return (
                     <div key={friend.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center overflow-hidden shrink-0">
