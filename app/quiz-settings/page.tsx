@@ -408,11 +408,6 @@ function QuizSettingsPageContent() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <p className="mt-2 text-[8px] text-gray-600 pixel-font">
-                      {availableQuestionCount > 0
-                        ? `Total soal tersedia: ${availableQuestionCount}. Pilih jumlah soal hingga batas ini agar tidak terjadi pengulangan.`
-                        : 'Memuat jumlah soal quiz...'}
-                    </p>
                   </div>
 
                   {/* Game Mode - 3 Tombol Easy, Medium, Hard */}
