@@ -289,9 +289,12 @@ class SupabaseRoomManager {
     }
   }
 
-  private _convertParticipantToPlayer(p: GameParticipant): Player {
+  private _convertParticipantToPlayer(p: GameParticipant, hostId?: string): Player {
     const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
     const questionsAnswered = Math.max(p.current_question || 0, answerCount)
+
+    const isHost = !!hostId && (p.user_id === hostId || p.id === hostId)
+
     return {
       id: p.id,  // XID format
       user_id: p.user_id || undefined,
@@ -299,7 +302,7 @@ class SupabaseRoomManager {
       avatar: p.avatar || '/ava1.webp',
       joinedAt: p.joined_at,
       isReady: true,
-      isHost: false,
+      isHost,
       quizScore: p.score || 0,
       questionsAnswered,
       currentQuestion: p.current_question || 0,
@@ -310,6 +313,7 @@ class SupabaseRoomManager {
       finishedAt: p.finished_at || undefined
     }
   }
+
 
   // Helper to parse session data into Room object
   // Now supports both JSONB (legacy) and Players DB (new)
