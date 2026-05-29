@@ -2,8 +2,6 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { useHostGuard } from "@/lib/host-guard"
-import HostGuard from "@/components/HostGuard"
 import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
@@ -44,6 +42,7 @@ import {
 function MonitorPageContent() {
   const params = useParams()
   const router = useRouter()
+<<<<<<< HEAD
   useHostGuard(params.roomCode as string)
   const hostGuardEl = <HostGuard roomCode={params.roomCode as string} />
   useEffect(() => {
@@ -120,6 +119,8 @@ function MonitorPageContent() {
 
     check()
   }, [params.roomCode, router])
+=======
+>>>>>>> e2df38a95bdcf5dea7d0a25c254d9a15b1e0ec2f
   const { t } = useTranslation()
   const [roomCode, setRoomCode] = useState<string | null>(null)
   const previousRankingsRef = useRef<{ [key: string]: number }>({})
@@ -135,44 +136,54 @@ function MonitorPageContent() {
 
   // 🚀 CRITICAL: Timing constants
   const HOST_COMPLETION_DELAY = 5000
+  const finishInProgressRef = useRef(false)
 
-  // Debug log
-  useEffect(() => {
-    if (room) {
-      // 🚀 CRITICAL: Immediate redirect check when room status changes to finished
-      if (room.status === "finished" && isHost && isHostDetected && !redirecting && roomCode) {
-        setRedirecting(true)
-        setTimeout(() => {
-          const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
-          try {
-            window.location.href = redirectUrl
-          } catch (error) {
-            console.error("[Monitor] Immediate redirect error:", error)
-            try {
-              window.location.replace(redirectUrl)
-            } catch (error2) {
-              router.push(redirectUrl)
-            }
-          }
-        }, 50)
-      } else if (room.status === "finished" && !redirecting && roomCode) {
-        setRedirecting(true)
-        setTimeout(() => {
-          const redirectUrl = `/host/leaderboad?roomCode=${roomCode}`
-          try {
-            window.location.href = redirectUrl
-          } catch (error) {
-            console.error("[Monitor] Fallback redirect error:", error)
-            try {
-              window.location.replace(redirectUrl)
-            } catch (error2) {
-              router.push(redirectUrl)
-            }
-          }
-        }, 50)
+  const finishGame = useCallback(async (reason: string) => {
+    if (!roomCode || finishInProgressRef.current) return
+    finishInProgressRef.current = true
+    setRedirecting(true)
+
+    console.log(`[Monitor] finishGame triggered: ${reason}`)
+
+    const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+    const gameEndChannel = client.channel(`game-end-${roomCode}`)
+
+    const broadcastPromise = new Promise<void>((resolve) => {
+      const cleanup = () => {
+        client.removeChannel(gameEndChannel)
+        resolve()
+      }
+
+      gameEndChannel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          gameEndChannel.send({
+            type: 'broadcast',
+            event: 'game-ended',
+            payload: { roomCode, timestamp: Date.now() }
+          }).finally(cleanup)
+        }
+      })
+    })
+
+    const updatePromise = roomManager.updateGameStatus(roomCode, "finished")
+      .catch((error) => console.error(`[Monitor] Error updating game status (${reason}):`, error))
+
+    void Promise.allSettled([broadcastPromise, updatePromise])
+      .then(() => {
+        console.log(`[Monitor] finishGame background tasks completed: ${reason}`)
+      })
+
+    try {
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
+    } catch (error) {
+      console.error('[Monitor] Redirect error after finishGame:', error)
+      try {
+        router.replace(`/host/leaderboard?roomCode=${roomCode}`)
+      } catch {
+        // ignore
       }
     }
-  }, [room, isHost, isHostDetected, redirecting, roomCode, router])
+  }, [roomCode, router])
 
   const quizSettings = room ? {
     timeLimit: room.settings.totalTimeLimit,
@@ -187,32 +198,8 @@ function MonitorPageContent() {
     setTimeUpHandled(true)
 
     console.log('[Monitor] Time up - ending game...')
-
-    try {
-      console.log('[Monitor] Calling updateGameStatus to finish game (time up)...')
-      const success = await roomManager.updateGameStatus(roomCode, "finished")
-      console.log('[Monitor] updateGameStatus result (time up):', success)
-
-      const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-      const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
-      gameEndChannel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          gameEndChannel.send({
-            type: 'broadcast',
-            event: 'game-ended',
-            payload: { roomCode, timestamp: Date.now() }
-          }).finally(() => client.removeChannel(gameEndChannel))
-        }
-      })
-
-      console.log('[Monitor] Redirecting to leaderboard (time up)...')
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-    } catch (error) {
-      console.error("[Monitor] Error ending game due to timer expiration:", error)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-    }
-  }, [timeUpHandled, roomCode])
+    void finishGame('timeUp')
+  }, [timeUpHandled, roomCode, finishGame])
 
   const timerState = useSynchronizedTimer(room, quizSettings.timeLimit, handleTimeUp)
 
@@ -333,7 +320,7 @@ function MonitorPageContent() {
       console.log('[Monitor] Received Supabase game-ended broadcast, redirecting to leaderboard')
       setRedirecting(true)
       setLastVerifiedCompletion(true)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+      router.push(`/host/leaderboard?roomCode=${roomCode}`)
     }).subscribe()
 
     return () => {
@@ -352,7 +339,7 @@ function MonitorPageContent() {
           console.log('[Monitor] Fallback check detected game finished, redirecting...')
           setRedirecting(true)
           setLastVerifiedCompletion(true)
-          window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+          router.push(`/host/leaderboard?roomCode=${roomCode}`)
         }
       } catch (error) {
         console.error('[Monitor] Error checking for finished:', error)
@@ -390,40 +377,21 @@ function MonitorPageContent() {
 
           setLastVerifiedCompletion(true)
           setRedirecting(true)
-
-          console.log('[Monitor] Host calling updateGameStatus to finish game (from polling)...')
-          const success = await roomManager.updateGameStatus(roomCode, "finished")
-          console.log('[Monitor] updateGameStatus result:', success)
-
-          const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-          const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
-          gameEndChannel.subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-              gameEndChannel.send({
-                type: 'broadcast',
-                event: 'game-ended',
-                payload: { roomCode, timestamp: Date.now() }
-              }).finally(() => client.removeChannel(gameEndChannel))
-            }
-          })
-
-          console.log('[Monitor] Redirecting to leaderboard (from polling)...')
-          window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+          void finishGame('pollingComplete')
         }
       } catch (error) {
         console.error('[Monitor] Error in player completion polling:', error)
       }
     }
 
-    const interval = setInterval(checkPlayerCompletion, 1000)
+    const interval = setInterval(checkPlayerCompletion, 3000)
     checkPlayerCompletion()
 
     return () => {
       console.log('[Monitor] Stopping player completion polling')
       clearInterval(interval)
     }
-  }, [roomCode, redirecting, lastVerifiedCompletion])
+  }, [roomCode, redirecting, lastVerifiedCompletion, finishGame])
 
   useEffect(() => {
     if (room) {
@@ -462,15 +430,15 @@ function MonitorPageContent() {
 
       const redirectToLeaderboard = () => {
         try {
-          const url = `/host/leaderboad?roomCode=${roomCode}`
-          window.location.href = url
+          const url = `/host/leaderboard?roomCode=${roomCode}`
+          router.push(url)
         } catch (error) {
           console.error("[Monitor] Error with window.location.href", error)
           try {
-            window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
+            router.replace(`/host/leaderboard?roomCode=${roomCode}`)
           } catch (error2) {
             console.error("[Monitor] Error with window.location.replace", error2)
-            router.push(`/host/leaderboad?roomCode=${roomCode}`)
+            router.push(`/host/leaderboard?roomCode=${roomCode}`)
           }
         }
       }
@@ -555,25 +523,8 @@ function MonitorPageContent() {
             setLastVerifiedCompletion(true)
             setRedirecting(true)
 
-            console.log('[Monitor] Calling updateGameStatus to finish game...')
-            const updateSuccess = await roomManager.updateGameStatus(roomCode!, "finished")
-            console.log('[Monitor] updateGameStatus result:', updateSuccess)
-
-            const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-            const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
-            gameEndChannel.subscribe((status) => {
-              if (status === 'SUBSCRIBED') {
-                gameEndChannel.send({
-                  type: 'broadcast',
-                  event: 'game-ended',
-                  payload: { roomCode, timestamp: Date.now() }
-                }).finally(() => client.removeChannel(gameEndChannel))
-              }
-            })
-
-            console.log('[Monitor] Data synced, redirecting to leaderboard...')
-            window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+            console.log('[Monitor] Final verification complete. Ending game...')
+            void finishGame('allPlayersCompleted')
 
           } catch (error) {
             console.error(`[Monitor] Error during force finish attempt ${attempt}:`, error)
@@ -581,13 +532,7 @@ function MonitorPageContent() {
               return verifyAndForceFinish(attempt + 1, maxAttempts)
             }
             setRedirecting(true)
-            setTimeout(() => {
-              try {
-                window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-              } catch (error) {
-                window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
-              }
-            }, 1000)
+            void finishGame('allPlayersCompletedFallback')
           }
         }
 
@@ -609,9 +554,9 @@ function MonitorPageContent() {
         setRedirecting(true)
         setTimeout(() => {
           try {
-            window.location.href = `/host/leaderboad?roomCode=${roomCode}`
+            router.push(`/host/leaderboard?roomCode=${roomCode}`)
           } catch (error) {
-            window.location.replace(`/host/leaderboad?roomCode=${roomCode}`)
+            router.replace(`/host/leaderboard?roomCode=${roomCode}`)
           }
         }, 100)
       }
@@ -622,44 +567,7 @@ function MonitorPageContent() {
     if (!roomCode) return
 
     console.log('[Monitor] End game button clicked...')
-    // 🚀 INSTANT FEEDBACK: Show the loading ending screen immediately to eliminate perceived sluggishness
-    setRedirecting(true)
-
-    try {
-      console.log('[Monitor] Calling updateGameStatus and broadcast concurrently...')
-
-      const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-      const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
-      const broadcastPromise = new Promise<void>((resolve) => {
-        gameEndChannel.subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            gameEndChannel.send({
-              type: 'broadcast',
-              event: 'game-ended',
-              payload: { roomCode, timestamp: Date.now() }
-            }).finally(() => {
-              client.removeChannel(gameEndChannel)
-              resolve()
-            })
-          } else {
-            resolve()
-          }
-        })
-      })
-
-      // Run both DB write and Supabase broadcast in parallel to maximize snappiness
-      await Promise.all([
-        roomManager.updateGameStatus(roomCode, "finished"),
-        broadcastPromise
-      ])
-
-      console.log('[Monitor] Data synced and broadcast sent. Redirecting to leaderboard...')
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-    } catch (error) {
-      console.error("Error ending game:", error)
-      window.location.href = `/host/leaderboad?roomCode=${roomCode}`
-    }
+    void finishGame('manualEnd')
   }
 
   if (loading) {

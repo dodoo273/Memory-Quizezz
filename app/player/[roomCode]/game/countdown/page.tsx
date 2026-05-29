@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Sparkles } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
@@ -21,6 +22,7 @@ interface CountdownPageProps {
 }
 
 export default function CountdownPage({ params, searchParams }: CountdownPageProps) {
+  const router = useRouter()
   const { t } = useTranslation()
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [isHost, setIsHost] = useState(false)
@@ -80,7 +82,7 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
   useEffect(() => {
     if (!loading && (!room || !room.gameStarted)) {
-      window.location.href = "/"
+      router.push("/")
       return
     }
   }, [room, loading])
@@ -94,11 +96,11 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
     if (isHost) {
       // Host goes to monitor page - immediate redirect
 
-      window.location.replace(`/monitor?roomCode=${params.roomCode}`)
+      router.replace(`/host/${params.roomCode}/monitor`)
     } else {
       // Player: memory game dulu, baru kuis
       initQuizProgressForSession(params.roomCode)
-      window.location.replace(memoryChallengePath(params.roomCode))
+      router.replace(memoryChallengePath(params.roomCode))
     }
   }
 

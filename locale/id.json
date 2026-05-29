@@ -59,7 +59,12 @@
       "played": "DIMAINKAN",
       "showMore": "Lihat Selengkapnya",
       "showLess": "Lihat Sedikit"
-    }
+    },
+    "emptyState": {
+      "title": "KUIS TIDAK DITEMUKAN!",
+      "description": "Coba sesuaikan kata kunci pencarian atau filter kategori"
+    },
+    "noDescription": "Tidak ada deskripsi tersedia untuk kuis ini."
   },
   "common": {
     "close": "TUTUP",
@@ -80,7 +85,15 @@
     "kick": "KELUARKAN",
     "tryAgain": "Coba Lagi",
     "error": "error",
-    "login": "MASUK"
+    "login": "MASUK",
+    "loadingQuiz": "MEMUAT KUIS...",
+    "preparingQuestions": "Menyiapkan pertanyaan Anda",
+    "loadingQuestions": "Memuat pertanyaan...",
+    "syncingProgress": "Menyinkronkan kemajuan...",
+    "loadingQuestion": "MEMUAT PERTANYAAN...",
+    "preparingAnswerChoices": "Menyiapkan pilihan jawaban",
+    "quizCompleted": "KUIS SELESAI!",
+    "quizNotFound": "Kuis Tidak Ditemukan"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -238,11 +251,11 @@
     "remember": "Ingat: Memory dulu, lalu tiap 3 jawaban kuis → memory lagi sampai selesai",
     "memoryGame": "PERMAINAN MEMORI",
     "findAllMatchingPairs": "Temukan semua pasangan yang cocok untuk melanjutkan!",
-    "penaltyNextMiss": "1 kali salah lagi = kartu diacak",
+    "penaltyNextMiss": "1x salah = diacak",
     "shuffling": "mengacak",
     "combo": "KOMBO",
-    "matches": "MATCHES",
-    "streak": "STREAK",
+    "matches": "PASANGAN",
+    "streak": "BERUNTUN",
     "loadingQuiz": "Memuat kuis...",
     "redirectingToResults": "Mengalihkan ke hasil...",
     "redirectingToLeaderboard": "Mengalihkan ke leaderboard...",
@@ -262,7 +275,9 @@
     "unlocked": "TERBUKA!",
     "returningToQuiz": "Kembali ke kuis...",
     "validatingAccess": "Memvalidasi akses ke tantangan memori...",
-    "checkingMemory": "Memeriksa akses permainan memori"
+    "checkingMemory": "Memeriksa akses permainan memori",
+    "accessDenied": "AKSES DITOLAK",
+    "leaveGameWarning": "Anda harus menyelesaikan permainan memori sebelum meninggalkan halaman ini!"
   },
   "pwa": {
     "installApp": "Unduh Aplikasi",

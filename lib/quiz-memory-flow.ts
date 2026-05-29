@@ -111,5 +111,5 @@ export function hasUnfinishedMemoryGame(roomCode: string): boolean {
 }
 
 export function memoryChallengePath(roomCode: string): string {
-  return `/game/${roomCode}/memory-challenge`
+  return `/player/${roomCode}/game/memory-challenge`
 }

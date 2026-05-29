@@ -14,7 +14,7 @@ interface ReconnectionState {
 
 interface PlayerInfo {
   id: string
-  username: string
+  nickname: string
   avatar: string
   roomCode: string
 }
@@ -97,7 +97,7 @@ export function useReconnection(roomCode: string | null, playerInfo: PlayerInfo 
       // Attempt to rejoin the room
       const success = await roomManager.rejoinRoom(roomCode, {
         id: playerInfo.id,
-        nickname: playerInfo.username,
+        nickname: playerInfo.nickname,
         avatar: playerInfo.avatar
       })
 
@@ -110,7 +110,7 @@ export function useReconnection(roomCode: string | null, playerInfo: PlayerInfo 
             'player',
             {
               id: playerInfo.id,
-              username: playerInfo.username,
+              nickname: playerInfo.nickname,
               avatar: playerInfo.avatar,
               roomCode
             },

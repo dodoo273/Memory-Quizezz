@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, useCallback } from "react"
+import { useRouter } from "next/navigation"
 import { createPortal } from "react-dom"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -127,6 +128,7 @@ function isImageUrl(text: string): boolean {
 }
 
 export default function QuizPage({ params, searchParams }: QuizPageProps) {
+  const router = useRouter()
   const { t } = useTranslation()
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentQuestion, setCurrentQuestion] = useState(0)
@@ -217,7 +219,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (typeof window === "undefined" || isHost) return
 
       if (hasUnfinishedMemoryGame(params.roomCode)) {
-        window.location.href = memoryChallengePath(params.roomCode)
+        router.push(memoryChallengePath(params.roomCode))
       }
     }
 
@@ -242,13 +244,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         pendingMemoryGame: true
       }
       saveQuizProgress(params.roomCode, { ...progress, pendingMemoryGame: true })
-      window.location.href = memoryChallengePath(params.roomCode)
+      router.push(memoryChallengePath(params.roomCode))
     }
   }, [gameStarted, room, isHost, params.roomCode])
 
   const redirectHostToLeaderboard = useCallback(() => {
     if (!params.roomCode) return
-    window.location.replace(`/host/leaderboad?roomCode=${params.roomCode}`)
+    router.replace(`/host/leaderboard?roomCode=${params.roomCode}`)
   }, [params.roomCode])
 
   const broadcastGameEnded = useCallback(() => {
@@ -269,7 +271,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const finishGameAsHost = useCallback(async (
     finalScore: number = score,
     finalQuestionsAnswered: number = questionsAnswered,
-    finalCorrectAnswers: number = correctAnswers
+    finalCorrectAnswers: number = correctAnswers,
+    forcedDurationSeconds?: number
   ) => {
     if (!params.roomCode) return
     try {
@@ -280,7 +283,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           playerId,
           finalScore,
           Math.max(finalQuestionsAnswered, questions.length),
-          finalCorrectAnswers
+          finalCorrectAnswers,
+          typeof forcedDurationSeconds === 'number' ? forcedDurationSeconds : undefined
         )
       }
       await roomManager.updateGameStatus(params.roomCode, "finished")
@@ -313,22 +317,32 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // 🚀 OPTIMIZED: Flush all pending queue updates before game ends
       await scoreUpdateQueue.flushNow()
 
-      // 🔧 FIX: Only HOST should call updateGameStatus to avoid race condition
-      // Player calling this would overwrite the host's synced data
       if (isHost) {
         setGameFinished(true)
-        void finishGameAsHost()
+        void finishGameAsHost(
+          score,
+          questionsAnswered,
+          correctAnswers,
+          Math.max(0, Math.floor((room?.settings?.totalTimeLimit || 0) * 60))
+        )
       } else {
-        // Player: Just redirect, don't update game status
+        if (params.roomCode && room?.status !== 'finished') {
+          try {
+            await roomManager.updateGameStatus(params.roomCode, 'finished')
+          } catch (updateError) {
+            console.warn('[Quiz] Non-host failed to update game status on time up:', updateError)
+          }
+        }
+
         console.log('[Quiz] Player redirecting to result page...')
-        window.location.href = `/result?roomCode=${params.roomCode}`
+        router.push(`/player/${params.roomCode}/result`)
       }
     } catch (error) {
       console.error("[Quiz] ❌ Error ending game due to timer expiration:", error)
       if (!isHost) {
-        window.location.href = `/result?roomCode=${params.roomCode}`
+        router.push(`/player/${params.roomCode}/result`)
       } else {
-        window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+        router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
       }
     }
   }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost])
@@ -415,7 +429,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (isHost) {
         redirectHostToLeaderboard()
       } else {
-        window.location.replace(`/result?roomCode=${params.roomCode}`)
+        router.replace(`/player/${params.roomCode}/result`)
       }
     }
   }, [room?.status, isHost, params.roomCode, redirectHostToLeaderboard])
@@ -443,7 +457,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         if (event.data.type === 'game-ended') {
 
           broadcastChannel.close()
-          window.location.href = `/result?roomCode=${params.roomCode}`
+          router.push(`/player/${params.roomCode}/result`)
         }
       }
 
@@ -452,7 +466,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       }
     }
   }, [isHost, params.roomCode])
-  
+
   // 🕒 ACCURATE TIMING: Mark player as started when the quiz actually begins
   useEffect(() => {
     if (room?.status === 'quiz' && playerId && params.roomCode) {
@@ -490,12 +504,23 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   useEffect(() => {
     // 🚀 FIX: Allow access if in countdown even if gameStarted is technically false
     const isInCountdown = room?.status === "countdown" || (room?.countdownStartTime && !room?.gameStarted)
+    // 🔑 FIX: Jangan redirect ke "/" jika game sudah finished — redirect ke result
+    const isFinished = room?.status === "finished"
+
+    if (!loading && isFinished && params.roomCode) {
+      console.warn('[Quiz] 🔒 Game finished — redirecting to result page')
+      if (!isHost) {
+        router.push(`/player/${params.roomCode}/result`)
+      }
+      return
+    }
 
     if (!loading && (!room || (!room.gameStarted && !isInCountdown))) {
       console.warn('[Quiz] 🔒 Security redirect: Game not started and not in countdown')
-      window.location.href = "/"
+      router.push("/")
       return
     }
+
 
     // Wait for room, loading, and playerId to be ready
     if (!room || loading || !playerId) {
@@ -601,7 +626,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               return o.text || ""
             }
 
-            correctIndex = options.findIndex(opt => getOptText(opt).trim() === correctStr)
+            // PRIORITY 1: Match correct against raw option IDs (for ID-based quizzes)
+            // e.g. correct:"1" should match the option with id:"1", not the option with text "1"
+            if (Array.isArray(rawOptions)) {
+              correctIndex = rawOptions.findIndex((opt: any) =>
+                typeof opt === 'object' && opt !== null && opt.id != null && String(opt.id).trim() === correctStr
+              )
+            }
+
+            // PRIORITY 2: Match by option text (exact)
+            if (correctIndex === -1) {
+              correctIndex = options.findIndex(opt => getOptText(opt).trim() === correctStr)
+            }
 
             if (correctIndex === -1) {
               correctIndex = options.findIndex(opt => getOptText(opt).toLowerCase().trim() === correctStr.toLowerCase())
@@ -760,7 +796,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       } else {
         console.error("[Quiz] ❌ Failed to load any questions")
         setQuestions([])
-        setQuizTitle("Quiz Not Found")
+        setQuizTitle(t('common.quizNotFound'))
       }
     }
 
@@ -852,14 +888,14 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             } else {
               // Player: Just redirect
               console.log('[Quiz] Player redirecting to result after memory return...')
-              window.location.href = `/result?roomCode=${params.roomCode}`
+              router.push(`/player/${params.roomCode}/result`)
             }
           } catch (error) {
             console.error("[Quiz] ❌ Error ending game after memory return:", error)
             if (!isHost) {
-              window.location.href = `/result?roomCode=${params.roomCode}`
+              router.push(`/player/${params.roomCode}/result`)
             } else {
-              window.location.href = `/host/leaderboad?roomCode=${params.roomCode}`
+              router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
             }
           }
         }
@@ -998,7 +1034,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       })
 
       setTimeout(() => {
-        window.location.href = memoryChallengePath(params.roomCode)
+        router.push(memoryChallengePath(params.roomCode))
       }, 2000)
       return
     }
@@ -1119,8 +1155,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setRedirecting(true)
       setGameFinished(true)
 
-      const resultUrl = `/result?roomCode=${params.roomCode}`
-      const leaderboardUrl = `/host/leaderboad?roomCode=${params.roomCode}`
+      const resultUrl = `/player/${params.roomCode}/result`
+      const leaderboardUrl = `/host/leaderboard?roomCode=${params.roomCode}`
 
       const broadcastProgress = () => {
         try {
@@ -1192,10 +1228,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           }
         }
         broadcastProgress()
-        window.location.replace(resultUrl)
+        router.replace(resultUrl)
       } catch (error) {
         console.error("[Quiz] Error in player final sync:", error)
-        window.location.replace(resultUrl)
+        router.replace(resultUrl)
       }
     }
   }
@@ -1225,8 +1261,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">LOADING QUIZ...</h2>
-            <p className="text-sm text-blue-200">Preparing your questions</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.loadingQuiz')}</h2>
+            <p className="text-sm text-blue-200">{t('common.preparingQuestions')}</p>
           </div>
         </div>
       </div>
@@ -1242,8 +1278,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           <CardContent className="py-8">
             <div className="text-lg">
               {!gameStarted ? t('lobby.invalidGameSession') :
-                questions.length === 0 ? 'Loading questions...' :
-                  currentQuestion < 0 ? 'Syncing progress...' : // <-- FIX: Tambahkan pesan ini
+                questions.length === 0 ? t('common.loadingQuestions') :
+                  currentQuestion < 0 ? t('common.syncingProgress') : // <-- FIX: Tambahkan pesan ini
                     t('lobby.loadingQuiz')}
             </div>
           </CardContent>
@@ -1263,7 +1299,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Trophy className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">QUIZ COMPLETED!</h2>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.quizCompleted')}</h2>
             <p className="text-sm text-blue-200">
               {isHost ? t("lobby.redirectingToLeaderboard") : t("lobby.redirectingToResults")}
             </p>
@@ -1286,8 +1322,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">LOADING QUESTION...</h2>
-            <p className="text-sm text-blue-200">Preparing answer choices</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.loadingQuestion')}</h2>
+            <p className="text-sm text-blue-200">{t('common.preparingAnswerChoices')}</p>
           </div>
         </div>
       </div>
@@ -1303,8 +1339,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
               <Users className="w-6 h-6 text-white" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-2">SYNCING PROGRESS...</h2>
-            <p className="text-sm text-blue-200">Please wait</p>
+            <h2 className="text-xl font-bold text-white mb-2">{t('common.syncingProgress')}</h2>
+            <p className="text-sm text-blue-200">{t('common.loading')}</p>
           </div>
         </div>
       </div>
@@ -1381,7 +1417,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           {/* Timer, Score, and Correct Answers */}
           <div className="flex justify-center gap-4 mb-6">
             <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)} of {room?.settings.questionCount || questions.length}</span>
+              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)} / {room?.settings.questionCount || questions.length}</span>
             </div>
 
             <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">

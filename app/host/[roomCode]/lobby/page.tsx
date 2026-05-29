@@ -2,8 +2,6 @@
 
 import { useState, useEffect, useRef, Suspense } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { useHostGuard } from "@/lib/host-guard"
-import HostGuard from "@/components/HostGuard"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -35,6 +33,7 @@ import { PageTitle } from '@/components/PageTitle'
 function LobbyPageContent() {
   const params = useParams()
   const router = useRouter()
+<<<<<<< HEAD
   useHostGuard(params.roomCode as string)
   // Strict server-verified guard - will redirect non-hosts/unknowns
   // Rendered as early child so it can perform redirects.
@@ -115,6 +114,8 @@ function LobbyPageContent() {
 
     check()
   }, [params.roomCode, router])
+=======
+>>>>>>> e2df38a95bdcf5dea7d0a25c254d9a15b1e0ec2f
   const { t } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
@@ -771,12 +772,12 @@ function LobbyPageContent() {
 
       const success = await roomManager.startGame(roomCode, hostId)
       if (success) {
-        window.location.replace(`/host/${roomCode}/monitor`)
+        router.replace(`/host/${roomCode}/monitor`)
       } else {
-        window.location.replace(`/host/${roomCode}/monitor`)
+        router.replace(`/host/${roomCode}/monitor`)
       }
     } catch (error) {
-      window.location.replace(`/host/${roomCode}/monitor`)
+      router.replace(`/host/${roomCode}/monitor`)
     }
   }
 

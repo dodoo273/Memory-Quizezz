@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -9,8 +8,8 @@ import {
     supabasePlayers, participantsApi, sessionsApi, isPlayersSupabaseConfigured
 } from "@/lib/supabase-players";
 import { supabase } from "@/lib/supabase";
-import { Play, Trash2, StopCircle } from "lucide-react";
-import Image from "next/image";
+import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, Terminal } from "lucide-react";
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos";
 import {
     Dialog,
     DialogContent,
@@ -383,6 +382,9 @@ export default function StressTestPage() {
                                     const existingIndex = existingParticipants.findIndex(
                                         (p: any) => p.id === bot.id || p.nickname === bot.nickname
                                     );
+                                    // Calculate duration once
+                                    const calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
+
                                     const botData = {
                                         id: bot.id,
                                         nickname: bot.nickname,
@@ -391,7 +393,8 @@ export default function StressTestPage() {
                                         is_ready: true,
                                         score: bot.score,
                                         questions_answered: bot.current_question,
-                                        joined_at: bot.joined_at
+                                        joined_at: bot.joined_at,
+                                        duration: calculatedDuration
                                     };
                                     if (existingIndex >= 0) {
                                         existingParticipants[existingIndex] = botData;
@@ -412,7 +415,7 @@ export default function StressTestPage() {
                                         accuracy: answers.length > 0
                                             ? ((correctCount / answers.length) * 100).toFixed(2)
                                             : "0.00",
-                                        duration: 0,
+                                        duration: calculatedDuration,
                                         completion: true,
                                         total_question: answers.length
                                     };
@@ -574,9 +577,12 @@ export default function StressTestPage() {
     if (adminLoading) {
         return (
             <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-                <div className="text-center">
-                    <div className="w-12 h-12 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-                    <p className="text-white text-lg">Checking permissions...</p>
+                <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+                <div className="relative z-10 text-center">
+                    <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-white shadow-xl flex items-center justify-center mx-auto mb-4 animate-pulse">
+                        <Bot className="w-8 h-8 text-white" />
+                    </div>
+                    <p className="text-white font-bold pixel-font">Checking permissions...</p>
                 </div>
             </div>
         );
@@ -586,8 +592,12 @@ export default function StressTestPage() {
     if (!isAdmin) {
         return (
             <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-                <div className="text-center">
-                    <p className="text-red-400 text-lg">Access Denied</p>
+                <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+                <div className="relative z-10 text-center">
+                    <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-red-800 rounded-lg border-4 border-white shadow-xl flex items-center justify-center mx-auto mb-4">
+                        <AlertCircle className="w-8 h-8 text-white" />
+                    </div>
+                    <p className="text-red-400 font-bold pixel-font text-lg">Access Denied</p>
                     <p className="text-gray-400 text-sm mt-2">Admin role required</p>
                 </div>
             </div>
@@ -596,227 +606,177 @@ export default function StressTestPage() {
 
     return (
         <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-
-            {/* Pixel Grid Overlay */}
-            <div className="absolute inset-0 opacity-20">
-                <div className="pixel-grid"></div>
+            {/* Pixel Grid */}
+            <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+            {/* Scanlines */}
+            <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+            {/* Floating glow orbs */}
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                <div className="absolute top-20 left-10 w-32 h-32 opacity-20 animate-float"><div className="w-full h-full rounded-full bg-gradient-to-r from-blue-400 to-purple-400 blur-xl"></div></div>
+                <div className="absolute top-40 right-20 w-24 h-24 opacity-30 animate-float-delayed"><div className="w-full h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 blur-lg"></div></div>
+                <div className="absolute bottom-32 left-1/4 w-40 h-40 opacity-20 animate-float-slow"><div className="w-full h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400 blur-2xl"></div></div>
             </div>
 
-            {/* Scrollable Content Wrapper */}
-            <div className="absolute inset-0 overflow-y-auto z-10">
-                {/* Header */}
-                <div className="w-full px-4 py-4 flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                        <Image
-                            src="/images/memoryquizv4.webp"
-                            alt="Memory Quiz"
-                            width={150}
-                            height={50}
-                            className="h-auto drop-shadow-xl hidden md:block"
-                        />
-                    </div>
-                    <Image
-                        src="/images/gameforsmartlogo.webp"
-                        alt="GameForSmart Logo"
-                        width={200}
-                        height={70}
-                        className="hidden md:block"
-                    />
-                </div>
+            <PageCornerLogos memoryQuizNoLink />
 
-                {/* Content */}
-                <div className="max-w-4xl mx-auto p-4 pt-0 space-y-4">
-                    {/* Title */}
-                    <div className="text-center">
-                        <div className="inline-block pb-2">
-                            <h1 className="text-4xl font-bold text-white drop-shadow-lg">
-                                Stress Test
-                            </h1>
+            <div className={`relative z-10 min-h-screen overflow-y-auto ${pageCornerLogoContentPadding}`}>
+                <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
+
+                    
+
+                    {/* Control Panel */}
+                    <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">Room Code</label>
+                                <Input
+                                    value={roomCode}
+                                    onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                                    placeholder="XXXXXX"
+                                    className="bg-black/40 border-2 border-white/20 text-white font-mono font-bold text-lg tracking-widest placeholder:text-white/30 focus:border-cyan-400/60 rounded-lg"
+                                    disabled={isRunning}
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
+                                    Bots: <span className="text-cyan-400">{userCount}</span>
+                                </label>
+                                <Slider
+                                    value={[userCount]}
+                                    onValueChange={([v]) => setUserCount(v)}
+                                    min={50} max={500} step={50}
+                                    disabled={isRunning}
+                                    className="mt-3"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 mb-5">
+                            <div>
+                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
+                                    Min Interval: <span className="text-purple-400">{answerIntervalMin}s</span>
+                                </label>
+                                <Slider
+                                    value={[answerIntervalMin]}
+                                    onValueChange={([v]) => { setAnswerIntervalMin(v); if (v > answerIntervalMax) setAnswerIntervalMax(v); }}
+                                    min={1} max={30} step={1}
+                                    disabled={isRunning}
+                                    className="mt-3"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
+                                    Max Interval: <span className="text-purple-400">{answerIntervalMax}s</span>
+                                </label>
+                                <Slider
+                                    value={[answerIntervalMax]}
+                                    onValueChange={([v]) => { setAnswerIntervalMax(v); if (v < answerIntervalMin) setAnswerIntervalMin(v); }}
+                                    min={1} max={60} step={1}
+                                    disabled={isRunning}
+                                    className="mt-3"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex gap-3">
+                            {!isRunning ? (
+                                <button
+                                    onClick={startTest}
+                                    className="flex-1 bg-gradient-to-br from-cyan-500 to-blue-600 border border-cyan-400/50 rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5 transition-all px-4 py-3 flex items-center justify-center gap-2 pixel-font tracking-widest text-sm sm:text-base"
+                                >
+                                    <Play className="w-5 h-5 fill-white" /> START TEST
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={stopTest}
+                                    className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border border-red-400/50 rounded-lg shadow-[0_0_15px_rgba(239,68,68,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(239,68,68,0.5)] transform hover:-translate-y-0.5 transition-all px-4 py-3 flex items-center justify-center gap-2 animate-pulse pixel-font tracking-widest text-sm sm:text-base"
+                                >
+                                    <StopCircle className="w-5 h-5" /> STOP
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setShowCleanupDialog(true)}
+                                disabled={isRunning || !session}
+                                className="bg-gradient-to-br from-purple-500 to-purple-700 border border-purple-400/50 rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] transform hover:-translate-y-0.5 transition-all px-6 py-3 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-[0_0_15px_rgba(168,85,247,0.3)] pixel-font tracking-widest text-sm sm:text-base"
+                            >
+                                <Trash2 className="w-5 h-5" /> CLEANUP
+                            </button>
                         </div>
                     </div>
 
-                    {/* Control Panel */}
-                    <Card className="bg-[#1a1a2e]/80 border-purple-500/50 backdrop-blur-sm">
-                        <CardContent className="space-y-4 pt-6">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="text-sm text-cyan-400 font-medium">Room Code</label>
-                                    <Input
-                                        value={roomCode}
-                                        onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
-                                        placeholder="XXXXXX"
-                                        className="bg-[#0a0a1a] border-purple-500/50 text-white mt-1"
-                                        disabled={isRunning}
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-sm text-cyan-400 font-medium">
-                                        Bots: <span className="text-purple-400">{userCount}</span>
-                                    </label>
-                                    <Slider
-                                        value={[userCount]}
-                                        onValueChange={([v]) => setUserCount(v)}
-                                        min={50}
-                                        max={500}
-                                        step={50}
-                                        disabled={isRunning}
-                                        className="mt-3"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Answer Interval Settings */}
-                            <div className="grid grid-cols-2 gap-4 mb-5">
-                                <div>
-                                    <label className="text-sm text-cyan-400 font-medium">
-                                        Min Interval: <span className="text-purple-400">{answerIntervalMin}s</span>
-                                    </label>
-                                    <Slider
-                                        value={[answerIntervalMin]}
-                                        onValueChange={([v]) => {
-                                            setAnswerIntervalMin(v);
-                                            if (v > answerIntervalMax) setAnswerIntervalMax(v);
-                                        }}
-                                        min={1}
-                                        max={30}
-                                        step={1}
-                                        disabled={isRunning}
-                                        className="mt-3"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="text-sm text-cyan-400 font-medium">
-                                        Max Interval: <span className="text-purple-400">{answerIntervalMax}s</span>
-                                    </label>
-                                    <Slider
-                                        value={[answerIntervalMax]}
-                                        onValueChange={([v]) => {
-                                            setAnswerIntervalMax(v);
-                                            if (v < answerIntervalMin) setAnswerIntervalMin(v);
-                                        }}
-                                        min={1}
-                                        max={60}
-                                        step={1}
-                                        disabled={isRunning}
-                                        className="mt-3"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex gap-3">
-                                {!isRunning ? (
-                                    <Button
-                                        onClick={startTest}
-                                        className="flex-1 bg-cyan-500/20 border-2 border-cyan-500 text-cyan-400 hover:bg-cyan-500/40"
-                                    >
-                                        <Play className="w-4 h-4 mr-2" /> Start Test
-                                    </Button>
-                                ) : (
-                                    <Button
-                                        onClick={stopTest}
-                                        className="flex-1 bg-red-500/20 border-2 border-red-500 text-red-400 hover:bg-red-500/40"
-                                    >
-                                        <StopCircle className="w-4 h-4 mr-2" /> Stop
-                                    </Button>
-                                )}
-                                <Button
-                                    onClick={() => setShowCleanupDialog(true)}
-                                    className="bg-purple-500/20 border-2 border-purple-500 text-purple-400 hover:bg-purple-500/40"
-                                    disabled={isRunning || !session}
-                                >
-                                    <Trash2 className="w-4 h-4 mr-2" /> Cleanup
-                                </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <Card className="bg-[#1a1a2e]/80 border-cyan-500/50">
-                            <CardContent className="p-3 text-center">
-                                <div className="text-3xl font-bold text-cyan-400">{joinedCount}</div>
-                                <div className="text-xs text-cyan-400/70">Joined</div>
-                            </CardContent>
-                        </Card>
-                        <Card className="bg-[#1a1a2e]/80 border-purple-500/50">
-                            <CardContent className="p-3 text-center">
-                                <div className="text-3xl font-bold text-purple-400">{answeringCount}</div>
-                                <div className="text-xs text-purple-400/70">Question</div>
-                            </CardContent>
-                        </Card>
-                        <Card className="bg-[#1a1a2e]/80 border-green-500/50">
-                            <CardContent className="p-3 text-center">
-                                <div className="text-3xl font-bold text-green-400">{completedCount}</div>
-                                <div className="text-xs text-green-400/70">Completed</div>
-                            </CardContent>
-                        </Card>
-                        <Card className="bg-[#1a1a2e]/80 border-red-500/50">
-                            <CardContent className="p-3 text-center">
-                                <div className="text-3xl font-bold text-red-400">{errorCount}</div>
-                                <div className="text-xs text-red-400/70">Errors</div>
-                            </CardContent>
-                        </Card>
+                        {[
+                            { count: joinedCount, label: 'JOINED', icon: <Users className="w-4 h-4" />, color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/50', iconColor: 'text-cyan-400' },
+                            { count: answeringCount, label: 'ANSWERING', icon: <Bot className="w-4 h-4" />, color: 'from-blue-500/20 to-purple-500/20 border-purple-400/50', iconColor: 'text-purple-400' },
+                            { count: completedCount, label: 'COMPLETED', icon: <CheckCircle2 className="w-4 h-4" />, color: 'from-emerald-600/20 to-green-600/20 border-emerald-400/50', iconColor: 'text-emerald-400' },
+                            { count: errorCount, label: 'ERRORS', icon: <AlertCircle className="w-4 h-4" />, color: 'from-red-600/20 to-red-800/20 border-red-400/50', iconColor: 'text-red-400' },
+                        ].map(({ count, label, icon, color, iconColor }) => (
+                            <div key={label} className={`bg-gradient-to-br ${color} border-2 rounded-lg p-3 sm:p-4 pixel-lobby-card text-center flex flex-col items-center justify-center`}>
+                                <div className={`flex items-center justify-center mb-1 ${iconColor}`}>{icon}</div>
+                                <div className={`text-4xl sm:text-5xl font-black text-white pixel-font leading-none py-1`}>{count}</div>
+                                <div className={`text-xs font-bold text-white/90 pixel-font uppercase tracking-widest mt-1`}>{label}</div>
+                            </div>
+                        ))}
                     </div>
 
                     {/* Logs */}
-                    <Card className="bg-[#1a1a2e]/80 border-purple-500/30 gap-3">
-                        <CardHeader>
-                            <CardTitle className="text-sm text-purple-400">📜 Live Logs</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="h-64 overflow-y-auto bg-black/60 rounded-lg p-3 font-mono text-xs space-y-0.5 border border-purple-500/20 custom-scrollbar">
-                                {logs.length === 0 ? (
-                                    <div className="text-gray-500">Waiting for test to start...</div>
-                                ) : (
-                                    logs.map((log, i) => (
-                                        <div
-                                            key={i}
-                                            className={`${log.includes("✓") || log.includes("✅") ? "text-green-400" :
-                                                log.includes("❌") ? "text-red-400" :
-                                                    log.includes("🏁") ? "text-yellow-400" :
-                                                        log.includes("🎮") ? "text-purple-400" :
-                                                            log.includes("🧠") ? "text-blue-400" :
-                                                                "text-gray-300"
-                                                }`}
-                                        >
-                                            {log}
-                                        </div>
-                                    ))
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                    <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card">
+                        <div className="flex items-center gap-2 mb-3">
+                            <h2 className="text-sm font-bold text-purple-400 pixel-font uppercase tracking-widest">Logs</h2>
+                            {isRunning && <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse ml-auto"></div>}
+                        </div>
+                        <div className="h-64 overflow-y-auto bg-black/50 rounded-lg p-3 font-mono text-xs space-y-0.5 border-2 border-white/10">
+                            {logs.length === 0 ? (
+                                <div className="text-slate-500 italic">Waiting for test to start...</div>
+                            ) : (
+                                logs.map((log, i) => (
+                                    <div key={i} className={`leading-relaxed ${
+                                        log.includes("✓") || log.includes("✅") ? "text-green-400" :
+                                        log.includes("❌") ? "text-red-400" :
+                                        log.includes("🏁") ? "text-yellow-400" :
+                                        log.includes("🎮") ? "text-purple-400" :
+                                        log.includes("🧠") ? "text-blue-400" :
+                                        log.includes("⚠️") ? "text-yellow-300" :
+                                        "text-slate-300"
+                                    }`}>
+                                        {log}
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
             {/* Cleanup Confirmation Dialog */}
             <Dialog open={showCleanupDialog} onOpenChange={setShowCleanupDialog}>
                 <DialogOverlay className="bg-black/70 backdrop-blur-sm fixed inset-0 z-50" />
-                <DialogContent className="bg-[#1a1a2e]/95 border-2 border-purple-500 max-w-md">
+                <DialogContent className="bg-slate-900 border-2 sm:border-4 border-white/30 max-w-md">
                     <DialogHeader>
-                        <DialogTitle className="text-2xl text-purple-400 text-center">
-                            🗑️ Cleanup Bots
+                        <DialogTitle className="text-xl text-white font-bold pixel-font text-center">
+                            🗑️ CLEANUP BOTS
                         </DialogTitle>
-                        <DialogDescription className="text-center text-gray-300 text-sm mt-4">
+                        <DialogDescription className="text-center text-slate-300 text-sm mt-3">
                             Are you sure you want to delete all bots from this session?
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="flex gap-3 mt-6">
-                        <Button
-                            variant="outline"
+                        <button
                             onClick={() => setShowCleanupDialog(false)}
                             disabled={isCleaningUp}
-                            className="flex-1 bg-[#0a0a0f] border-2 border-cyan-500/50 text-cyan-400 hover:bg-cyan-500/10"
+                            className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all disabled:opacity-50"
                         >
-                            Cancel
-                        </Button>
-                        <Button
+                            CANCEL
+                        </button>
+                        <button
                             onClick={cleanupUsers}
                             disabled={isCleaningUp}
-                            className="flex-1 bg-red-500/20 border-2 border-red-500 text-red-400 hover:bg-red-500/40"
+                            className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all disabled:opacity-50"
                         >
-                            {isCleaningUp ? "Cleaning..." : "Delete All"}
-                        </Button>
+                            {isCleaningUp ? "CLEANING..." : "DELETE ALL"}
+                        </button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

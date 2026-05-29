@@ -419,14 +419,13 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         </div>
       )}
 
-      {/* 🌀 Penalty Warning (at 2 consecutive wrongs) - Simple & Centered */}
+      {/* 🌀 Penalty Warning - Responsif */}
       {showPenaltyWarning && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
-          <div className="text-base font-semibold text-red-300 flex items-center gap-2 bg-red-950/90 px-5 py-2.5 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm">
-            <span className="w-2 h-2 bg-red-500 rounded-full animate-ping"></span>
-            {t("lobby.penaltyNextMiss")}
+          <div className="text-sm sm:text-base font-semibold text-red-300 flex items-center gap-3 bg-red-950/90 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm whitespace-nowrap">
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-ping flex-shrink-0"></span>
+            <span className="whitespace-nowrap">{t("lobby.penaltyNextMiss")}</span>
           </div>
-
         </div>
       )}
 

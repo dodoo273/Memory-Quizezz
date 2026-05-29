@@ -408,13 +408,13 @@ export default function SelectQuizContent({
               <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
                 {/* Search Input */}
                 <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute inset-inline-start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                  <Search className="pointer-events-none absolute inset-inline-start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
                   <Input
                     placeholder={t("selectQuiz.searchPlaceholder")}
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
                     onKeyDown={handleSearch}
-                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white ps-10 pr-3 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px]"
+                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white px-3 ps-10 text-sm text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 rtl:ps-3 rtl:pe-10 sm:placeholder:text-[10px]"
                   />
                 </div>
 
@@ -500,7 +500,7 @@ export default function SelectQuizContent({
                   </div>
                   <div className="px-4">
                     <h3 className="text-lg sm:text-xl md:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400 mb-6 sm:mb-8 tracking-normal uppercase pixel-font">
-                      QUIZ NOT FOUND!
+                      {t('selectQuiz.emptyState.title')}
                     </h3>
                   </div>
                   <Button
@@ -508,7 +508,7 @@ export default function SelectQuizContent({
                     className="group/btn h-10 sm:h-12 px-6 sm:px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
                   >
                     <span className="flex items-center gap-2 pixel-font text-[8px] sm:text-[10px]">
-                      RESET FILTER
+                      {t('selectQuiz.resetFilters')}
                       <RefreshCw className="h-3 w-3 sm:h-4 sm:w-4 group-hover/btn:rotate-180 transition-transform duration-500" />
                     </span>
                   </Button>
@@ -620,7 +620,7 @@ function QuizDetailDialog({
     return code
   }
   const language = getLanguageName(quiz?.language)
-  const description = quiz?.description || "No description available for this quiz."
+  const description = quiz?.description || t('selectQuiz.noDescription')
 
   // Description truncation logic
   const shouldTruncate = description.length > 120

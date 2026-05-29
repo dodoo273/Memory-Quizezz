@@ -203,14 +203,14 @@ export default function HomePage() {
                     ) : (
                       <div className="w-9 h-9 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full border-2 border-purple-200 flex items-center justify-center flex-shrink-0">
                         <span className="text-white font-bold text-xs pixel-font">
-                          {(profile.nickname || profile.fullname || profile.username || profile.email || '?').charAt(0).toUpperCase()}
+                          {(profile.nickname || profile.fullname || profile.email || '?').charAt(0).toUpperCase()}
                         </span>
                       </div>
                     )}
                     {/* Name - truncated */}
                     <div className="flex flex-col min-w-0">
                       <span className="text-white font-bold text-[10px] pixel-font leading-tight truncate max-w-[130px]">
-                        {profile.nickname || profile.fullname || profile.username || profile.email || 'User'}
+                        {profile.nickname || profile.fullname || profile.email || 'User'}
                       </span>
                     </div>
                   </div>
@@ -410,7 +410,7 @@ export default function HomePage() {
         isOpen={showLogoutConfirmation}
         onConfirm={performLogout}
         onCancel={cancelLogout}
-        userName={profile?.nickname || profile?.fullname || profile?.username || user?.email}
+        userName={profile?.nickname || profile?.fullname || user?.email}
       />
 
       <PwaInstallBanner
