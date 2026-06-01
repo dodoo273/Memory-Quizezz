@@ -608,7 +608,17 @@ function MonitorPageContent() {
 
           {/* ── MOBILE HEADER (hidden on sm+) ── */}
           <div className="sm:hidden mb-4 space-y-3">
-            {/* Row 1: Counter (left) + End Game (right) */}
+            {/* Row 1: Timer */}
+            <div className="flex justify-center">
+              <div className={`font-mono font-black tracking-wider px-4 py-2 rounded-lg border-2 transition-all duration-300 ${
+                showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
+              }`}>
+                <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
+                  {getTimerDisplayText(timerState)}
+                </div>
+              </div>
+            </div>
+            {/* Row 2: Counter (left) + End Game (right) */}
             <div className="flex items-center justify-between gap-2">
               {/* Player Counter: Users icon + number only */}
               <div className="flex items-center gap-2 bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-3 h-10">
@@ -640,35 +650,25 @@ function MonitorPageContent() {
                 </AlertDialogContent>
               </AlertDialog>
             </div>
-            {/* Row 2: Timer */}
-            <div className="flex justify-center">
-              <div className={`font-mono font-black tracking-wider px-4 py-2 rounded-lg border-2 transition-all duration-300 ${
-                showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
-              }`}>
-                <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
-                  {getTimerDisplayText(timerState)}
-                </div>
-              </div>
-            </div>
           </div>
 
           {/* ── DESKTOP HEADER (hidden on mobile, flex on sm+) ── */}
           <div className="hidden sm:flex items-center justify-between mb-6 sm:mb-8 gap-4">
-            {/* Left: Timer — h-16 */}
+            {/* Left: Player Counter — icon + number, h-16 */}
+            <div className="h-16 flex items-center justify-center">
+              <div className="h-full flex items-center gap-2.5 bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-5">
+                <Users className="w-5 h-5 text-blue-400 shrink-0" />
+                <span className="text-blue-400 font-bold text-xl pixel-font">{players.length}</span>
+              </div>
+            </div>
+
+            {/* Center: Timer — h-16 */}
             <div className={`h-16 flex items-center font-mono font-black tracking-wider px-5 rounded-lg border-2 transition-all duration-300 ${
               showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
             }`}>
               <span className={`font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
                 {getTimerDisplayText(timerState)}
               </span>
-            </div>
-
-            {/* Center: Player Counter — icon + number, h-16 */}
-            <div className="h-16 flex items-center justify-center">
-              <div className="h-full flex items-center gap-2.5 bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-5">
-                <Users className="w-5 h-5 text-blue-400 shrink-0" />
-                <span className="text-blue-400 font-bold text-xl pixel-font">{players.length}</span>
-              </div>
             </div>
 
             {/* Right: End Game — h-16 */}
@@ -742,7 +742,7 @@ function MonitorPageContent() {
                         return (
                           <div
                             key={player.id}
-                            className={`relative border-2 rounded-lg p-3 sm:p-4 pixel-player-card transition-colors duration-300 ${
+                            className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card transition-colors duration-300 ${
                               rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''
                             } ${
                               completed
@@ -750,12 +750,20 @@ function MonitorPageContent() {
                                 : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                             }`}
                           >
-                            {/* Row 1: Avatar | Name | Score */}
-                            <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
-                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={48} height={48} />
+                            {/* Score counter — top-right corner */}
+                            <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold">
+                              {questionsAnswered}/{totalQuizQuestions}
+                            </div>
+
+                            {/* 2×2 grid: col-1 = avatar (spans 2 rows), col-2 = name + badge */}
+                            <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-center">
+                              {/* [1,1] + [2,1]: Avatar — spans 2 rows */}
+                              <div className="row-span-2 self-center w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
                               </div>
-                              <div className="flex-1 min-w-0">
+
+                              {/* [1,2]: Username */}
+                              <div className="min-w-0 pe-7">
                                 {(() => {
                                   const playerName = getDisplayName(player)
                                   const isLongName = playerName.length > 18
@@ -772,44 +780,40 @@ function MonitorPageContent() {
                                   return <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
                                 })()}
                               </div>
-                              <div className="text-[11px] sm:text-xs text-slate-300 font-bold shrink-0">
-                                {questionsAnswered}/{totalQuizQuestions}
-                              </div>
-                            </div>
-                            {/* Row 2: Phase Badge */}
-                            <div className="mt-2 ps-[52px] sm:ps-[60px]">
-                              {(() => {
-                                const getPlayerPhase = () => {
-                                  if (completed) return "FINISHED"
-                                  if (player.phase) return player.phase.toUpperCase()
-                                  
-                                  const ansCount = questionsAnswered || 0
-                                  if (ansCount === 0) return "GAME"
-                                  if (ansCount % 3 === 0) return "GAME"
-                                  return "QUIZ"
-                                }
-                                const phase = getPlayerPhase()
 
-                                if (phase === "FINISHED") {
+                              {/* [2,2]: Phase Badge */}
+                              <div className="self-start pt-0.5">
+                                {(() => {
+                                  const getPlayerPhase = () => {
+                                    if (completed) return "FINISHED"
+                                    if (player.phase) return player.phase.toUpperCase()
+                                    const ansCount = questionsAnswered || 0
+                                    if (ansCount === 0) return "GAME"
+                                    if (ansCount % 3 === 0) return "GAME"
+                                    return "QUIZ"
+                                  }
+                                  const phase = getPlayerPhase()
+                                  if (phase === "FINISHED") {
+                                    return (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseFinished')}
+                                      </span>
+                                    )
+                                  }
+                                  if (phase === "GAME") {
+                                    return (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseGame')}
+                                      </span>
+                                    )
+                                  }
                                   return (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[10px] sm:text-[11px] tracking-widest uppercase">
-                                      {t('monitor.phaseFinished')}
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                      {t('monitor.phaseQuiz')}
                                     </span>
                                   )
-                                }
-                                if (phase === "GAME") {
-                                  return (
-                                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[10px] sm:text-[11px] tracking-widest uppercase animate-pulse">
-                                      {t('monitor.phaseGame')}
-                                    </span>
-                                  )
-                                }
-                                return (
-                                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[10px] sm:text-[11px] tracking-widest uppercase">
-                                    {t('monitor.phaseQuiz')}
-                                  </span>
-                                )
-                              })()}
+                                })()}
+                              </div>
                             </div>
                           </div>
                         )
