@@ -180,7 +180,10 @@
         "finalizingScores": "إنهاء النتائج...",
         "redirectingInSeconds": "جاري التوجيه خلال 5 ثوانٍ...",
         "quizProgress": "تقدم الاختبار",
-        "finished": "انتهى"
+        "finished": "انتهى",
+        "phaseQuiz": "اختبار",
+        "phaseGame": "لعبة",
+        "phaseFinished": "انتهى"
     },
     "lobby": {
         "title": "ردهة اللعبة",

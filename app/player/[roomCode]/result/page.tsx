@@ -9,6 +9,7 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
+import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -291,6 +292,54 @@ function ResultPageContent() {
       }
     }
   }
+
+  // Broadcast phase update to FINISHED when result page loads
+  useEffect(() => {
+    let activePlayerId = null
+    let activePlayerName = ""
+    try {
+      if (typeof window !== 'undefined') {
+        const cp = localStorage.getItem('currentPlayer')
+        if (cp) {
+          const parsed = JSON.parse(cp)
+          activePlayerId = parsed.id
+          activePlayerName = parsed.nickname
+        }
+      }
+    } catch (e) {}
+
+    if (!activePlayerId || !roomCode) return
+
+    const sendPhaseUpdate = () => {
+      try {
+        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+        const broadcastChannel = client.channel(`progress-${roomCode}`)
+        broadcastChannel.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            broadcastChannel.send({
+              type: 'broadcast',
+              event: 'progress-update',
+              payload: {
+                playerId: activePlayerId,
+                updateData: {
+                  nickname: activePlayerName,
+                  phase: "FINISHED"
+                },
+                timestamp: Date.now()
+              }
+            }).catch(e => console.error('[Result] Error sending phase broadcast:', e))
+              .finally(() => {
+                client.removeChannel(broadcastChannel)
+              })
+          }
+        })
+      } catch (e) {
+        console.error('[Result] Phase broadcast fail error:', e)
+      }
+    }
+
+    sendPhaseUpdate()
+  }, [roomCode])
 
   useEffect(() => {
     if (!roomCode) {

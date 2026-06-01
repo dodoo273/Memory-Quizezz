@@ -389,6 +389,45 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [room, playerId, questionsInitialized, questionsAnsweredInitialized, questions.length])
 
+  // Broadcast phase update to host when quiz page loads/resumes
+  useEffect(() => {
+    if (!playerId || !params.roomCode || !questionsAnsweredInitialized) return
+
+    const sendPhaseUpdate = () => {
+      try {
+        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+        broadcastChannel.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            broadcastChannel.send({
+              type: 'broadcast',
+              event: 'progress-update',
+              payload: {
+                playerId,
+                updateData: {
+                  nickname: playerData?.nickname,
+                  quizScore: score,
+                  questionsAnswered: questionsAnswered,
+                  currentQuestion: currentQuestion + 1,
+                  correctAnswers: correctAnswers,
+                  phase: "QUIZ"
+                },
+                timestamp: Date.now()
+              }
+            }).catch(e => console.error('[Quiz] Error sending phase broadcast:', e))
+              .finally(() => {
+                client.removeChannel(broadcastChannel)
+              })
+          }
+        })
+      } catch (e) {
+        console.error('[Quiz] Phase broadcast fail error:', e)
+      }
+    }
+
+    sendPhaseUpdate()
+  }, [playerId, params.roomCode, questionsAnsweredInitialized, playerData])
+
   // CRITICAL: Real-time sync with race condition fix
   useEffect(() => {
     if (room && playerId && questionsAnsweredInitialized && questions.length > 0) { // <-- FIX: Tambahkan questions.length > 0
@@ -1028,6 +1067,37 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         }
       }
 
+      // Broadcast phase update to GAME before redirecting
+      try {
+        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
+        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+        broadcastChannel.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            broadcastChannel.send({
+              type: 'broadcast',
+              event: 'progress-update',
+              payload: {
+                playerId,
+                updateData: {
+                  nickname: playerData?.nickname,
+                  quizScore: newScore,
+                  questionsAnswered: newQuestionsAnswered,
+                  currentQuestion: currentQuestion + 1,
+                  correctAnswers: newCorrectAnswers,
+                  phase: "GAME"
+                },
+                timestamp: Date.now()
+              }
+            }).catch(e => console.error('[Quiz] Error sending phase broadcast:', e))
+              .finally(() => {
+                client.removeChannel(broadcastChannel)
+              })
+          }
+        })
+      } catch (e) {
+        console.error('[Quiz] Broadcast fail error:', e)
+      }
+
       saveQuizProgress(params.roomCode, {
         ...progressData,
         pendingMemoryGame: true
@@ -1046,7 +1116,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         quizScore: newScore,
         questionsAnswered: newQuestionsAnswered,
         currentQuestion: currentQuestion + 1,
-        correctAnswers: newCorrectAnswers
+        correctAnswers: newCorrectAnswers,
+        phase: "QUIZ"
       }
 
       const isLastQuestion = currentQuestion >= questions.length - 1

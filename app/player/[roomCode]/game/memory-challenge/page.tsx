@@ -16,6 +16,8 @@ import {
 } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { supabase } from "@/lib/supabase"
+import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 
 interface MemoryChallengePageProps {
   params: {
@@ -102,6 +104,41 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
     loadPlayerData()
   }, [])
+
+  // Broadcast phase update to host when memory challenge loads/resumes
+  useEffect(() => {
+    if (!playerId || !params.roomCode) return
+
+    const sendPhaseUpdate = () => {
+      try {
+        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+        broadcastChannel.subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            broadcastChannel.send({
+              type: 'broadcast',
+              event: 'progress-update',
+              payload: {
+                playerId,
+                updateData: {
+                  nickname: playerData?.nickname || (typeof window !== 'undefined' && localStorage.getItem("currentPlayer") ? JSON.parse(localStorage.getItem("currentPlayer") || "{}").nickname : ""),
+                  phase: "GAME"
+                },
+                timestamp: Date.now()
+              }
+            }).catch(e => console.error('[Memory Challenge] Error sending phase broadcast:', e))
+              .finally(() => {
+                client.removeChannel(broadcastChannel)
+              })
+          }
+        })
+      } catch (e) {
+        console.error('[Memory Challenge] Phase broadcast fail error:', e)
+      }
+    }
+
+    sendPhaseUpdate()
+  }, [playerId, params.roomCode, playerData])
 
   // 🔒 PROTECTION: Prevent back button / navigation until game is completed
   useEffect(() => {

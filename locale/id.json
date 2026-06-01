@@ -180,7 +180,10 @@
     "finalizingScores": "Menyelesaikan skor...",
     "redirectingInSeconds": "Mengalihkan dalam 5 detik...",
     "quizProgress": "PROGRES KUIS",
-    "finished": "Selesai"
+    "finished": "Selesai",
+    "phaseQuiz": "KUIS",
+    "phaseGame": "GAME",
+    "phaseFinished": "SELESAI"
   },
   "lobby": {
     "title": "LOBBY PERMAINAN",

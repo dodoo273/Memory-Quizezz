@@ -186,7 +186,10 @@
     "finalizingScores": "Finalizing scores...",
     "redirectingInSeconds": "Redirecting in 5 seconds...",
     "quizProgress": "QUIZ PROGRESS",
-    "finished": "Finished"
+    "finished": "Finished",
+    "phaseQuiz": "QUIZ",
+    "phaseGame": "GAME",
+    "phaseFinished": "DONE"
   },
   "lobby": {
     "title": "GAME LOBBY",

@@ -44,7 +44,7 @@ class RoomManager {
     return await supabaseRoomManager.markPlayerFinished(roomCode, playerId, quizScore, questionsAnswered, correctAnswers, forcedDurationSeconds)
   }
 
-  updateLocalPlayerProgress(roomCode: string, playerId: string, updateData: { nickname?: string, quizScore?: number, questionsAnswered?: number, currentQuestion?: number, correctAnswers?: number, answers?: any[] }) {
+  updateLocalPlayerProgress(roomCode: string, playerId: string, updateData: { nickname?: string, quizScore?: number, questionsAnswered?: number, currentQuestion?: number, correctAnswers?: number, answers?: any[], phase?: string }) {
     return supabaseRoomManager.updateLocalPlayerProgress(roomCode, playerId, updateData)
   }
 

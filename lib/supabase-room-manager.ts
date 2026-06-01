@@ -18,6 +18,7 @@ export interface Player {
   answers?: any[]
   timeSpent?: number
   finishedAt?: string
+  phase?: string
 }
 
 export interface Room {
@@ -680,6 +681,7 @@ class SupabaseRoomManager {
     currentQuestion?: number;
     correctAnswers?: number;
     answers?: any[];
+    phase?: string;
   }) {
     const lastRoom = this.lastRoomData.get(roomCode)
     if (lastRoom && lastRoom.players) {
@@ -699,7 +701,8 @@ class SupabaseRoomManager {
             questionsAnswered: updateData.questionsAnswered !== undefined ? updateData.questionsAnswered : p.questionsAnswered,
             currentQuestion: updateData.currentQuestion !== undefined ? updateData.currentQuestion : p.currentQuestion,
             correctAnswers: updateData.correctAnswers !== undefined ? updateData.correctAnswers : p.correctAnswers,
-            answers: updateData.answers !== undefined ? updateData.answers : p.answers
+            answers: updateData.answers !== undefined ? updateData.answers : p.answers,
+            phase: updateData.phase !== undefined ? updateData.phase : p.phase
           }
         }
         return p
@@ -720,7 +723,8 @@ class SupabaseRoomManager {
           memoryScore: 0,
           isReady: true,
           isHost: false,
-          joinedAt: new Date().toISOString()
+          joinedAt: new Date().toISOString(),
+          phase: updateData.phase
         })
         hasChanges = true
       }
@@ -753,7 +757,8 @@ class SupabaseRoomManager {
         memoryScore: 0,
         isReady: true,
         isHost: false,
-        joinedAt: new Date().toISOString()
+        joinedAt: new Date().toISOString(),
+        phase: updateData.phase
       }
       const updatedRoom: Room = {
         ...lastRoom,
