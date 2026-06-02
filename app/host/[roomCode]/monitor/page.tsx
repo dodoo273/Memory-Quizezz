@@ -745,8 +745,22 @@ function MonitorPageContent() {
                               layout
                               layoutId={player.id}
                               key={player.id}
-                              transition={{ type: "spring", stiffness: 350, damping: 35 }}
-                              className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] xl:w-[calc(25%-0.5625rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                              animate={{
+                                scale: rankChange ? 1.06 : 1,
+                                zIndex: rankChange ? 20 : 1,
+                                rotate: rankChange === 'up' ? -1.5 : rankChange === 'down' ? 1.5 : 0,
+                                boxShadow: rankChange
+                                  ? '0 20px 60px rgba(0,0,0,0.55), 0 0 24px rgba(99,102,241,0.45)'
+                                  : '0 0 0px rgba(0,0,0,0)',
+                              }}
+                              transition={{
+                                layout: { type: "spring", stiffness: 120, damping: 28, mass: 1.4 },
+                                scale: { type: "spring", stiffness: 260, damping: 22 },
+                                rotate: { type: "spring", stiffness: 260, damping: 22 },
+                                boxShadow: { duration: 0.25 },
+                                zIndex: { delay: rankChange ? 0 : 0.5 },
+                              }}
+                              className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
                                   ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                                   : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                                 }`}
