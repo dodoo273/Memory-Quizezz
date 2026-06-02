@@ -802,38 +802,36 @@ function MonitorPageContent() {
                             <div
                               ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
                               key={player.id}
-                              className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                              className={`relative border-2 rounded-lg pt-4 pb-2.5 sm:pt-5 sm:pb-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
                                 ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                                 : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                                 }`}
                             >
-                              {/* Score counter — top-right corner */}
-                              <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold">
-                                {questionsAnswered}/{totalQuizQuestions}
+                              {/* Score counter — top-right corner (moved above username) */}
+                              <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold text-right">
+                                <div className="leading-none">{questionsAnswered}/{totalQuizQuestions}</div>
                               </div>
 
-                              {/* 2×2 grid: col-1 = avatar (spans 2 rows), col-2 = name + badge */}
-                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-center">
-                                {/* Avatar — spans 2 rows */}
-                                <div className="row-span-2 self-center w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                              {/* Avatar + Name (row 1) and Phase Badge (row 2) */}
+                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3 px-3">
+                                {/* Avatar — spans 2 rows (left) */}
+                                <div className="row-span-2 self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
                                   <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
                                 </div>
 
-                                {/* Username */}
-                                <div className="min-w-0 pe-7">
+                                {/* Username (row 1, right) */}
+                                <div className={`min-w-0 pe-7 ${completed ? 'text-emerald-100' : 'text-white'}`}>
                                   {(() => {
                                     const playerName = getDisplayName(player)
                                     // Monitor view: statically trim to 45 chars for display
                                     return (
-                                      <div className={`${completed ? 'text-emerald-100' : 'text-white'}`}>
-                                        <PlayerName name={playerName} uppercase={false} maxLength={45} className="font-bold text-sm sm:text-base truncate" />
-                                      </div>
+                                      <PlayerName name={playerName} uppercase={false} maxLength={45} className="font-bold text-sm sm:text-base truncate" />
                                     )
                                   })()}
                                 </div>
 
-                                {/* Phase Badge */}
-                                <div className="self-start pt-0.5">
+                                {/* Phase Badge (row 2, right) */}
+                                <div className="pt-1">
                                   {(() => {
                                     const getPlayerPhase = () => {
                                       if (completed) return "FINISHED"
