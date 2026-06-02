@@ -18,17 +18,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import getDisplayName from '@/lib/display-name'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
+import { motion, LayoutGroup } from "framer-motion"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -610,9 +601,8 @@ function MonitorPageContent() {
           <div className="sm:hidden mb-4 space-y-3">
             {/* Row 1: Timer */}
             <div className="flex justify-center">
-              <div className={`font-mono font-black tracking-wider px-4 py-2 rounded-lg border-2 transition-all duration-300 ${
-                showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
-              }`}>
+              <div className={`font-mono font-black tracking-wider px-4 py-2 rounded-lg border-2 transition-all duration-300 ${showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
+                }`}>
                 <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
                   {getTimerDisplayText(timerState)}
                 </div>
@@ -663,10 +653,9 @@ function MonitorPageContent() {
             </div>
 
             {/* Center: Timer — h-16 */}
-            <div className={`h-16 flex items-center font-mono font-black tracking-wider px-5 rounded-lg border-2 transition-all duration-300 ${
-              showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
-            }`}>
-              <span className={`font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
+            <div className={`h-16 flex items-center font-mono font-black tracking-wider px-5 rounded-lg border-2 transition-all duration-300 ${showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
+              }`}>
+              <span className={`pt-2 font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
                 {getTimerDisplayText(timerState)}
               </span>
             </div>
@@ -731,94 +720,94 @@ function MonitorPageContent() {
                   <div
                     className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}
                   >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-                      {sortedPlayers.map((player) => {
-                        const totalQuizQuestions = getTotalQuestions(room)
-                        const questionsAnswered = getAnsweredQuestionCount(player)
-                        const completed = hasCompletedAllQuizQuestions(player, room)
-                        const quizProgress = totalQuizQuestions > 0 ? Math.min((questionsAnswered / totalQuizQuestions) * 100, 100) : 0
-
-                        const rankChange = rankingChanges[player.id]
-                        return (
-                          <div
-                            key={player.id}
-                            className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card transition-colors duration-300 ${
-                              rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''
-                            } ${
-                              completed
-                                ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
-                                : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
-                            }`}
-                          >
-                            {/* Score counter — top-right corner */}
-                            <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold">
-                              {questionsAnswered}/{totalQuizQuestions}
-                            </div>
-
-                            {/* 2×2 grid: col-1 = avatar (spans 2 rows), col-2 = name + badge */}
-                            <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-center">
-                              {/* [1,1] + [2,1]: Avatar — spans 2 rows */}
-                              <div className="row-span-2 self-center w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
-                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
+                    <LayoutGroup id="player-grid">
+                      <div className="flex flex-wrap gap-3 sm:gap-4">
+                        {sortedPlayers.map((player) => {
+                          const totalQuizQuestions = getTotalQuestions(room)
+                          const questionsAnswered = getAnsweredQuestionCount(player)
+                          const completed = hasCompletedAllQuizQuestions(player, room)
+                          const rankChange = rankingChanges[player.id]
+                          return (
+                            <motion.div
+                              layout
+                              layoutId={player.id}
+                              key={player.id}
+                              transition={{ type: "spring", stiffness: 350, damping: 35 }}
+                              className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.375rem)] lg:w-[calc(33.333%-0.5rem)] xl:w-[calc(25%-0.5625rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                                  ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
+                                  : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
+                                }`}
+                            >
+                              {/* Score counter — top-right corner */}
+                              <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold">
+                                {questionsAnswered}/{totalQuizQuestions}
                               </div>
 
-                              {/* [1,2]: Username */}
-                              <div className="min-w-0 pe-7">
-                                {(() => {
-                                  const playerName = getDisplayName(player)
-                                  const isLongName = playerName.length > 18
-                                  if (isLongName) {
-                                    return (
-                                      <Tooltip>
-                                        <TooltipTrigger asChild>
-                                          <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
-                                        </TooltipTrigger>
-                                        <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
-                                      </Tooltip>
-                                    )
-                                  }
-                                  return <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
-                                })()}
-                              </div>
+                              {/* 2×2 grid: col-1 = avatar (spans 2 rows), col-2 = name + badge */}
+                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-center">
+                                {/* Avatar — spans 2 rows */}
+                                <div className="row-span-2 self-center w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                                  <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
+                                </div>
 
-                              {/* [2,2]: Phase Badge */}
-                              <div className="self-start pt-0.5">
-                                {(() => {
-                                  const getPlayerPhase = () => {
-                                    if (completed) return "FINISHED"
-                                    if (player.phase) return player.phase.toUpperCase()
-                                    const ansCount = questionsAnswered || 0
-                                    if (ansCount === 0) return "GAME"
-                                    if (ansCount % 3 === 0) return "GAME"
-                                    return "QUIZ"
-                                  }
-                                  const phase = getPlayerPhase()
-                                  if (phase === "FINISHED") {
+                                {/* Username */}
+                                <div className="min-w-0 pe-7">
+                                  {(() => {
+                                    const playerName = getDisplayName(player)
+                                    const isLongName = playerName.length > 18
+                                    if (isLongName) {
+                                      return (
+                                        <Tooltip>
+                                          <TooltipTrigger asChild>
+                                            <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
+                                          </TooltipTrigger>
+                                          <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
+                                        </Tooltip>
+                                      )
+                                    }
+                                    return <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
+                                  })()}
+                                </div>
+
+                                {/* Phase Badge */}
+                                <div className="self-start pt-0.5">
+                                  {(() => {
+                                    const getPlayerPhase = () => {
+                                      if (completed) return "FINISHED"
+                                      if (player.phase) return player.phase.toUpperCase()
+                                      const ansCount = questionsAnswered || 0
+                                      if (ansCount === 0) return "GAME"
+                                      if (ansCount % 3 === 0) return "GAME"
+                                      return "QUIZ"
+                                    }
+                                    const phase = getPlayerPhase()
+                                    if (phase === "FINISHED") {
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {t('monitor.phaseFinished')}
+                                        </span>
+                                      )
+                                    }
+                                    if (phase === "GAME") {
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {t('monitor.phaseGame')}
+                                        </span>
+                                      )
+                                    }
                                     return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseFinished')}
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseQuiz')}
                                       </span>
                                     )
-                                  }
-                                  if (phase === "GAME") {
-                                    return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseGame')}
-                                      </span>
-                                    )
-                                  }
-                                  return (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                      {t('monitor.phaseQuiz')}
-                                    </span>
-                                  )
-                                })()}
+                                  })()}
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
+                            </motion.div>
+                          )
+                        })}
+                      </div>
+                    </LayoutGroup>
                   </div>
                 </>
               )}
