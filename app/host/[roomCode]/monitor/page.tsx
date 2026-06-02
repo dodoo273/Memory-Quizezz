@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense, useRef, useCallback } from "react"
+import { useState, useEffect, Suspense, useRef, useCallback, useLayoutEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/tooltip"
 import getDisplayName from '@/lib/display-name'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
-import { motion, LayoutGroup } from "framer-motion"
+import { LayoutGroup } from "framer-motion"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -48,6 +48,63 @@ function MonitorPageContent() {
   const [isHostDetected, setIsHostDetected] = useState(false)
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
   const { room, loading } = useRoom(roomCode || "")
+
+  // FLIP refs for smooth grid reordering — declared early so hooks order is stable
+  const nodeRefs = useRef(new Map<string, HTMLElement | null>())
+  const prevRectsRef = useRef<Record<string, DOMRect>>({})
+
+  useLayoutEffect(() => {
+    if (!room) {
+      prevRectsRef.current = {}
+      return
+    }
+
+    const playersList = room.players.filter((p) => !p.isHost)
+    const sorted = sortPlayersForLeaderboard(playersList, room)
+
+    const newRects: Record<string, DOMRect> = {}
+    sorted.forEach((player) => {
+      const el = nodeRefs.current.get(player.id)
+      if (el) newRects[player.id] = el.getBoundingClientRect()
+    })
+
+    const prevRects = prevRectsRef.current
+    if (Object.keys(prevRects).length) {
+      sorted.forEach((player) => {
+        const el = nodeRefs.current.get(player.id)
+        const prev = prevRects[player.id]
+        const curr = newRects[player.id]
+        if (!el || !prev || !curr) return
+        const dx = prev.left - curr.left
+        const dy = prev.top - curr.top
+        if (dx === 0 && dy === 0) return
+
+        // FLIP: inverse transform, then animate back
+        el.style.transition = 'none'
+        el.style.transform = `translate(${dx}px, ${dy}px)`
+        el.style.willChange = 'transform'
+        el.style.zIndex = '60'
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            el.style.transition = 'transform 0.5s cubic-bezier(0.4,0,0.2,1)'
+            el.style.transform = ''
+          })
+        })
+
+        const cleanup = () => {
+          el.style.transition = ''
+          el.style.transform = ''
+          el.style.willChange = ''
+          el.style.zIndex = ''
+          el.removeEventListener('transitionend', cleanup)
+        }
+        el.addEventListener('transitionend', cleanup)
+      })
+    }
+
+    prevRectsRef.current = newRects
+  }, [room, forceRefresh])
 
   // 🚀 CRITICAL: Timing constants
   const HOST_COMPLETION_DELAY = 5000
@@ -741,25 +798,9 @@ function MonitorPageContent() {
                           const completed = hasCompletedAllQuizQuestions(player, room)
                           const rankChange = rankingChanges[player.id]
                           return (
-                            <motion.div
-                              layout
-                              layoutId={player.id}
+                            <div
+                              ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
                               key={player.id}
-                              animate={{
-                                scale: rankChange ? 1.06 : 1,
-                                zIndex: rankChange ? 20 : 1,
-                                rotate: rankChange === 'up' ? -1.5 : rankChange === 'down' ? 1.5 : 0,
-                                boxShadow: rankChange
-                                  ? '0 20px 60px rgba(0,0,0,0.55), 0 0 24px rgba(99,102,241,0.45)'
-                                  : '0 0 0px rgba(0,0,0,0)',
-                              }}
-                              transition={{
-                                layout: { type: "spring", stiffness: 120, damping: 28, mass: 1.4 },
-                                scale: { type: "spring", stiffness: 260, damping: 22 },
-                                rotate: { type: "spring", stiffness: 260, damping: 22 },
-                                boxShadow: { duration: 0.25 },
-                                zIndex: { delay: rankChange ? 0 : 0.5 },
-                              }}
                               className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
                                   ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                                   : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
@@ -830,7 +871,7 @@ function MonitorPageContent() {
                                   })()}
                                 </div>
                               </div>
-                            </motion.div>
+                            </div>
                           )
                         })}
                       </div>
