@@ -203,14 +203,11 @@ function QuizSettingsPageContent() {
     try {
       const quizTitle = quiz?.title || `Quiz ${selectedQuiz}`
 
-      const finalQuestionCount = availableQuestionCount > 0
-        ? Math.min(parseInt(questionCount), availableQuestionCount)
-        : parseInt(questionCount)
-
       const parsedCount = Number.parseInt(questionCount, 10)
       const finalQuestionCount = availableQuestionCount > 0
         ? Math.min(Math.max(parsedCount, 1), availableQuestionCount)
         : Math.max(parsedCount, 1)
+
 
       const room = await roomManager.createRoom(hostId, {
         questionCount: finalQuestionCount,

@@ -178,6 +178,19 @@ function MonitorPageContent() {
               console.error("Error parsing host data", e)
             }
           }
+          
+          // SELF-HEALING: Use currentHostId from guard if available
+          const urlParams = new URLSearchParams(window.location.search)
+          const urlHostId = urlParams.get("hostId")
+          const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
+          
+          if (savedHostId && roomCodeParam) {
+             console.log(`[Monitor] Auto-healing host session for ${roomCodeParam} with hostId ${savedHostId}`)
+             setRoomCode(roomCodeParam)
+             setIsHost(true)
+             setIsHostDetected(true)
+             return
+          }
         }
 
         console.warn(`[Monitor] Unauthorized access attempt for room ${roomCodeParam}`)
