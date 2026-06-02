@@ -18,6 +18,7 @@ import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page
 import { useTranslation } from "react-i18next"
 import { PageTitle } from '@/components/PageTitle'
 import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
+import PlayerName from '@/components/player-name'
 
 export default function WaitingRoomPage() {
   const { t } = useTranslation()
@@ -649,7 +650,7 @@ export default function WaitingRoomPage() {
                     </div>
                   </div>
 
-                  {/* Current Player Card */}
+                  {/* Current Player Card - dengan truncation 15 karakter untuk current player */}
                   {playerInfo && (
                     <div className="mb-3 sm:mb-4 md:mb-6">
                       <div className="bg-blue-100 border-2 border-blue-500 rounded p-2 sm:p-3 pixel-player-card relative overflow-hidden">
@@ -669,8 +670,13 @@ export default function WaitingRoomPage() {
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="font-bold text-black text-xs sm:text-sm truncate">
-                              <span className="truncate block">{playerInfo.nickname.toUpperCase()}</span>
+                            <div className="font-bold text-black text-xs sm:text-sm">
+                              <PlayerName
+                                name={playerInfo.nickname}
+                                fullname={playerInfo.nickname}
+                                className="truncate block max-w-[160px] sm:max-w-[220px]"
+                                isCurrentPlayer={true}
+                              />
                             </div>
                           </div>
                         </div>
@@ -678,7 +684,7 @@ export default function WaitingRoomPage() {
                     </div>
                   )}
 
-                  {/* Other Players Section */}
+                  {/* Other Players Section - dengan truncation 45 karakter untuk player lain */}
                   <div className="mb-3 sm:mb-4 md:mb-6">
                     <VirtualizedPlayerList
                       players={room.players
@@ -687,7 +693,8 @@ export default function WaitingRoomPage() {
                           id: player.id,
                           nickname: player.nickname,
                           avatar: player.avatar,
-                          isHost: player.isHost
+                          isHost: player.isHost,
+                          isCurrentPlayer: false
                         }))}
                       currentPlayerId={playerInfo?.playerId}
                     />
