@@ -15,6 +15,7 @@ import React, { useMemo, useCallback } from 'react'
 import * as ReactWindow from 'react-window'
 const { FixedSizeGrid: Grid } = ReactWindow as any
 import { RobustGoogleAvatar } from '@/components/robust-google-avatar'
+import PlayerName from '@/components/player-name'
 import { Trophy, TrendingUp, TrendingDown } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
@@ -22,7 +23,10 @@ export interface VirtualizedPlayer {
     id: string
     nickname: string
     avatar: string
+    /** Fullname untuk tooltip (bila nama ter-trim) */
+    fullname?: string
     isHost?: boolean
+    isCurrentPlayer?: boolean
     quizScore?: number
     questionsAnswered?: number
     memoryScore?: number
@@ -41,7 +45,6 @@ interface VirtualizedPlayerGridProps {
     itemWidth?: number
     itemHeight?: number
     className?: string
-
 }
 
 // Calculate total score for a player
@@ -56,7 +59,7 @@ const PlayerCard = React.memo(({
     showScores,
     showRanking,
     rank,
-    onKick
+    onKick,
 }: {
     player: VirtualizedPlayer
     isCurrentPlayer: boolean
@@ -118,8 +121,14 @@ const PlayerCard = React.memo(({
 
                 {/* Player Info */}
                 <div className="flex-1 min-w-0">
-                    <div className="font-bold text-black text-xs truncate">
-                        {player.nickname.toUpperCase()}
+                    <div className="font-bold text-black text-xs">
+                        {/* isCurrentPlayer = true untuk current player (maxLength 15) */}
+                        <PlayerName
+                            name={player.nickname}
+                            fullname={player.fullname}
+                            className="pixel-font-sm text-xs sm:text-sm max-w-[120px] sm:max-w-[160px]"
+                            isCurrentPlayer={isCurrentPlayer}
+                        />
                         {isCurrentPlayer && <span className="text-blue-600 ml-1">({t('waitingRoom.you')})</span>}
                         {player.isHost && <span className="text-orange-600 ml-1">({t('waitingRoom.host')})</span>}
                     </div>
@@ -202,17 +211,20 @@ export function VirtualizedPlayerGrid({
             <div className={`grid gap-2 ${className}`} style={{
                 gridTemplateColumns: `repeat(${Math.min(columnCount, players.length)}, minmax(0, 1fr))`
             }}>
-                {sortedPlayers.map((player, index) => (
-                    <PlayerCard
-                        key={player.id}
-                        player={player}
-                        isCurrentPlayer={player.id === currentPlayerId}
-                        showScores={showScores}
-                        showRanking={showRanking}
-                        rank={showRanking ? index + 1 : 0}
-                        onKick={onKickPlayer ? () => onKickPlayer(player.id) : undefined}
-                    />
-                ))}
+                {sortedPlayers.map((player, index) => {
+                    const isCurrentPlayer = player.id === currentPlayerId
+                    return (
+                        <PlayerCard
+                            key={player.id}
+                            player={player}
+                            isCurrentPlayer={isCurrentPlayer}
+                            showScores={showScores}
+                            showRanking={showRanking}
+                            rank={showRanking ? index + 1 : 0}
+                            onKick={onKickPlayer ? () => onKickPlayer(player.id) : undefined}
+                        />
+                    )
+                })}
             </div>
         )
     }
@@ -256,41 +268,50 @@ export function VirtualizedPlayerList({
     if (players.length <= 20) {
         return (
             <div className={`grid gap-2 ${className}`}>
-                {players.map((player) => (
-                    <div
-                        key={player.id}
-                        className={`
-              p-2 sm:p-3 rounded border-2 pixel-player-card
-              ${player.id === currentPlayerId
-                                ? 'bg-blue-100 border-blue-500'
-                                : 'bg-white border-black'
-                            }
-            `}
-                    >
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
-                                <RobustGoogleAvatar
-                                    avatarUrl={player.avatar}
-                                    alt={`${player.nickname} avatar`}
-                                    className="w-full h-full"
-                                    width={40}
-                                    height={40}
-                                />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm truncate">
-                                    {player.nickname.toUpperCase()}
-                                    {player.id === currentPlayerId && (
-                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
-                                    )}
-                                    {player.isHost && (
-                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
-                                    )}
+                {players.map((player) => {
+                    const isCurrentPlayer = player.id === currentPlayerId
+                    return (
+                        <div
+                            key={player.id}
+                            className={`
+                                p-2 sm:p-3 rounded border-2 pixel-player-card
+                                ${isCurrentPlayer
+                                    ? 'bg-blue-100 border-blue-500'
+                                    : 'bg-white border-black'
+                                }
+                            `}
+                        >
+                            <div className="flex items-center gap-2 sm:gap-3">
+                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
+                                    <RobustGoogleAvatar
+                                        avatarUrl={player.avatar}
+                                        alt={`${player.nickname} avatar`}
+                                        className="w-full h-full"
+                                        width={40}
+                                        height={40}
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm">
+                                        {/* isCurrentPlayer = true untuk current player (maxLength 15), false untuk lainnya (maxLength 45) */}
+                                        <PlayerName
+                                            name={player.nickname}
+                                            fullname={player.fullname}
+                                            className="truncate max-w-[180px] sm:max-w-[220px]"
+                                            isCurrentPlayer={isCurrentPlayer}
+                                        />
+                                        {isCurrentPlayer && (
+                                            <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
+                                        )}
+                                        {player.isHost && (
+                                            <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                ))}
+                    )
+                })}
             </div>
         )
     }
@@ -302,41 +323,50 @@ export function VirtualizedPlayerList({
                 className="overflow-y-auto scrollbar-thin scrollbar-thumb-gray-400"
                 style={{ maxHeight: '400px' }}
             >
-                {players.map((player) => (
-                    <div
-                        key={player.id}
-                        className={`
-              p-2 sm:p-3 rounded border-2 mb-2 pixel-player-card
-              ${player.id === currentPlayerId
-                                ? 'bg-blue-100 border-blue-500'
-                                : 'bg-white border-black'
-                            }
-            `}
-                    >
-                        <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
-                                <RobustGoogleAvatar
-                                    avatarUrl={player.avatar}
-                                    alt={`${player.nickname} avatar`}
-                                    className="w-full h-full"
-                                    width={40}
-                                    height={40}
-                                />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm truncate">
-                                    {player.nickname.toUpperCase()}
-                                    {player.id === currentPlayerId && (
-                                        <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
-                                    )}
-                                    {player.isHost && (
-                                        <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
-                                    )}
+                {players.map((player) => {
+                    const isCurrentPlayer = player.id === currentPlayerId
+                    return (
+                        <div
+                            key={player.id}
+                            className={`
+                                p-2 sm:p-3 rounded border-2 mb-2 pixel-player-card
+                                ${isCurrentPlayer
+                                    ? 'bg-blue-100 border-blue-500'
+                                    : 'bg-white border-black'
+                                }
+                            `}
+                        >
+                            <div className="flex items-center gap-2 sm:gap-3">
+                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
+                                    <RobustGoogleAvatar
+                                        avatarUrl={player.avatar}
+                                        alt={`${player.nickname} avatar`}
+                                        className="w-full h-full"
+                                        width={40}
+                                        height={40}
+                                    />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm">
+                                        {/* isCurrentPlayer = true untuk current player (maxLength 15), false untuk lainnya (maxLength 45) */}
+                                        <PlayerName
+                                            name={player.nickname}
+                                            fullname={player.fullname}
+                                            className="truncate max-w-[180px] sm:max-w-[220px]"
+                                            isCurrentPlayer={isCurrentPlayer}
+                                        />
+                                        {isCurrentPlayer && (
+                                            <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
+                                        )}
+                                        {player.isHost && (
+                                            <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                ))}
+                    )
+                })}
             </div>
 
             {/* Player count indicator */}

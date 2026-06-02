@@ -18,6 +18,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import getDisplayName from '@/lib/display-name'
+import PlayerName from '@/components/player-name'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
 import { LayoutGroup } from "framer-motion"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
@@ -226,18 +227,18 @@ function MonitorPageContent() {
               console.error("Error parsing host data", e)
             }
           }
-          
+
           // SELF-HEALING: Use currentHostId from guard if available
           const urlParams = new URLSearchParams(window.location.search)
           const urlHostId = urlParams.get("hostId")
           const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
-          
+
           if (savedHostId && roomCodeParam) {
-             console.log(`[Monitor] Auto-healing host session for ${roomCodeParam} with hostId ${savedHostId}`)
-             setRoomCode(roomCodeParam)
-             setIsHost(true)
-             setIsHostDetected(true)
-             return
+            console.log(`[Monitor] Auto-healing host session for ${roomCodeParam} with hostId ${savedHostId}`)
+            setRoomCode(roomCodeParam)
+            setIsHost(true)
+            setIsHostDetected(true)
+            return
           }
         }
 
@@ -802,8 +803,8 @@ function MonitorPageContent() {
                               ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
                               key={player.id}
                               className={`relative border-2 rounded-lg p-2.5 sm:p-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
-                                  ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
-                                  : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
+                                ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
+                                : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                                 }`}
                             >
                               {/* Score counter — top-right corner */}
@@ -822,18 +823,12 @@ function MonitorPageContent() {
                                 <div className="min-w-0 pe-7">
                                   {(() => {
                                     const playerName = getDisplayName(player)
-                                    const isLongName = playerName.length > 18
-                                    if (isLongName) {
-                                      return (
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
-                                          </TooltipTrigger>
-                                          <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
-                                        </Tooltip>
-                                      )
-                                    }
-                                    return <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
+                                    // Monitor view: statically trim to 45 chars for display
+                                    return (
+                                      <div className={`${completed ? 'text-emerald-100' : 'text-white'}`}>
+                                        <PlayerName name={playerName} uppercase={false} maxLength={45} className="font-bold text-sm sm:text-base truncate" />
+                                      </div>
+                                    )
                                   })()}
                                 </div>
 
