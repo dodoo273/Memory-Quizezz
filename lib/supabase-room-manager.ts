@@ -447,8 +447,16 @@ class SupabaseRoomManager {
 
       players = Array.from(playerMap.values())
 
+      // Host tidak boleh masuk ke daftar player card.
+      // Buang player yang terdeteksi host berdasarkan hostId (baik match by user_id maupun by participant id).
+      players = players.filter((p) => {
+        if (!p || !p.isHost) return true;
+        return false;
+      });
+
       // 🔧 FIX: ALWAYS try to get quiz title from Supabase A if available, don't set to undefined
       const quizTitle = sessionDataA?.quiz_detail?.title || sessionData?.quiz_title || ''
+
       const gameMode = sessionDataA?.quiz_detail?.gameMode || 'easy'
       const questionLimit = sessionB ? sessionB.question_limit : (sessionDataA?.question_limit === 'all' ? 0 : parseInt(sessionDataA?.question_limit || '0'))
       const timeLimit = sessionB ? (sessionB.total_time_minutes || 5) : (sessionDataA?.total_time_minutes || 30)

@@ -43,14 +43,38 @@ export function useHostGuard(roomCode: string) {
           return;
         }
 
-        const { data: session, error } = await supabase
-          .from("game_sessions")
-          .select("host_id")
-          .eq("game_pin", roomCode)
-          .maybeSingle();
+        let sessionHostId: string | null = null;
+        let found = false;
 
-        if (error || !session) {
-          console.error("useHostGuard: session not found for pin", roomCode, error);
+        const { isPlayersSupabaseConfigured, sessionsApi } = await import("./supabase-players");
+        if (isPlayersSupabaseConfigured()) {
+          try {
+            const bSession = await sessionsApi.getSession(roomCode);
+            if (bSession) {
+              sessionHostId = bSession.host_id;
+              found = true;
+            }
+          } catch (bErr) {
+            console.error("useHostGuard: error fetching from Supabase B", bErr);
+          }
+        }
+
+        if (!found) {
+          const { data: aSession, error: aErr } = await supabase
+            .from("game_sessions")
+            .select("host_id")
+            .eq("game_pin", roomCode)
+            .maybeSingle();
+
+          if (aSession) {
+            sessionHostId = aSession.host_id;
+            found = true;
+          } else {
+            console.error("useHostGuard: session not found for pin", roomCode, aErr);
+          }
+        }
+
+        if (!found || !sessionHostId) {
           router.replace("/");
           return;
         }
@@ -62,8 +86,8 @@ export function useHostGuard(roomCode: string) {
           ...(profileId ? [profileId] : []),
         ]);
 
-        if (!allowedHostIds.has(session.host_id)) {
-          console.error("useHostGuard: host_id mismatch.", "DB:", session.host_id, "Allowed:", Array.from(allowedHostIds));
+        if (!allowedHostIds.has(sessionHostId)) {
+          console.error("useHostGuard: host_id mismatch.", "DB:", sessionHostId, "Allowed:", Array.from(allowedHostIds));
           router.replace("/");
         }
       } catch (err) {

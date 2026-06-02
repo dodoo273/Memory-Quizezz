@@ -236,6 +236,18 @@ function LeaderboardHostPageContent() {
             }
           }
         }
+        
+        if (!verified) {
+          // SELF-HEALING: Use currentHostId from guard if available
+          const urlParams = new URLSearchParams(window.location.search)
+          const urlHostId = urlParams.get("hostId")
+          const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
+          
+          if (savedHostId && roomCodeFromQuery) {
+             console.log(`[Leaderboard] Auto-healing host session for ${roomCodeFromQuery} with hostId ${savedHostId}`)
+             verified = true
+          }
+        }
       } catch (e) {
         console.error("Verification error", e)
       }

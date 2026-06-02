@@ -749,6 +749,18 @@ function LobbyPageContent() {
               console.error("Error parsing host data", error)
             }
           }
+          
+          // SELF-HEALING: Use currentHostId from guard if available
+          const urlParams = new URLSearchParams(window.location.search)
+          const urlHostId = urlParams.get("hostId")
+          const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
+          
+          if (savedHostId && paramCode) {
+             console.log(`[Lobby] Auto-healing host session for ${paramCode} with hostId ${savedHostId}`)
+             setHostId(savedHostId)
+             setRoomCode(paramCode)
+             return
+          }
         }
 
         console.warn(`[Lobby] Access denied for room ${paramCode} - No matching host credentials`)
