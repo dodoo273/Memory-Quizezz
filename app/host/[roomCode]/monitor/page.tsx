@@ -822,102 +822,92 @@ function MonitorPageContent() {
                                 </div>
 
                                 {/* Username + bottom row with placeholder and badge */}
-                                <div className="min-w-0">
-                                  {(() => {
-                                    const playerName = getDisplayName(player)
-                                    const isLongName = playerName.length > 14
-                                    const displayName = isLongName ? playerName.slice(0, 14) + '...' : playerName
+                                <div className="min-w-0 overflow-hidden">
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>
+                                        {getDisplayName(player)}
+                                      </h3>
+                                    </TooltipTrigger>
+                                    <TooltipContent sideOffset={4}>{getDisplayName(player)}</TooltipContent>
+                                  </Tooltip>
+                                </div>
 
-                                    if (isLongName) {
-                                      return (
-                                        <div>
-                                          <Tooltip>
-                                            <TooltipTrigger asChild>
-                                              <h3 className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}>{displayName}</h3>
-                                            </TooltipTrigger>
-                                            <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
-                                          </Tooltip>
-                                        </div>
-                                      )
-                                    }
-                                    return <h3 className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
-                                  })()}
+                                <div className="mt-2 flex items-center gap-3">
+                                  <div>
+                                    {/* Phase Badge */}
+                                    {(() => {
+                                      const getPlayerPhase = () => {
+                                        if (completed) return "FINISHED"
 
-                                  <div className="mt-2 flex items-center gap-3">
-                                    <div>
-                                      {/* Phase Badge */}
-                                      {(() => {
-                                        const getPlayerPhase = () => {
-                                          if (completed) return "FINISHED"
-
-                                          // Prefer explicit realtime phase broadcast from player clients.
-                                          // This makes the badge reflect the actual screen the player is on
-                                          // (GAME / QUIZ / FINISHED) even if they haven't answered yet.
-                                          if (player.phase) {
-                                            return String(player.phase).toUpperCase()
-                                          }
-
-                                          // Fallback heuristic: use answered counts (do not treat currentQuestion
-                                          // as an answered count). After each block of 3 quiz questions a GAME
-                                          // phase is expected.
-                                          const answered = getAnsweredQuestionCount(player)
-                                          const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
-                                          const rawCurrQ = Number(player.currentQuestion ?? 0)
-                                          const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
-
-                                          const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
-
-                                          if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
-                                          return "QUIZ"
+                                        // Prefer explicit realtime phase broadcast from player clients.
+                                        // This makes the badge reflect the actual screen the player is on
+                                        // (GAME / QUIZ / FINISHED) even if they haven't answered yet.
+                                        if (player.phase) {
+                                          return String(player.phase).toUpperCase()
                                         }
 
-                                        const phase = getPlayerPhase()
+                                        // Fallback heuristic: use answered counts (do not treat currentQuestion
+                                        // as an answered count). After each block of 3 quiz questions a GAME
+                                        // phase is expected.
+                                        const answered = getAnsweredQuestionCount(player)
+                                        const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
+                                        const rawCurrQ = Number(player.currentQuestion ?? 0)
+                                        const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
 
-                                        if (phase === "FINISHED") {
-                                          return (
-                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                              {t('monitor.phaseFinished')}
-                                            </span>
-                                          )
-                                        }
+                                        const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
 
-                                        if (phase === "GAME") {
-                                          return (
-                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                              {t('monitor.phaseGame')}
-                                            </span>
-                                          )
-                                        }
+                                        if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
+                                        return "QUIZ"
+                                      }
 
-                                        // QUIZ: show localized label and append current quiz number if available
-                                        const quizNumber = Number(player.currentQuestion ?? 0)
-                                        const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')}` : t('monitor.phaseQuiz')
+                                      const phase = getPlayerPhase()
 
+                                      if (phase === "FINISHED") {
                                         return (
-                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                            {quizLabel}
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                            {t('monitor.phaseFinished')}
                                           </span>
                                         )
-                                      })()}
-                                    </div>
+                                      }
+
+                                      if (phase === "GAME") {
+                                        return (
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                            {t('monitor.phaseGame')}
+                                          </span>
+                                        )
+                                      }
+
+                                      // QUIZ: show localized label and append current quiz number if available
+                                      const quizNumber = Number(player.currentQuestion ?? 0)
+                                      const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')}` : t('monitor.phaseQuiz')
+
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {quizLabel}
+                                        </span>
+                                      )
+                                    })()}
                                   </div>
                                 </div>
                               </div>
                             </div>
-                          )
+                            </div>
+                      )
                         })}
-                      </div>
-                    </LayoutGroup>
                   </div>
-                </>
-              )}
+                </LayoutGroup>
             </div>
-          </div>
-
+          </>
+              )}
         </div>
-
-        <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
       </div>
+
+    </div >
+
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+      </div >
     </>
   )
 }
