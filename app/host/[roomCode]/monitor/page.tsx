@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback, useLayoutEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Users, Trophy, Clock, TrendingUp, TrendingDown } from "lucide-react"
+import { Users, Trophy, Clock, TrendingUp, TrendingDown, X } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
 import { getTimerDisplayText } from "@/lib/timer-utils"
@@ -18,7 +18,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import getDisplayName from '@/lib/display-name'
-import PlayerName from '@/components/player-name'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
 import { LayoutGroup } from "framer-motion"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
@@ -670,33 +669,29 @@ function MonitorPageContent() {
 
           {/* ── MOBILE HEADER (hidden on sm+) ── */}
           <div className="sm:hidden mb-4 space-y-3">
-            {/* Row 1: Timer */}
+            {/* Row 1: Timer - tanpa background kotak */}
             <div className="flex justify-center">
-              <div className={`font-mono font-black tracking-wider px-4 py-2 rounded-lg border-2 transition-all duration-300 ${showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
-                }`}>
-                <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
+              <div className="font-mono font-black tracking-wider px-4 py-2">
+                <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]`}>
                   {getTimerDisplayText(timerState)}
                 </div>
               </div>
             </div>
-            {/* Row 2: Counter (left) + End Game (right) */}
+
+            {/* Row 2: Counter (left) + End Game (right) - sama seperti desktop */}
             <div className="flex items-center justify-between gap-2">
-              {/* Player Counter: Users icon + number only */}
+              {/* Player Counter - sama seperti desktop */}
               <div className="flex items-center gap-2 bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-3 h-10">
                 <Users className="w-4 h-4 text-blue-400 shrink-0" />
                 <span className="text-blue-400 font-bold text-sm pixel-font">{players.length}</span>
               </div>
-              {/* End Game Button */}
+
+              {/* End Game Button - sama seperti desktop (merah) */}
               <AlertDialog>
-                <AlertDialogTrigger className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <div className="relative bg-linear-to-br from-blue-500 to-cyan-500 border-2 border-black rounded-lg shadow-2xl font-bold text-white pixel-button-host transform hover:scale-105 transition-all duration-300 px-4 h-10 flex items-center justify-center">
-                    <div className="flex items-center gap-2">
-                      <div className="w-4 h-4 bg-black rounded border-2 border-white flex items-center justify-center">
-                        <span className="text-white font-bold text-xs">✕</span>
-                      </div>
-                      <span className="text-sm font-bold">{t('monitor.endGame')}</span>
-                    </div>
+                <AlertDialogTrigger className="h-10">
+                  <div className="h-full flex items-center gap-2 bg-red-500/20 border-2 border-red-500/50 rounded-lg px-3 hover:bg-red-500/30 transition-all duration-200 cursor-pointer">
+                    <X className="w-4 h-4 text-red-400" strokeWidth={3} />
+                    <span className="text-red-400 font-bold text-sm pixel-font">{t('monitor.endGame')}</span>
                   </div>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="bg-slate-900 border-2 border-white/20 text-white">
@@ -724,25 +719,21 @@ function MonitorPageContent() {
             </div>
 
             {/* Center: Timer — h-16 */}
-            <div className={`h-16 flex items-center font-mono font-black tracking-wider px-5 rounded-lg border-2 transition-all duration-300 ${showTimeWarning ? 'bg-red-500/20 border-red-500 shadow-[0_0_12px_rgba(239,68,68,0.3)]' : 'bg-black/30 border-white/30'
-              }`}>
-              <span className={`pt-2 font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'}`}>
+            <div className="h-16 flex items-center font-mono font-black tracking-wider px-5">
+              <span className={`pt-2 font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]`}>
                 {getTimerDisplayText(timerState)}
               </span>
             </div>
 
-            {/* Right: End Game — h-16 */}
+            {/* Right: End Game — sama seperti Player Counter */}
             <div className="h-16 flex items-center">
               <AlertDialog>
-                <AlertDialogTrigger className="relative pixel-button-container h-full">
-                  <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <div className="relative h-full bg-linear-to-br from-blue-500 to-cyan-500 border-4 border-black rounded-lg shadow-2xl font-bold text-white pixel-button-host transform hover:scale-105 transition-all duration-300 px-6 flex items-center justify-center">
-                    <div className="flex items-center gap-2">
-                      <div className="w-5 h-5 bg-black rounded border-2 border-white flex items-center justify-center">
-                        <span className="text-white font-bold text-sm">✕</span>
-                      </div>
-                      <span className="text-base lg:text-lg font-bold">{t('monitor.endGame')}</span>
+                <AlertDialogTrigger className="h-full">
+                  <div className="h-full flex items-center gap-2.5 bg-red-500/20 border-2 border-red-500/50 rounded-lg px-5 hover:bg-red-500/30 transition-all duration-200 cursor-pointer">
+                    <div className="w-5 h-5 flex items-center justify-center">
+                      <X className="w-5 h-5 text-red-400" strokeWidth={3} />
                     </div>
+                    <span className="text-red-400 font-bold text-xl pixel-font">{t('monitor.endGame')}</span>
                   </div>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="bg-slate-900 border-2 border-white/20 text-white">
@@ -798,70 +789,95 @@ function MonitorPageContent() {
                           const questionsAnswered = getAnsweredQuestionCount(player)
                           const completed = hasCompletedAllQuizQuestions(player, room)
                           const rankChange = rankingChanges[player.id]
+                          const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
                           return (
                             <div
                               ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
                               key={player.id}
-                              className={`relative border-2 rounded-lg pt-4 pb-2.5 sm:pt-5 sm:pb-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                              className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
                                 ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                                 : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                                 }`}
                             >
-                              {/* Score counter — top-right corner (moved above username) */}
-                              <div className="absolute top-2 end-2.5 text-[10px] sm:text-xs text-slate-300 font-bold text-right">
-                                <div className="leading-none">{questionsAnswered}/{totalQuizQuestions}</div>
+                              {/* Top row: progress bar + counter */}
+                              <div className="px-3 mt-2 flex items-center gap-3">
+                                <div className="flex-1">
+                                  <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                    <div
+                                      className={`${completed ? 'bg-emerald-400' : 'bg-violet-500'} h-full transition-all duration-500`}
+                                      style={{ width: `${progressPercent}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="text-[10px] sm:text-xs text-slate-300 font-bold whitespace-nowrap">
+                                  {questionsAnswered}/{totalQuizQuestions}
+                                </div>
                               </div>
 
-                              {/* Avatar + Name (row 1) and Phase Badge (row 2) */}
-                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3 px-3">
-                                {/* Avatar — spans 2 rows (left) */}
-                                <div className="row-span-2 self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                              {/* 2×2 grid: col-1 = avatar, col-2 = name + small row with badge */}
+                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3">
+                                {/* Avatar */}
+                                <div className="self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
                                   <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
                                 </div>
 
-                                {/* Username (row 1, right) */}
-                                <div className={`min-w-0 pe-7 ${completed ? 'text-emerald-100' : 'text-white'}`}>
+                                {/* Username + bottom row with placeholder and badge */}
+                                <div className="min-w-0">
                                   {(() => {
                                     const playerName = getDisplayName(player)
-                                    // Monitor view: statically trim to 45 chars for display
-                                    return (
-                                      <PlayerName name={playerName} uppercase={false} maxLength={45} className="font-bold text-sm sm:text-base truncate" />
-                                    )
-                                  })()}
-                                </div>
+                                    const isLongName = playerName.length > 14
+                                    const displayName = isLongName ? playerName.slice(0, 14) + '...' : playerName
 
-                                {/* Phase Badge (row 2, right) */}
-                                <div className="pt-1">
-                                  {(() => {
-                                    const getPlayerPhase = () => {
-                                      if (completed) return "FINISHED"
-                                      if (player.phase) return player.phase.toUpperCase()
-                                      const ansCount = questionsAnswered || 0
-                                      if (ansCount === 0) return "GAME"
-                                      if (ansCount % 3 === 0) return "GAME"
-                                      return "QUIZ"
-                                    }
-                                    const phase = getPlayerPhase()
-                                    if (phase === "FINISHED") {
+                                    if (isLongName) {
                                       return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                          {t('monitor.phaseFinished')}
-                                        </span>
+                                        <div>
+                                          <Tooltip>
+                                            <TooltipTrigger asChild>
+                                              <h3 className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}>{displayName}</h3>
+                                            </TooltipTrigger>
+                                            <TooltipContent sideOffset={4}>{playerName}</TooltipContent>
+                                          </Tooltip>
+                                        </div>
                                       )
                                     }
-                                    if (phase === "GAME") {
-                                      return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                          {t('monitor.phaseGame')}
-                                        </span>
-                                      )
-                                    }
-                                    return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseQuiz')}
-                                      </span>
-                                    )
+                                    return <h3 className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}>{playerName}</h3>
                                   })()}
+
+                                  <div className="mt-2 flex items-center gap-3">
+                                    <div>
+                                      {/* Phase Badge */}
+                                      {(() => {
+                                        const getPlayerPhase = () => {
+                                          if (completed) return "FINISHED"
+                                          if (player.phase) return player.phase.toUpperCase()
+                                          const ansCount = questionsAnswered || 0
+                                          if (ansCount === 0) return "GAME"
+                                          if (ansCount % 3 === 0) return "GAME"
+                                          return "QUIZ"
+                                        }
+                                        const phase = getPlayerPhase()
+                                        if (phase === "FINISHED") {
+                                          return (
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                              {t('monitor.phaseFinished')}
+                                            </span>
+                                          )
+                                        }
+                                        if (phase === "GAME") {
+                                          return (
+                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                              {t('monitor.phaseGame')}
+                                            </span>
+                                          )
+                                        }
+                                        return (
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                            {t('monitor.phaseQuiz')}
+                                          </span>
+                                        )
+                                      })()}
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
                             </div>
