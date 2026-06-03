@@ -12,9 +12,11 @@ const animalImages = [
   { name: "cat", src: "/memogame/cat.webp" },
   { name: "cow", src: "/memogame/cow.webp" },
   { name: "crab", src: "/memogame/crab.webp" },
+  { name: "fox", src: "/memogame/fox.webp" },
   { name: "jellyfish", src: "/memogame/jellyfish.webp" },
   { name: "koala", src: "/memogame/koala.webp" },
   { name: "parrot", src: "/memogame/parrot.webp" },
+  { name: "penguin", src: "/memogame/penguin.webp" },
   { name: "sea-turtle", src: "/memogame/sea-turtle.webp" },
   { name: "whale", src: "/memogame/whale.webp" }
 ]
