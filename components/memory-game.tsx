@@ -336,7 +336,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
 
   return (
-    <div className="w-full max-w-lg mx-auto memory-game relative">
+    <div className="w-full max-w-lg mx-auto memory-game relative select-none">
       <style jsx>{`
         @keyframes shake {
             0%, 100% { transform: translateX(0); }
@@ -489,7 +489,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
       </div>
 
       <div className={cn(
-        "grid gap-2 sm:gap-3 p-3 sm:p-4 bg-gradient-to-br from-slate-900/80 to-slate-900/60 border-2 border-slate-700/50 rounded-xl backdrop-blur-md shadow-2xl transition-all duration-300",
+        "grid gap-1.5 sm:gap-3 p-2 sm:p-4 bg-gradient-to-br from-slate-900/80 to-slate-900/60 border-2 border-slate-700/50 rounded-xl backdrop-blur-md shadow-2xl transition-all duration-300",
         gameMode === "easy" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4",
         isShuffling && "penalty-pulse border-orange-500/50"
       )}>
@@ -500,7 +500,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
               "aspect-square cursor-pointer transition-all duration-300",
               "flex items-center justify-center relative",
               "border-b-4 rounded-xl",
-              "min-h-[60px] min-w-[60px] sm:min-h-[80px] sm:min-w-[80px]",
+              "min-h-[45px] min-w-[45px] sm:min-h-[80px] sm:min-w-[80px]",
               !card.isHidden && !card.isMatched && !card.isFlipped && !showAll && !isShuffling && "hover:-translate-y-1 hover:brightness-110 active:translate-y-0 active:border-b-2",
 
               // Base Card State (Back)
