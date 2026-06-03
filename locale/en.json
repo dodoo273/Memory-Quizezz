@@ -408,7 +408,9 @@
     "playersInRoom": "players in room",
     "you": "YOU",
     "host": "HOST",
-    "showingPlayers": "Showing {{count}} players (virtualized for performance)"
+     "showingPlayers": "Showing {{count}} players (virtualized for performance)",
+     "kickedTitle": "You were removed",
+     "kickedDesc": "You have been removed from the room and will be redirected to the homepage."
   },
   "quiz": {
     "wrongAnswer": "WRONG ANSWER",

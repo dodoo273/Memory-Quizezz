@@ -408,7 +408,9 @@
         "playersInRoom": "لاعب في الغرفة",
         "you": "أنت",
         "host": "المضيف",
-        "showingPlayers": "عرض {{count}} لاعب (محسن للأداء)"
+        "showingPlayers": "عرض {{count}} لاعب (محسن للأداء)",
+        "kickedTitle": "تم طردك",
+        "kickedDesc": "تم طردك من الغرفة وسيتم توجيهك إلى الصفحة الرئيسية."
     },
     "quiz": {
         "wrongAnswer": "اجابة خاطئة",
