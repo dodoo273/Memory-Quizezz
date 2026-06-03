@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { Users, Clock } from "lucide-react"
+import { Users, Clock, UserX } from "lucide-react"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
@@ -21,7 +21,7 @@ import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
 import PlayerName from '@/components/player-name'
 
 export default function WaitingRoomPage() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const params = useParams()
   const router = useRouter()
   const ArrowLeftIcon = useDirectionalIcon('arrow', 'left')
@@ -43,6 +43,60 @@ export default function WaitingRoomPage() {
   } | null>(null)
   const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
   const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
+  const [kickedDialogOpen, setKickedDialogOpen] = useState(false)
+  const kickedTimeoutRef = useRef<number | null>(null)
+
+  // Dialog component shown when player is kicked
+  const KickedDialog = () => (
+    <AlertDialog open={kickedDialogOpen} onOpenChange={(open) => setKickedDialogOpen(open)}>
+      <AlertDialogContent className="bg-linear-to-br from-blue-500 to-purple-500 border-2 sm:border-4 border-black shadow-2xl pixel-dialog max-w-[90vw] sm:max-w-md">
+        <AlertDialogHeader>
+          <div className="text-center mb-3 sm:mb-4">
+            <div className="inline-block bg-white border-2 border-black rounded px-3 py-1.5 sm:px-4 sm:py-2 mb-2 sm:mb-3">
+              <div className="flex items-center gap-3 justify-center">
+                <div className="w-8 h-8 bg-white border-2 border-black rounded flex items-center justify-center">
+                  <UserX className="h-5 w-5 text-black" />
+                </div>
+                <AlertDialogTitle className="text-black font-bold text-sm sm:text-base md:text-lg pixel-font">{t('waitingRoom.kickedTitle')}</AlertDialogTitle>
+              </div>
+            </div>
+          </div>
+          <div className="bg-black/20 border border-white/30 rounded px-3 py-2 sm:px-4 sm:py-3 text-center" dir={i18n.dir()}>
+            <AlertDialogDescription className="text-white text-xs sm:text-sm pixel-font-sm">
+              {t('waitingRoom.kickedDesc')}
+            </AlertDialogDescription>
+          </div>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center mt-4 sm:mt-6">
+          <div className="relative pixel-button-container w-full sm:w-auto">
+            <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+            <AlertDialogAction
+              onClick={() => {
+                setKickedDialogOpen(false)
+                if (kickedTimeoutRef.current) {
+                  window.clearTimeout(kickedTimeoutRef.current)
+                  kickedTimeoutRef.current = null
+                }
+                router.push('/')
+              }}
+              className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
+            >
+              {t('common.home')}
+            </AlertDialogAction>
+          </div>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  )
+
+  useEffect(() => {
+    return () => {
+      if (kickedTimeoutRef.current) {
+        window.clearTimeout(kickedTimeoutRef.current)
+        kickedTimeoutRef.current = null
+      }
+    }
+  }, [])
   const headerRef = useRef<HTMLDivElement | null>(null)
   const exitBtnRef = useRef<HTMLButtonElement | null>(null)
   const titleRef = useRef<HTMLDivElement | null>(null)
@@ -177,11 +231,19 @@ export default function WaitingRoomPage() {
     kickChannel.onmessage = (event) => {
       const currentPlayerInfo = playerInfoRef.current
       if (event.data.type === 'player-kicked' && event.data.playerId === currentPlayerInfo?.playerId) {
+        // Clear session + show kicked dialog, then redirect to homepage
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        router.push("/")
+        if (!kickedTimeoutRef.current) {
+          setKickedDialogOpen(true)
+          kickedTimeoutRef.current = window.setTimeout(() => {
+            setKickedDialogOpen(false)
+            kickedTimeoutRef.current = null
+            router.push('/')
+          }, 2000)
+        }
       }
     }
 
@@ -221,7 +283,14 @@ export default function WaitingRoomPage() {
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        router.push("/?message=kicked")
+        if (!kickedTimeoutRef.current) {
+          setKickedDialogOpen(true)
+          kickedTimeoutRef.current = window.setTimeout(() => {
+            setKickedDialogOpen(false)
+            kickedTimeoutRef.current = null
+            router.push('/')
+          }, 2000)
+        }
       }
     }
     window.addEventListener(`kick-detected-${roomCode}` as any, handleRealtimeKick)
@@ -269,7 +338,14 @@ export default function WaitingRoomPage() {
               if (typeof window !== 'undefined') {
                 localStorage.removeItem("currentPlayer")
               }
-              router.push("/?message=kicked")
+              if (!kickedTimeoutRef.current) {
+                setKickedDialogOpen(true)
+                kickedTimeoutRef.current = window.setTimeout(() => {
+                  setKickedDialogOpen(false)
+                  kickedTimeoutRef.current = null
+                  router.push('/')
+                }, 2000)
+              }
             } else {
               console.log('[WaitingRoom] 😇 Player found in fresh room data, cancelling kick.')
               isKickedConfirming.current = false
@@ -381,6 +457,7 @@ export default function WaitingRoomPage() {
   if (loading || !playerInfo) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <KickedDialog />
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
@@ -403,6 +480,7 @@ export default function WaitingRoomPage() {
   if (!room && !loading) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <KickedDialog />
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
@@ -425,6 +503,7 @@ export default function WaitingRoomPage() {
   if (!room) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <KickedDialog />
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
@@ -468,7 +547,9 @@ export default function WaitingRoomPage() {
   if ((room && room.status === "countdown") || forceCountdown) {
     const countdownRoom = broadcastRoomData || room
     return (
-      <CountdownTimer
+      <>
+        <KickedDialog />
+        <CountdownTimer
         room={countdownRoom || {
           code: roomCode,
           status: "countdown" as const,
@@ -476,13 +557,15 @@ export default function WaitingRoomPage() {
           countdownDuration: (countdownRoom as any)?.countdownDuration || 10
         }}
         onCountdownComplete={handleCountdownComplete}
-      />
+        />
+      </>
     )
   }
 
   if (gameStarting) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <KickedDialog />
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
@@ -504,6 +587,7 @@ export default function WaitingRoomPage() {
 
   return (
     <>
+      <KickedDialog />
       <PageTitle title={`Waiting Room`} />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
