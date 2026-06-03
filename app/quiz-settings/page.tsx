@@ -105,7 +105,7 @@ function QuizSettingsPageContent() {
           const total = Array.isArray(quizData?.questions) ? quizData.questions.length : 0
           setAvailableQuestionCount(total)
 
-          const maxAllowed = total > 0 ? Math.min(20, total) : 0
+          const maxAllowed = total > 0 ? Math.min(5, total) : 0
           const next = String(
             [5, 10, 20]
               .filter(v => v <= maxAllowed)
