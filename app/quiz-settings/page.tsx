@@ -3,14 +3,12 @@
 import { useState, useEffect, Suspense } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, Settings, AlertTriangle } from "lucide-react"
-import Link from "next/link"
+import { Settings, AlertTriangle } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { roomManager } from "@/lib/room-manager"
 import { getQuizById } from "@/lib/quiz-data"
 import { quizApi, supabase } from "@/lib/supabase"
 import { sessionManager } from "@/lib/supabase-session-manager"
-import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
@@ -114,7 +112,7 @@ function QuizSettingsPageContent() {
               .sort((a, b) => b - a)[0] ?? 5
           )
 
-          setQuestionCount("5")
+          setQuestionCount(next)
           setIsLoadingQuiz(false)
           return
         }
@@ -136,7 +134,7 @@ function QuizSettingsPageContent() {
             .filter(v => v <= maxAllowed)
             .sort((a, b) => b - a)[0] ?? 5
         )
-        setQuestionCount("5")
+        setQuestionCount(next)
       } else {
         console.warn("[QuizSettings] Quiz not found in both Supabase and local data for ID:", quizId)
         const fallbackQuiz = {

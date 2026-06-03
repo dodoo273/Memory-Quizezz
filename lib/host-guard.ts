@@ -13,6 +13,9 @@ export function useHostGuard(roomCode: string) {
     const urlHostId = urlParams.get("hostId");
     if (urlHostId) {
       sessionStorage.setItem("currentHostId", urlHostId);
+      const url = new URL(window.location.href);
+      url.searchParams.delete("hostId");
+      window.history.replaceState({}, document.title, url.pathname + url.search);
     }
 
     const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId");
