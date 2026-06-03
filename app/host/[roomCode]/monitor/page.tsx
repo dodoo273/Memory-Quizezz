@@ -79,7 +79,6 @@ function MonitorPageContent() {
         const dy = prev.top - curr.top
         if (dx === 0 && dy === 0) return
 
-        // FLIP: inverse transform, then animate back
         el.style.transition = 'none'
         el.style.transform = `translate(${dx}px, ${dy}px)`
         el.style.willChange = 'transform'
@@ -106,7 +105,6 @@ function MonitorPageContent() {
     prevRectsRef.current = newRects
   }, [room, forceRefresh])
 
-  // 🚀 CRITICAL: Timing constants
   const HOST_COMPLETION_DELAY = 5000
   const finishInProgressRef = useRef(false)
 
@@ -227,7 +225,6 @@ function MonitorPageContent() {
             }
           }
 
-          // SELF-HEALING: Use currentHostId from guard if available
           const urlParams = new URLSearchParams(window.location.search)
           const urlHostId = urlParams.get("hostId")
           const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
@@ -587,20 +584,6 @@ function MonitorPageContent() {
     )
   }
 
-  const splitPlayerName = (name: string) => {
-    const words = name.split(' ')
-    if (words.length === 1 || name.length <= 8) {
-      return { firstWord: name, secondWord: '' }
-    }
-    if (words.length === 2) {
-      return { firstWord: words[0], secondWord: words[1] }
-    }
-    if (words.length > 2) {
-      return { firstWord: words[0], secondWord: words[1] }
-    }
-    return { firstWord: name, secondWord: '' }
-  }
-
   const players = room.players.filter((p) => !p.isHost)
   const sortedPlayers = sortPlayersForLeaderboard(players, room)
 
@@ -778,136 +761,109 @@ function MonitorPageContent() {
                   <p className="text-sm sm:text-base lg:text-lg text-white">{t('monitor.noPlayers')}</p>
                 </div>
               ) : (
-                <>
-                  <div
-                    className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}
-                  >
-                    <LayoutGroup id="player-grid">
-                      <div className="flex flex-wrap gap-3 sm:gap-4">
-                        {sortedPlayers.map((player) => {
-                          const totalQuizQuestions = getTotalQuestions(room)
-                          const questionsAnswered = getAnsweredQuestionCount(player)
-                          const completed = hasCompletedAllQuizQuestions(player, room)
-                          const rankChange = rankingChanges[player.id]
-                          const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
-                          return (
-                            <div
-                              ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
-                              key={player.id}
-                              className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
-                                ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
-                                : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
-                                }`}
-                            >
-                              {/* Top row: progress bar + counter */}
-                              <div className="px-3 mt-2 flex items-center gap-3">
-                                <div className="flex-1">
-                                  <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                                    <div
-                                      className={`${completed ? 'bg-emerald-400' : 'bg-violet-500'} h-full transition-all duration-500`}
-                                      style={{ width: `${progressPercent}%` }}
-                                    />
-                                  </div>
-                                </div>
-                                <div className="text-[10px] sm:text-xs text-slate-300 font-bold whitespace-nowrap">
-                                  {questionsAnswered}/{totalQuizQuestions}
+                <div className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}>
+                  <LayoutGroup id="player-grid">
+                    <div className="flex flex-wrap gap-3 sm:gap-4">
+                      {sortedPlayers.map((player) => {
+                        const totalQuizQuestions = getTotalQuestions(room)
+                        const questionsAnswered = getAnsweredQuestionCount(player)
+                        const completed = hasCompletedAllQuizQuestions(player, room)
+                        const rankChange = rankingChanges[player.id]
+                        const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
+                        return (
+                          <div
+                            ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
+                            key={player.id}
+                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                              ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
+                              : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
+                              }`}
+                          >
+                            {/* Top row: progress bar + counter */}
+                            <div className="px-3 mt-2 flex items-center gap-3">
+                              <div className="flex-1">
+                                <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                  <div
+                                    className={`${completed ? 'bg-emerald-400' : 'bg-violet-500'} h-full transition-all duration-500`}
+                                    style={{ width: `${progressPercent}%` }}
+                                  />
                                 </div>
                               </div>
-
-                              {/* 2×2 grid: col-1 = avatar, col-2 = name + small row with badge */}
-                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3">
-                                {/* Avatar */}
-                                <div className="self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
-                                  <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
-                                </div>
-
-                                {/* Username + bottom row with placeholder and badge */}
-                                <div className="min-w-0 overflow-hidden">
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>
-                                        {getDisplayName(player)}
-                                      </h3>
-                                    </TooltipTrigger>
-                                    <TooltipContent sideOffset={4}>{getDisplayName(player)}</TooltipContent>
-                                  </Tooltip>
-                                </div>
-
-                                <div className="mt-2 flex items-center gap-3">
-                                  <div>
-                                    {/* Phase Badge */}
-                                    {(() => {
-                                      const getPlayerPhase = () => {
-                                        if (completed) return "FINISHED"
-
-                                        // Prefer explicit realtime phase broadcast from player clients.
-                                        // This makes the badge reflect the actual screen the player is on
-                                        // (GAME / QUIZ / FINISHED) even if they haven't answered yet.
-                                        if (player.phase) {
-                                          return String(player.phase).toUpperCase()
-                                        }
-
-                                        // Fallback heuristic: use answered counts (do not treat currentQuestion
-                                        // as an answered count). After each block of 3 quiz questions a GAME
-                                        // phase is expected.
-                                        const answered = getAnsweredQuestionCount(player)
-                                        const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
-                                        const rawCurrQ = Number(player.currentQuestion ?? 0)
-                                        const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
-
-                                        const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
-
-                                        if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
-                                        return "QUIZ"
-                                      }
-
-                                      const phase = getPlayerPhase()
-
-                                      if (phase === "FINISHED") {
-                                        return (
-                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                            {t('monitor.phaseFinished')}
-                                          </span>
-                                        )
-                                      }
-
-                                      if (phase === "GAME") {
-                                        return (
-                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                            {t('monitor.phaseGame')}
-                                          </span>
-                                        )
-                                      }
-
-                                      // QUIZ: show localized label and append current quiz number if available
-                                      const quizNumber = Number(player.currentQuestion ?? 0)
-                                      const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')}` : t('monitor.phaseQuiz')
-
-                                      return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                          {quizLabel}
-                                        </span>
-                                      )
-                                    })()}
-                                  </div>
-                                </div>
+                              <div className="text-[10px] sm:text-xs text-slate-300 font-bold whitespace-nowrap">
+                                {questionsAnswered}/{totalQuizQuestions}
                               </div>
                             </div>
+
+                            {/* 2×2 grid: col-1 = avatar, col-2 = name + small row with badge */}
+                            <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3">
+                              {/* Avatar */}
+                              <div className="self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
+                              </div>
+
+                              {/* Username - CSS truncate */}
+                              <div className="min-w-0 overflow-hidden">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>
+                                      {getDisplayName(player)}
+                                    </h3>
+                                  </TooltipTrigger>
+                                  <TooltipContent sideOffset={4}>{getDisplayName(player)}</TooltipContent>
+                                </Tooltip>
+                              </div>
+
+                              {/* Phase Badge */}
+                              <div className="col-start-2 mt-2">
+                                {(() => {
+                                  const getPlayerPhase = () => {
+                                    if (completed) return "FINISHED"
+                                    if (player.phase) return String(player.phase).toUpperCase()
+                                    const answered = getAnsweredQuestionCount(player)
+                                    const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
+                                    const rawCurrQ = Number(player.currentQuestion ?? 0)
+                                    const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
+                                    const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
+                                    if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
+                                    return "QUIZ"
+                                  }
+                                  const phase = getPlayerPhase()
+
+                                  if (phase === "FINISHED") {
+                                    return (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseFinished')}
+                                      </span>
+                                    )
+                                  }
+                                  if (phase === "GAME") {
+                                    return (
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseGame')}
+                                      </span>
+                                    )
+                                  }
+                                  return (
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                      {t('monitor.phaseQuiz')}
+                                    </span>
+                                  )
+                                })()}
+                              </div>
                             </div>
-                      )
-                        })}
-                  </div>
-                </LayoutGroup>
-            </div>
-          </>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </LayoutGroup>
+                </div>
               )}
+            </div>
+          </div>
         </div>
+
+        <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
       </div>
-
-    </div >
-
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
-      </div >
     </>
   )
 }
