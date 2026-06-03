@@ -82,6 +82,12 @@ export function comparePlayersForLeaderboard(
   b: LeaderboardSortPlayer,
   room: Pick<QuizProgressRoom, "status" | "questions" | "settings">
 ): number {
+  // Prioritaskan player yang sudah selesai menjawab seluruh soal
+  const aFinished = hasCompletedAllQuizQuestions(a, room)
+  const bFinished = hasCompletedAllQuizQuestions(b, room)
+  if (aFinished && !bFinished) return -1
+  if (!aFinished && bFinished) return 1
+
   const aScore = a.quizScore ?? 0
   const bScore = b.quizScore ?? 0
   if (bScore !== aScore) return bScore - aScore
