@@ -26,7 +26,12 @@ export function getTotalQuestions(room: Pick<QuizProgressRoom, "questions" | "se
 export function getAnsweredQuestionCount(
   player: QuizProgressPlayer
 ): number {
-  const fromProgress = Math.max(player.questionsAnswered ?? 0, player.currentQuestion ?? 0)
+  // Prefer explicit `questionsAnswered` or actual `answers` array length.
+  // Do NOT treat `currentQuestion` as an answered count because clients
+  // may send `currentQuestion` as the index of the currently shown question
+  // (not yet answered). This ensures the monitor shows "answered / total"
+  // and not "currentQuestion / total".
+  const fromProgress = Math.max(player.questionsAnswered ?? 0, 0)
   const fromAnswers = Array.isArray(player.answers) ? player.answers.length : 0
   return Math.max(fromProgress, fromAnswers)
 }

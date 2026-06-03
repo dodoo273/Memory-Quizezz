@@ -849,13 +849,30 @@ function MonitorPageContent() {
                                       {(() => {
                                         const getPlayerPhase = () => {
                                           if (completed) return "FINISHED"
-                                          if (player.phase) return player.phase.toUpperCase()
-                                          const ansCount = questionsAnswered || 0
-                                          if (ansCount === 0) return "GAME"
-                                          if (ansCount % 3 === 0) return "GAME"
+
+                                          // Prefer explicit realtime phase broadcast from player clients.
+                                          // This makes the badge reflect the actual screen the player is on
+                                          // (GAME / QUIZ / FINISHED) even if they haven't answered yet.
+                                          if (player.phase) {
+                                            return String(player.phase).toUpperCase()
+                                          }
+
+                                          // Fallback heuristic: use answered counts (do not treat currentQuestion
+                                          // as an answered count). After each block of 3 quiz questions a GAME
+                                          // phase is expected.
+                                          const answered = getAnsweredQuestionCount(player)
+                                          const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
+                                          const rawCurrQ = Number(player.currentQuestion ?? 0)
+                                          const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
+
+                                          const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
+
+                                          if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
                                           return "QUIZ"
                                         }
+
                                         const phase = getPlayerPhase()
+
                                         if (phase === "FINISHED") {
                                           return (
                                             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
@@ -863,6 +880,7 @@ function MonitorPageContent() {
                                             </span>
                                           )
                                         }
+
                                         if (phase === "GAME") {
                                           return (
                                             <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
@@ -870,9 +888,14 @@ function MonitorPageContent() {
                                             </span>
                                           )
                                         }
+
+                                        // QUIZ: show localized label and append current quiz number if available
+                                        const quizNumber = Number(player.currentQuestion ?? 0)
+                                        const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')} ${quizNumber}` : t('monitor.phaseQuiz')
+
                                         return (
                                           <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                            {t('monitor.phaseQuiz')}
+                                            {quizLabel}
                                           </span>
                                         )
                                       })()}
