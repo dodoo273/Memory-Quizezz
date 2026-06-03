@@ -891,7 +891,7 @@ function MonitorPageContent() {
 
                                         // QUIZ: show localized label and append current quiz number if available
                                         const quizNumber = Number(player.currentQuestion ?? 0)
-                                        const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')} ${quizNumber}` : t('monitor.phaseQuiz')
+                                        const quizLabel = quizNumber > 0 ? `${t('monitor.phaseQuiz')}` : t('monitor.phaseQuiz')
 
                                         return (
                                           <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
