@@ -292,7 +292,10 @@ class SupabaseRoomManager {
 
   private _convertParticipantToPlayer(p: GameParticipant, hostId?: string): Player {
     const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-    const questionsAnswered = Math.max(p.current_question || 0, answerCount)
+    // Prefer explicit answers array length when available. Do not treat
+    // `current_question` as an authoritative answered count because some
+    // clients send it as the index of the current (not-yet-answered) question.
+    const questionsAnswered = answerCount > 0 ? answerCount : (p.current_question ?? 0)
 
     const isHost = !!hostId && (p.user_id === hostId || p.id === hostId)
 
@@ -328,23 +331,27 @@ class SupabaseRoomManager {
       // Fallback to JSONB participants (backward compatible)
       // Supabase A JSONB uses: score, current_question, correct
       const participants = Array.isArray(sessionData.participants) ? sessionData.participants : []
-      players = participants.map((p: any) => ({
-        id: p.id || '',
-        user_id: p.user_id || null,
-        nickname: p.nickname || 'Guest',
-        avatar: p.avatar || '/ava1.webp',
-        joinedAt: p.joined_at || new Date().toISOString(),
-        isReady: true,
-        isHost: false,
-        quizScore: p.score || p.quiz_score || 0,
-        questionsAnswered: Math.max(
-          p.current_question || p.questions_answered || 0,
-          Array.isArray(p.answers) ? p.answers.length : 0
-        ),
-        answers: p.answers || [],
-        timeSpent: p.time_spent || p.duration || 0,
-        memoryScore: p.memory_score || 0
-      }))
+      players = participants.map((p: any) => {
+        const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
+        const questionsAnswered = answerCount > 0
+          ? answerCount
+          : (p.questions_answered ?? p.current_question ?? 0)
+
+        return {
+          id: p.id || '',
+          user_id: p.user_id || null,
+          nickname: p.nickname || 'Guest',
+          avatar: p.avatar || '/ava1.webp',
+          joinedAt: p.joined_at || new Date().toISOString(),
+          isReady: true,
+          isHost: false,
+          quizScore: p.score || p.quiz_score || 0,
+          questionsAnswered,
+          answers: p.answers || [],
+          timeSpent: p.time_spent || p.duration || 0,
+          memoryScore: p.memory_score || 0
+        }
+      })
     }
 
     // Extract quiz title and question count
@@ -429,6 +436,9 @@ class SupabaseRoomManager {
         const key = p.id
         if (key && !playerMap.has(key)) {
           console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
+          const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
+          const questionsAnswered = answerCount > 0 ? answerCount : (p.questions_answered ?? p.current_question ?? 0)
+
           playerMap.set(key, {
             id: p.id || '',
             user_id: p.user_id || null,
@@ -438,7 +448,7 @@ class SupabaseRoomManager {
             isReady: true,
             isHost: false,
             quizScore: p.score || p.quiz_score || 0,
-            questionsAnswered: p.current_question || p.questions_answered || 0,
+            questionsAnswered,
             memoryScore: p.memory_score || 0
           })
         }

@@ -12,25 +12,15 @@ import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabasePlayers, isPlayersSupabaseConfigured } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
-import getDisplayName from '@/lib/display-name'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, } from "@/components/ui/alert-dialog";
-import { LayoutGroup } from "framer-motion"
+import { getAnsweredQuestionCount, getTotalQuestions, hasCompletedAllQuizQuestions, isPlayerEliminated, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
+import { useHostGuard } from "@/lib/host-guard"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
-import {
-  getAnsweredQuestionCount,
-  getTotalQuestions,
-  hasCompletedAllQuizQuestions,
-  isPlayerEliminated,
-  sortPlayersForLeaderboard,
-} from "@/lib/player-quiz-progress"
-import { useHostGuard } from "@/lib/host-guard"
+import getDisplayName from '@/lib/display-name'
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
+import { LayoutGroup } from "framer-motion"
 
 function MonitorPageContent() {
   const params = useParams()
@@ -819,12 +809,16 @@ function MonitorPageContent() {
                                     const getPlayerPhase = () => {
                                       if (completed) return "FINISHED"
                                       if (player.phase) return String(player.phase).toUpperCase()
+                                      
                                       const answered = getAnsweredQuestionCount(player)
-                                      const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
                                       const rawCurrQ = Number(player.currentQuestion ?? 0)
-                                      const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
-                                      const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
-                                      if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
+                                      
+                                      // Alur: awal -> game -> quiz 3x -> game -> quiz 3x -> game
+                                      // Saat `answered` kelipatan 3 dan `rawCurrQ` belum pindah ke soal berikutnya (masih <= answered)
+                                      if (answered % 3 === 0 && rawCurrQ <= answered && !hasCompletedAllQuizQuestions(player, room)) {
+                                        return "GAME"
+                                      }
+                                      
                                       return "QUIZ"
                                     }
                                     const phase = getPlayerPhase()
