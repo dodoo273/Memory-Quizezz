@@ -801,8 +801,9 @@ function MonitorPageContent() {
                                 <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
                               </div>
 
-                              {/* Username - CSS truncate */}
-                              <div className="min-w-0 overflow-hidden">
+                              {/* Kolom kanan: username + badge */}
+                              <div className="min-w-0">
+                                {/* Username - CSS truncate */}
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>
@@ -811,44 +812,44 @@ function MonitorPageContent() {
                                   </TooltipTrigger>
                                   <TooltipContent sideOffset={4}>{getDisplayName(player)}</TooltipContent>
                                 </Tooltip>
-                              </div>
 
-                              {/* Phase Badge */}
-                              <div className="col-start-2 mt-2">
-                                {(() => {
-                                  const getPlayerPhase = () => {
-                                    if (completed) return "FINISHED"
-                                    if (player.phase) return String(player.phase).toUpperCase()
-                                    const answered = getAnsweredQuestionCount(player)
-                                    const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
-                                    const rawCurrQ = Number(player.currentQuestion ?? 0)
-                                    const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
-                                    const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
-                                    if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
-                                    return "QUIZ"
-                                  }
-                                  const phase = getPlayerPhase()
+                                {/* Phase Badge - jarak sangat dekat (0.5 = 2px) */}
+                                <div className="mt-0.5">
+                                  {(() => {
+                                    const getPlayerPhase = () => {
+                                      if (completed) return "FINISHED"
+                                      if (player.phase) return String(player.phase).toUpperCase()
+                                      const answered = getAnsweredQuestionCount(player)
+                                      const answersCount = Array.isArray(player.answers) ? player.answers.length : 0
+                                      const rawCurrQ = Number(player.currentQuestion ?? 0)
+                                      const currQZeroBased = rawCurrQ > 0 ? Math.max(0, rawCurrQ - 1) : 0
+                                      const boundaryCount = Math.max(answered, answersCount, currQZeroBased)
+                                      if (boundaryCount > 0 && boundaryCount % 3 === 0 && !hasCompletedAllQuizQuestions(player, room)) return "GAME"
+                                      return "QUIZ"
+                                    }
+                                    const phase = getPlayerPhase()
 
-                                  if (phase === "FINISHED") {
+                                    if (phase === "FINISHED") {
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {t('monitor.phaseFinished')}
+                                        </span>
+                                      )
+                                    }
+                                    if (phase === "GAME") {
+                                      return (
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {t('monitor.phaseGame')}
+                                        </span>
+                                      )
+                                    }
                                     return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseFinished')}
+                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                        {t('monitor.phaseQuiz')}
                                       </span>
                                     )
-                                  }
-                                  if (phase === "GAME") {
-                                    return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseGame')}
-                                      </span>
-                                    )
-                                  }
-                                  return (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                      {t('monitor.phaseQuiz')}
-                                    </span>
-                                  )
-                                })()}
+                                  })()}
+                                </div>
                               </div>
                             </div>
                           </div>
