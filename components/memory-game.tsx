@@ -490,7 +490,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
       <div className={cn(
         "grid gap-1.5 sm:gap-3 p-2 sm:p-4 bg-gradient-to-br from-slate-900/80 to-slate-900/60 border-2 border-slate-700/50 rounded-xl backdrop-blur-md shadow-2xl transition-all duration-300",
-        gameMode === "easy" ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4",
+        gameMode === "easy" ? "grid-cols-4 sm:grid-cols-4" : "grid-cols-4",
         isShuffling && "penalty-pulse border-orange-500/50"
       )}>
         {cards.map((card) => (

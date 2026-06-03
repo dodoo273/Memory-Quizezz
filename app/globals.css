@@ -1576,7 +1576,7 @@
 
   /* Memory game mobile */
   .memory-game .grid-cols-4 {
-    grid-template-columns: repeat(3, 1fr) !important;
+    grid-template-columns: repeat(4, 1fr) !important;
     gap: 0.25rem !important;
   }
 
@@ -1657,7 +1657,7 @@
 
   /* Memory game small mobile */
   .memory-game .grid-cols-4 {
-    grid-template-columns: repeat(3, 1fr) !important;
+    grid-template-columns: repeat(4, 1fr) !important;
     gap: 0.125rem !important;
   }
 
