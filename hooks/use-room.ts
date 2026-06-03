@@ -47,7 +47,7 @@ export function useRoom(roomCode: string | null) {
             const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
             const prevOrder = statusOrder[previousRoom.status] || 0
             const nextOrder = statusOrder[updatedRoom.status] || 0
-            
+
             if (nextOrder < prevOrder) {
               updatedRoom.status = previousRoom.status
               updatedRoom.gameStarted = previousRoom.gameStarted
@@ -84,18 +84,26 @@ export function useRoom(roomCode: string | null) {
             previousRoom.status !== updatedRoom?.status ||
             previousRoom.countdownStartTime !== updatedRoom?.countdownStartTime ||
             previousRoom.gameStarted !== updatedRoom?.gameStarted ||
-            // Check for score/progress changes
+            // Check for score/progress changes (include realtime fields so UI updates when only those change)
             JSON.stringify(previousRoom.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
               memoryScore: p.memoryScore,
-              questionsAnswered: p.questionsAnswered
+              questionsAnswered: p.questionsAnswered,
+              currentQuestion: p.currentQuestion,
+              phase: p.phase,
+              correctAnswers: p.correctAnswers,
+              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id))) !==
             JSON.stringify(updatedRoom?.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
               memoryScore: p.memoryScore,
-              questionsAnswered: p.questionsAnswered
+              questionsAnswered: p.questionsAnswered,
+              currentQuestion: p.currentQuestion,
+              phase: p.phase,
+              correctAnswers: p.correctAnswers,
+              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id)))
 
           if (hasChanged && updatedRoom) {
@@ -121,21 +129,21 @@ export function useRoom(roomCode: string | null) {
 
           // Monotonic merge for polling (failsafe)
           if (previousRoom && polledRoom) {
-             const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
-             const prevOrder = statusOrder[previousRoom.status] || 0
-             const nextOrder = statusOrder[polledRoom.status] || 0
-             
-             if (nextOrder < prevOrder) {
-               polledRoom.status = previousRoom.status
-               polledRoom.gameStarted = previousRoom.gameStarted
-             }
+            const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
+            const prevOrder = statusOrder[previousRoom.status] || 0
+            const nextOrder = statusOrder[polledRoom.status] || 0
 
-             if (previousRoom.countdownStartTime && !polledRoom.countdownStartTime) {
-                polledRoom.countdownStartTime = previousRoom.countdownStartTime
-                polledRoom.countdownDuration = previousRoom.countdownDuration || 10
-             }
+            if (nextOrder < prevOrder) {
+              polledRoom.status = previousRoom.status
+              polledRoom.gameStarted = previousRoom.gameStarted
+            }
 
-             if (previousRoom.players) {
+            if (previousRoom.countdownStartTime && !polledRoom.countdownStartTime) {
+              polledRoom.countdownStartTime = previousRoom.countdownStartTime
+              polledRoom.countdownDuration = previousRoom.countdownDuration || 10
+            }
+
+            if (previousRoom.players) {
               polledRoom.players = polledRoom.players.map(polledPlayer => {
                 const currentPlayer = previousRoom.players?.find(p => p.id === polledPlayer.id)
                 if (currentPlayer) {
@@ -161,12 +169,20 @@ export function useRoom(roomCode: string | null) {
             JSON.stringify(previousRoom.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
-              questionsAnswered: p.questionsAnswered
+              questionsAnswered: p.questionsAnswered,
+              currentQuestion: p.currentQuestion,
+              phase: p.phase,
+              correctAnswers: p.correctAnswers,
+              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id))) !==
             JSON.stringify(polledRoom?.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
-              questionsAnswered: p.questionsAnswered
+              questionsAnswered: p.questionsAnswered,
+              currentQuestion: p.currentQuestion,
+              phase: p.phase,
+              correctAnswers: p.correctAnswers,
+              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id)))
 
           if (hasChanged) {
