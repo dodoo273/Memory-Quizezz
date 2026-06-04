@@ -82,20 +82,17 @@ export function comparePlayersForLeaderboard(
   b: LeaderboardSortPlayer,
   room: Pick<QuizProgressRoom, "status" | "questions" | "settings">
 ): number {
-  // Prioritaskan player yang sudah selesai menjawab seluruh soal
-  const aFinished = hasCompletedAllQuizQuestions(a, room)
-  const bFinished = hasCompletedAllQuizQuestions(b, room)
-  if (aFinished && !bFinished) return -1
-  if (!aFinished && bFinished) return 1
-
+  // 1. Skor Tertinggi
   const aScore = a.quizScore ?? 0
   const bScore = b.quizScore ?? 0
   if (bScore !== aScore) return bScore - aScore
 
+  // 2. Waktu Tercepat
   const aTime = a.timeSpent ?? 999999
   const bTime = b.timeSpent ?? 999999
   if (aTime !== bTime) return aTime - bTime
 
+  // 3. Join Terlebih Dahulu
   const aJoined = a.joinedAt ? Date.parse(a.joinedAt) : Number.MAX_SAFE_INTEGER
   const bJoined = b.joinedAt ? Date.parse(b.joinedAt) : Number.MAX_SAFE_INTEGER
   if (aJoined !== bJoined) return aJoined - bJoined
