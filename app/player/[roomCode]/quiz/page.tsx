@@ -1492,7 +1492,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           {/* Timer, Score, and Correct Answers */}
           <div className="flex justify-center gap-4 mb-6">
             <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)} / {room?.settings.questionCount || questions.length}</span>
+              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)}/{room?.settings.questionCount || questions.length}</span>
             </div>
 
             <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">

@@ -458,7 +458,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
             </div>
 
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
-              {t("lobby.matches")}: {cards.filter(c => c.isMatched).length / 2} / {cards.length / 2}
+              {t("lobby.matches")}: {cards.filter(c => c.isMatched).length / 2}/{cards.length / 2}
             </div>
 
 
