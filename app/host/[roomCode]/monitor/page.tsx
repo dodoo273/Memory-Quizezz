@@ -736,19 +736,18 @@ function MonitorPageContent() {
           </div>
 
           {showTimeWarning && (
-            <div className="mb-4 sm:mb-6 bg-red-500/20 border-2 border-red-500/50 rounded-lg p-3 sm:p-4 animate-pulse">
-              <div className="flex items-center justify-center gap-2">
-                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" />
-                <span className="text-red-400 font-bold text-sm sm:text-base lg:text-lg">
+            <div className="mx-auto mb-4 w-full max-w-3xl rounded-2xl border border-red-500/50 bg-red-500/20 p-3 shadow-lg shadow-red-500/10 animate-pulse sm:mb-6 sm:p-4">
+              <div className="flex items-center justify-center gap-2 text-center">
+                <Clock className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />
+                <span className="text-sm font-black uppercase tracking-[0.18em] text-red-400 sm:text-base lg:text-lg">
                   {timerState.remainingTime <= 0 ? t('monitor.timeUp') : t('monitor.timeAlmostUp')}
                 </span>
-                <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-red-400" />
+                <Clock className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />
               </div>
-              <p className="text-red-300 text-center text-xs sm:text-sm mt-1">
+              <p className="mt-1 text-center text-xs text-red-200 sm:text-sm">
                 {timerState.remainingTime <= 0
                   ? t('monitor.gameWillEnd')
-                  : t('monitor.gameWillEndWhenTimeUp')
-                }
+                  : t('monitor.gameWillEndWhenTimeUp')}
               </p>
             </div>
           )}

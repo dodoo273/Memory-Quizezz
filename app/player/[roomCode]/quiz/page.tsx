@@ -1470,19 +1470,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
           {/* Time Warning */}
           {showTimeWarning && (
-            <div className="mb-6 bg-red-500/20 border-2 border-red-500/50 rounded-lg p-4 animate-pulse">
-              <div className="flex items-center justify-center gap-2">
-                <Clock className="w-5 h-5 text-red-400" />
-                <span className="text-red-400 font-bold text-lg">
-                  {timerState.remainingTime <= 0 ? "WAKTU HABIS!" : "WAKTU HAMPIR HABIS!"}
+            <div className="mx-auto mb-6 w-full max-w-3xl rounded-2xl border border-red-500/50 bg-red-500/20 p-4 shadow-lg shadow-red-500/10 animate-pulse sm:p-5">
+              <div className="flex items-center justify-center gap-2 text-center">
+                <Clock className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />
+                <span className="text-lg font-black uppercase tracking-[0.18em] text-red-400 sm:text-xl">
+                  {timerState.remainingTime <= 0 ? t('monitor.timeUp') : t('monitor.timeAlmostUp')}
                 </span>
-                <Clock className="w-5 h-5 text-red-400" />
+                <Clock className="h-4 w-4 text-red-400 sm:h-5 sm:w-5" />
               </div>
-              <p className="text-red-300 text-center text-sm mt-1">
+              <p className="mt-1 text-center text-xs text-red-200 sm:text-sm">
                 {timerState.remainingTime <= 0
-                  ? "Game akan berakhir secara otomatis..."
-                  : "Selesaikan pertanyaan Anda secepat mungkin!"
-                }
+                  ? t('monitor.gameWillEnd')
+                  : t('monitor.gameWillEndWhenTimeUp')}
               </p>
             </div>
           )}

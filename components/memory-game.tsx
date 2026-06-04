@@ -51,6 +51,9 @@ function formatTimeElapsed(ms: number) {
 export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy", timeElapsedMs = 0 }: MemoryGameProps) {
   const { t } = useTranslation()
 
+  const isTimeWarning = timeElapsedMs <= 30000 && timeElapsedMs > 0
+  const isTimeUp = timeElapsedMs <= 0
+
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
   const [showAll, setShowAll] = useState(true)
@@ -421,11 +424,28 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         </div>
       )}
 
+      {(isTimeWarning || isTimeUp) && (
+        <div className="w-full max-w-lg mx-auto mb-4">
+          <div className="rounded-2xl border border-red-500/40 bg-red-500/15 px-4 py-3 text-center shadow-lg shadow-red-500/10 backdrop-blur-sm animate-pulse">
+            <div className="flex items-center justify-center gap-2 text-red-200">
+              <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+              <span className="text-sm font-black uppercase tracking-[0.18em] sm:text-base">
+                {isTimeUp ? t("monitor.timeUp") : t("monitor.timeAlmostUp")}
+              </span>
+              <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
+            </div>
+            <p className="mt-1 text-xs text-red-100/90 sm:text-sm">
+              {isTimeUp ? t("monitor.gameWillEnd") : t("monitor.gameWillEndWhenTimeUp")}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* 🌀 Penalty Warning - Responsif */}
       {showPenaltyWarning && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
           <div className="text-sm sm:text-base font-semibold text-red-300 flex items-center gap-3 bg-red-950/90 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm whitespace-nowrap">
-            <span className="w-2 h-2 bg-red-500 rounded-full animate-ping flex-shrink-0"></span>
+            <span className="w-2 h-2 bg-red-500 rounded-full animate-ping shrink-0"></span>
             <span className="whitespace-nowrap">{t("lobby.penaltyNextMiss")}</span>
           </div>
         </div>
