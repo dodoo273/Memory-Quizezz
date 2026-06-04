@@ -27,8 +27,9 @@ function MonitorPageContent() {
   const params = useParams()
   const router = useRouter()
   useHostGuard(params.roomCode as string)
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [roomCode, setRoomCode] = useState<string | null>(null)
+  const [viewportWidth, setViewportWidth] = useState(0)
   const previousRankingsRef = useRef<{ [key: string]: number }>({})
   const [rankingChanges, setRankingChanges] = useState<{ [key: string]: "up" | "down" | null }>({})
   const [forceRefresh, setForceRefresh] = useState(0)
@@ -44,6 +45,19 @@ function MonitorPageContent() {
 
   const HOST_COMPLETION_DELAY = 5000
   const finishInProgressRef = useRef(false)
+  const isRTL = i18n.language === 'ar' || i18n.language?.startsWith('ar-')
+  const shouldCompactEndGameLabel = viewportWidth > 0 && (viewportWidth < 380 || (isRTL && viewportWidth < 430))
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    const updateViewportWidth = () => setViewportWidth(window.innerWidth)
+
+    updateViewportWidth()
+    window.addEventListener('resize', updateViewportWidth)
+
+    return () => window.removeEventListener('resize', updateViewportWidth)
+  }, [])
 
   const finishGame = useCallback(async (reason: string) => {
     if (!roomCode || finishInProgressRef.current) return
@@ -590,30 +604,24 @@ function MonitorPageContent() {
         <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-8 ${pageCornerLogoContentPadding}`}>
 
           {/* ── MOBILE HEADER (hidden on sm+) ── */}
-          <div className="sm:hidden mb-4 space-y-3">
-            {/* Row 1: Timer - tanpa background kotak */}
-            <div className="flex justify-center">
-              <div className="font-mono font-black tracking-wider px-4 py-2">
-                <div className={`font-black text-4xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]`}>
+          <div className="sm:hidden mb-4" dir={isRTL ? 'rtl' : 'ltr'}>
+            <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+              <div className="flex h-10 min-w-0 items-center gap-2 rounded-xl border border-blue-500/50 bg-blue-500/20 px-3 shadow-[0_8px_18px_rgba(59,130,246,0.12)]">
+                <Users className="h-4 w-4 text-blue-400 shrink-0" />
+                <span className="text-blue-400 text-sm font-black pixel-font">{players.length}</span>
+              </div>
+
+              <div className="flex h-10 min-w-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 text-center shadow-[0_8px_18px_rgba(15,23,42,0.25)]">
+                <div className={`pixel-font text-[0.95rem] sm:text-base font-black tracking-[0.16em] tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.45)]`}>
                   {getTimerDisplayText(timerState)}
                 </div>
               </div>
-            </div>
 
-            {/* Row 2: Counter (left) + End Game (right) - sama seperti desktop */}
-            <div className="flex items-center justify-between gap-2">
-              {/* Player Counter - sama seperti desktop */}
-              <div className="flex items-center gap-2 bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-3 h-10">
-                <Users className="w-4 h-4 text-blue-400 shrink-0" />
-                <span className="text-blue-400 font-bold text-sm pixel-font">{players.length}</span>
-              </div>
-
-              {/* End Game Button - sama seperti desktop (merah) */}
               <AlertDialog>
-                <AlertDialogTrigger className="h-10">
-                  <div className="h-full flex items-center gap-2 bg-red-500/20 border-2 border-red-500/50 rounded-lg px-3 hover:bg-red-500/30 transition-all duration-200 cursor-pointer">
-                    <X className="w-4 h-4 text-red-400" strokeWidth={3} />
-                    <span className="text-red-400 font-bold text-sm pixel-font">{t('monitor.endGame')}</span>
+                <AlertDialogTrigger className="shrink-0">
+                  <div className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-xl border border-red-500/50 bg-red-500/20 px-3 transition-all duration-200 hover:bg-red-500/30 cursor-pointer">
+                    <X className="h-4 w-4 text-red-400 shrink-0" strokeWidth={3} />
+                    {!shouldCompactEndGameLabel && <span className="text-red-400 text-sm font-black pixel-font">{t('monitor.endGame')}</span>}
                   </div>
                 </AlertDialogTrigger>
                 <AlertDialogContent className="bg-slate-900 border-2 border-white/20 text-white">
@@ -703,107 +711,107 @@ function MonitorPageContent() {
                   <LayoutGroup id="player-grid">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                       <AnimatePresence>
-                      {sortedPlayers.map((player) => {
-                        const totalQuizQuestions = getTotalQuestions(room)
-                        const questionsAnswered = getAnsweredQuestionCount(player)
-                        const completed = hasCompletedAllQuizQuestions(player, room)
-                        const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
-                        return (
-                          <motion.div
-                            key={player.id}
-                            layoutId={player.id}
-                            layout
-                            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            exit={{ opacity: 0, scale: 0.8, y: -20 }}
-                            transition={{
-                              layout: { type: "spring", stiffness: 300, damping: 30 },
-                              opacity: { duration: 0.2 },
-                              scale: { duration: 0.2 },
-                            }}
-                            whileHover={{ scale: 1.03 }}
-                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 ${completed
-                              ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
-                              : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
-                              }`}
-                          >
-                            {/* Top row: progress bar + counter */}
-                            <div className="px-3 mt-2 flex items-center gap-3">
-                              <div className="flex-1">
-                                <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-                                  <div
-                                    className={`${completed ? 'bg-emerald-400' : 'bg-violet-500'} h-full transition-all duration-500`}
-                                    style={{ width: `${progressPercent}%` }}
+                        {sortedPlayers.map((player) => {
+                          const totalQuizQuestions = getTotalQuestions(room)
+                          const questionsAnswered = getAnsweredQuestionCount(player)
+                          const completed = hasCompletedAllQuizQuestions(player, room)
+                          const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
+                          return (
+                            <motion.div
+                              key={player.id}
+                              layoutId={player.id}
+                              layout
+                              initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.8, y: -20 }}
+                              transition={{
+                                layout: { type: "spring", stiffness: 300, damping: 30 },
+                                opacity: { duration: 0.2 },
+                                scale: { duration: 0.2 },
+                              }}
+                              whileHover={{ scale: 1.03 }}
+                              className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 ${completed
+                                ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
+                                : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
+                                }`}
+                            >
+                              {/* Top row: progress bar + counter */}
+                              <div className="px-3 mt-2 flex items-center gap-3">
+                                <div className="flex-1">
+                                  <div className="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                                    <div
+                                      className={`${completed ? 'bg-emerald-400' : 'bg-violet-500'} h-full transition-all duration-500`}
+                                      style={{ width: `${progressPercent}%` }}
+                                    />
+                                  </div>
+                                </div>
+                                <div className="text-[10px] sm:text-xs text-slate-300 font-bold whitespace-nowrap">
+                                  {questionsAnswered}/{totalQuizQuestions}
+                                </div>
+                              </div>
+
+                              {/* 2×2 grid: col-1 = avatar, col-2 = name + small row with badge */}
+                              <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3">
+                                {/* Avatar */}
+                                <div className="self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
+                                  <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
+                                </div>
+
+                                {/* Kolom kanan: username + badge */}
+                                <div className="min-w-0">
+                                  {/* Username - CSS truncate */}
+                                  <PlayerName
+                                    name={getDisplayName(player)}
+                                    className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}
+                                    uppercase={false}
                                   />
-                                </div>
-                              </div>
-                              <div className="text-[10px] sm:text-xs text-slate-300 font-bold whitespace-nowrap">
-                                {questionsAnswered}/{totalQuizQuestions}
-                              </div>
-                            </div>
 
-                            {/* 2×2 grid: col-1 = avatar, col-2 = name + small row with badge */}
-                            <div className="grid grid-cols-[auto_1fr] gap-x-2.5 items-start mt-3">
-                              {/* Avatar */}
-                              <div className="self-start w-9 h-9 sm:w-10 sm:h-10 rounded-full overflow-hidden shrink-0 border-2 border-white/10">
-                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={`${getDisplayName(player)} avatar`} className="w-full h-full object-cover" width={40} height={40} />
-                              </div>
+                                  {/* Phase Badge - jarak sangat dekat (0.5 = 2px) */}
+                                  <div className="mt-0.5">
+                                    {(() => {
+                                      const getPlayerPhase = () => {
+                                        if (completed) return "FINISHED"
+                                        if (player.phase) return String(player.phase).toUpperCase()
 
-                              {/* Kolom kanan: username + badge */}
-                              <div className="min-w-0">
-                                {/* Username - CSS truncate */}
-                                <PlayerName
-                                  name={getDisplayName(player)}
-                                  className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}
-                                  uppercase={false}
-                                />
+                                        const answered = getAnsweredQuestionCount(player)
+                                        const rawCurrQ = Number(player.currentQuestion ?? 0)
 
-                                {/* Phase Badge - jarak sangat dekat (0.5 = 2px) */}
-                                <div className="mt-0.5">
-                                  {(() => {
-                                    const getPlayerPhase = () => {
-                                      if (completed) return "FINISHED"
-                                      if (player.phase) return String(player.phase).toUpperCase()
+                                        // Alur: awal -> game -> quiz 3x -> game -> quiz 3x -> game
+                                        // Saat `answered` kelipatan 3 dan `rawCurrQ` belum pindah ke soal berikutnya (masih <= answered)
+                                        if (answered % 3 === 0 && rawCurrQ <= answered && !hasCompletedAllQuizQuestions(player, room)) {
+                                          return "GAME"
+                                        }
 
-                                      const answered = getAnsweredQuestionCount(player)
-                                      const rawCurrQ = Number(player.currentQuestion ?? 0)
-
-                                      // Alur: awal -> game -> quiz 3x -> game -> quiz 3x -> game
-                                      // Saat `answered` kelipatan 3 dan `rawCurrQ` belum pindah ke soal berikutnya (masih <= answered)
-                                      if (answered % 3 === 0 && rawCurrQ <= answered && !hasCompletedAllQuizQuestions(player, room)) {
-                                        return "GAME"
+                                        return "QUIZ"
                                       }
+                                      const phase = getPlayerPhase()
 
-                                      return "QUIZ"
-                                    }
-                                    const phase = getPlayerPhase()
-
-                                    if (phase === "FINISHED") {
+                                      if (phase === "FINISHED") {
+                                        return (
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                            {t('monitor.phaseFinished')}
+                                          </span>
+                                        )
+                                      }
+                                      if (phase === "GAME") {
+                                        return (
+                                          <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                            {t('monitor.phaseGame')}
+                                          </span>
+                                        )
+                                      }
                                       return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600/80 border border-emerald-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                          {t('monitor.phaseFinished')}
+                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
+                                          {t('monitor.phaseQuiz')}
                                         </span>
                                       )
-                                    }
-                                    if (phase === "GAME") {
-                                      return (
-                                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-purple-600/80 border border-purple-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                          {t('monitor.phaseGame')}
-                                        </span>
-                                      )
-                                    }
-                                    return (
-                                      <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600/80 border border-blue-400/50 text-white font-bold text-[9px] sm:text-[10px] tracking-widest uppercase">
-                                        {t('monitor.phaseQuiz')}
-                                      </span>
-                                    )
-                                  })()}
+                                    })()}
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          </motion.div>
-                        )
-                      })}
+                            </motion.div>
+                          )
+                        })}
                       </AnimatePresence>
                     </div>
                   </LayoutGroup>
