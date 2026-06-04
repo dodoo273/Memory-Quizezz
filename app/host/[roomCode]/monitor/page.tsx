@@ -533,7 +533,11 @@ function MonitorPageContent() {
   }
 
   const players = room.players.filter((p) => !p.isHost)
-  const sortedPlayers = sortPlayersForLeaderboard(players, room)
+  // Sort: completed players first, then by score/time as usual
+  const sortedPlayers = [
+    ...sortPlayersForLeaderboard(players.filter(p => hasCompletedAllQuizQuestions(p, room)), room),
+    ...sortPlayersForLeaderboard(players.filter(p => !hasCompletedAllQuizQuestions(p, room)), room),
+  ]
 
   if (redirecting) {
     return (
@@ -555,20 +559,7 @@ function MonitorPageContent() {
   return (
     <>
       <PageTitle title={`Monitor`} />
-      <style>{`
-        @keyframes rankUpAnim {
-          0%   { transform: translateY(10px); box-shadow: 0 0 0 2px rgba(52,211,153,0.6); }
-          60%  { box-shadow: 0 0 0 6px rgba(52,211,153,0.2); }
-          100% { transform: translateY(0);   box-shadow: none; }
-        }
-        @keyframes rankDownAnim {
-          0%   { transform: translateY(-10px); box-shadow: 0 0 0 2px rgba(239,68,68,0.6); }
-          60%  { box-shadow: 0 0 0 6px rgba(239,68,68,0.2); }
-          100% { transform: translateY(0);    box-shadow: none; }
-        }
-        .rank-up-anim   { animation: rankUpAnim   0.55s cubic-bezier(0.34,1.56,0.64,1); }
-        .rank-down-anim { animation: rankDownAnim 0.55s cubic-bezier(0.34,1.56,0.64,1); }
-      `}</style>
+
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20">
           <div className="pixel-grid"></div>
@@ -710,7 +701,7 @@ function MonitorPageContent() {
               ) : (
                 <div className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}>
                   <LayoutGroup id="player-grid">
-                    <div className="flex flex-wrap gap-3 sm:gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                       <AnimatePresence>
                       {sortedPlayers.map((player) => {
                         const totalQuizQuestions = getTotalQuestions(room)
@@ -721,16 +712,17 @@ function MonitorPageContent() {
                           <motion.div
                             key={player.id}
                             layoutId={player.id}
+                            layout
                             initial={{ opacity: 0, scale: 0.8, y: 20 }}
                             animate={{ opacity: 1, scale: 1, y: 0 }}
                             exit={{ opacity: 0, scale: 0.8, y: -20 }}
                             transition={{
-                              type: "spring",
-                              stiffness: 300,
-                              damping: 30,
+                              layout: { type: "spring", stiffness: 300, damping: 30 },
+                              opacity: { duration: 0.2 },
+                              scale: { duration: 0.2 },
                             }}
                             whileHover={{ scale: 1.03 }}
-                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${completed
+                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 ${completed
                               ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                               : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                               }`}

@@ -2017,14 +2017,10 @@
 }
 
 .pixel-player-card {
-  animation: pixel-card-bounce 0.4s ease-out;
-  transition: all 0.3s ease;
+  /* animation and transform handled by Framer Motion on monitor page */
 }
 
-.pixel-player-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-}
+
 
 /* Pixel Waiting Room Styles */
 .pixel-waiting-container {
