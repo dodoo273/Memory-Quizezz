@@ -223,7 +223,8 @@ class SupabaseRoomManager {
             questionCount: normalizedQuestionCount,
             totalTimeLimit: settings.totalTimeLimit
           },
-          questions: sessionQuestions
+          questions: sessionQuestions,
+          difficulty: settings.gameMode
         })
 
         if (sessionB) {
@@ -356,7 +357,7 @@ class SupabaseRoomManager {
 
     // Extract quiz title and question count
     const quizTitle = sessionData.quiz_detail?.title || ''
-    const gameMode = sessionData.quiz_detail?.gameMode || 'easy'
+    const gameMode = sessionData.difficulty || sessionData.quiz_detail?.gameMode || 'easy'
     const questionCount = sessionData.question_limit === 'all' ? 0 : parseInt(sessionData.question_limit || '0')
 
     return {
@@ -467,7 +468,7 @@ class SupabaseRoomManager {
       // 🔧 FIX: ALWAYS try to get quiz title from Supabase A if available, don't set to undefined
       const quizTitle = sessionDataA?.quiz_detail?.title || sessionData?.quiz_title || ''
 
-      const gameMode = sessionDataA?.quiz_detail?.gameMode || 'easy'
+      const gameMode = sessionData?.difficulty || sessionDataA?.quiz_detail?.gameMode || 'easy'
       const questionLimit = sessionB ? sessionB.question_limit : (sessionDataA?.question_limit === 'all' ? 0 : parseInt(sessionDataA?.question_limit || '0'))
       const timeLimit = sessionB ? (sessionB.total_time_minutes || 5) : (sessionDataA?.total_time_minutes || 30)
 

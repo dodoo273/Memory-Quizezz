@@ -632,6 +632,7 @@ export interface GameSessionB {
     host_id: string | null
     expires_at: string | null
     max_players: number
+    difficulty?: string
 }
 
 export const sessionsApi = {
@@ -644,6 +645,7 @@ export const sessionsApi = {
         quiz_id?: string
         settings?: { questionCount: number; totalTimeLimit: number }
         questions?: any[]
+        difficulty?: "easy" | "medium" | "hard"
     }): Promise<GameSessionB | null> {
         try {
             if (!sessionData.game_pin) return null
@@ -671,7 +673,8 @@ export const sessionsApi = {
                     // 🔧 FIX: totalTimeLimit is already in minutes from quiz-settings page
                     total_time_minutes: sessionData.settings?.totalTimeLimit || 5,
                     current_questions: sessionData.questions || [],
-                    max_players: 1000
+                    max_players: 1000,
+                    difficulty: sessionData.difficulty || 'easy'
                 })
                 .select()
                 .single()
