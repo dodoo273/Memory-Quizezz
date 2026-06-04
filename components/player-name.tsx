@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+import * as TooltipPrimitive from '@radix-ui/react-tooltip'
+import { cn } from '@/lib/utils'
 
 interface PlayerNameProps {
   name: string
-  /** Fullname yang dipakai untuk tooltip (opsional). Jika tidak ada, tooltip pakai `name`. */
+  /** Fullname untuk tooltip (opsional). Jika tidak ada, pakai `name`. */
   fullname?: string
   className?: string
   uppercase?: boolean
@@ -20,32 +21,24 @@ export function PlayerName({
   const ref = useRef<HTMLDivElement | null>(null)
   const [isTruncated, setIsTruncated] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
-  const [isMobileMode, setIsMobileMode] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
   const timerRef = useRef<number | null>(null)
-  const isMobile = useRef(false)
 
   // Deteksi mobile
   useEffect(() => {
-    const checkMobile = () => {
-      const mobile = window.innerWidth < 768
-      isMobile.current = mobile
-      setIsMobileMode(mobile)
-    }
-    checkMobile()
-    window.addEventListener('resize', checkMobile)
-    return () => window.removeEventListener('resize', checkMobile)
+    const check = () => setIsMobile(window.innerWidth < 768)
+    check()
+    window.addEventListener('resize', check)
+    return () => window.removeEventListener('resize', check)
   }, [])
 
-  // Cek apakah nama perlu di-truncate (untuk dynamic truncation)
+  // Cek truncation — ref selalu stabil karena trigger selalu di-render
   useEffect(() => {
     const el = ref.current
     if (!el) return
 
     const check = () => {
-      // scrollWidth is the total width including overflow
-      // clientWidth is the visible width
-      const truncated = el.scrollWidth > el.clientWidth + 1 // +1 for safety margin
-      setIsTruncated(truncated)
+      setIsTruncated(el.scrollWidth > el.clientWidth + 1)
     }
 
     check()
@@ -55,12 +48,12 @@ export function PlayerName({
       ro = new ResizeObserver(check)
       ro.observe(el)
       if (el.parentElement) ro.observe(el.parentElement)
-    } catch (e) {
+    } catch {
       window.addEventListener('resize', check)
     }
 
     return () => {
-      if (ro) ro.disconnect()
+      ro?.disconnect()
       window.removeEventListener('resize', check)
     }
   }, [name, className])
@@ -68,14 +61,10 @@ export function PlayerName({
   // Cleanup timer
   useEffect(() => {
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current)
-        timerRef.current = null
-      }
+      if (timerRef.current) clearTimeout(timerRef.current)
     }
   }, [])
 
-  // Fungsi untuk menutup tooltip
   const closeTooltip = () => {
     setIsOpen(false)
     if (timerRef.current) {
@@ -84,98 +73,84 @@ export function PlayerName({
     }
   }
 
-  // Handler untuk mobile (tap) - SATU TAP LANGSUNG MUNCUL
-  const handleTap = (e: React.TouchEvent | React.MouseEvent) => {
-    // Only handle taps on mobile devices
-    if (!isMobile.current) return
-
+  // Mobile: tap untuk buka, auto-close 2.5 detik
+  const handleTap = (e: React.MouseEvent) => {
+    if (!isTruncated) return
     e.stopPropagation()
-
     if (isOpen) {
-      // Jika sudah terbuka, tutup
       closeTooltip()
       return
     }
-
-    // Buka tooltip dan set timer 2.5 detik untuk auto close
     setIsOpen(true)
-    if (timerRef.current) {
-      clearTimeout(timerRef.current)
-    }
-    timerRef.current = window.setTimeout(() => {
-      closeTooltip()
-    }, 2500)
+    timerRef.current = window.setTimeout(closeTooltip, 2500)
   }
 
-  // Handler untuk klik di luar tooltip (Hanya untuk mode terkontrol di mobile)
+  // Tutup saat tap di luar (mobile only)
   useEffect(() => {
-    if (!isOpen || !isMobileMode) return
+    if (!isOpen || !isMobile) return
 
-    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node
-      // If click/tap is on the trigger element, ignore
-      if (ref.current && ref.current.contains(target)) {
-        return
+      if (ref.current?.contains(target)) return
+      // Jangan tutup jika user tap di dalam tooltip content
+      const portals = document.querySelectorAll('[data-radix-popper-content-wrapper]')
+      for (const p of portals) {
+        if (p.contains(target)) return
       }
-
-      // On mobile, ignore taps inside the tooltip content (portal),
-      // so tapping the tooltip itself doesn't immediately close it.
-      const contentEls = document.querySelectorAll('[data-slot="tooltip-content"]')
-      for (const el of contentEls) {
-        if (el.contains(target)) return
-      }
-
       closeTooltip()
     }
 
-    document.addEventListener('click', handleClickOutside)
-    document.addEventListener('touchstart', handleClickOutside)
-
+    document.addEventListener('mousedown', handleOutside)
+    document.addEventListener('touchstart', handleOutside)
     return () => {
-      document.removeEventListener('click', handleClickOutside)
-      document.removeEventListener('touchstart', handleClickOutside)
+      document.removeEventListener('mousedown', handleOutside)
+      document.removeEventListener('touchstart', handleOutside)
     }
-  }, [isOpen, isMobileMode])
+  }, [isOpen, isMobile])
 
   const display = uppercase ? name.toUpperCase() : name
 
-  const shouldShowTooltip = isTruncated
-
-  if (!shouldShowTooltip) {
-    return (
-      <div ref={ref} dir="auto" className={`truncate min-w-0 ${className}`}>
-        {display}
-      </div>
-    )
-  }
-
-  const tooltipProps = isMobileMode
-    ? { open: isOpen, onOpenChange: (open: boolean) => { if (!open) closeTooltip() } }
-    : {}
+  // Desktop: uncontrolled (Radix handle hover native)
+  // Mobile: controlled via isOpen state
+  const openProps = isMobile ? { open: isTruncated ? isOpen : false } : {}
 
   return (
-    <Tooltip {...tooltipProps}>
-      <TooltipTrigger asChild>
-        <div
-          ref={ref}
-          tabIndex={0}
-          dir="auto"
-          className={`truncate min-w-0 outline-none cursor-help ${className}`}
-          onClick={isMobileMode ? handleTap : undefined}
-        >
-          {display}
-        </div>
-      </TooltipTrigger>
-      <TooltipContent
-        sideOffset={4}
-        dir="auto"
-        className="bg-black border-2 border-white text-white text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-none shadow-[4px_4px_0px_rgba(0,0,0,1)] pixel-font z-[9999]"
-      >
-        <div className="text-sm font-bold text-white break-words max-w-[250px] text-center" dir="auto">
-          {uppercase ? (fullname || name).toUpperCase() : (fullname || name)}
-        </div>
-      </TooltipContent>
-    </Tooltip>
+    <TooltipPrimitive.Provider delayDuration={0}>
+      <TooltipPrimitive.Root {...openProps}>
+        <TooltipPrimitive.Trigger asChild>
+          {/* Selalu render elemen yang sama agar ref stabil */}
+          <div
+            ref={ref}
+            dir="auto"
+            tabIndex={isTruncated ? 0 : undefined}
+            className={cn(
+              'truncate min-w-0',
+              isTruncated ? 'cursor-help outline-none' : '',
+              className
+            )}
+            onClick={isMobile ? handleTap : undefined}
+          >
+            {display}
+          </div>
+        </TooltipPrimitive.Trigger>
+
+        {/* Hanya render portal jika nama benar-benar terpotong */}
+        {isTruncated && (
+          <TooltipPrimitive.Portal>
+            <TooltipPrimitive.Content
+              sideOffset={4}
+              dir="auto"
+              className="bg-black border-2 border-white text-white text-xs font-bold px-3 py-1.5 rounded-none shadow-[4px_4px_0px_rgba(0,0,0,1)] pixel-font z-[9999] max-w-[250px] break-words text-center animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95"
+            >
+              <div dir="auto">
+                {uppercase ? (fullname || name).toUpperCase() : (fullname || name)}
+              </div>
+              <TooltipPrimitive.Arrow className="fill-black" />
+            </TooltipPrimitive.Content>
+          </TooltipPrimitive.Portal>
+        )}
+      </TooltipPrimitive.Root>
+    </TooltipPrimitive.Provider>
   )
 }
 
