@@ -313,6 +313,10 @@ function LobbyPageContent() {
       }
 
       // ✅ STEP 2: Kirim notifikasi dengan game_session_id sebagai entity_id
+      const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+      const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || currentOrigin).replace(/\/$/, '')
+      const playerWaitingUrl = roomCode ? `${siteOrigin}/player/${roomCode}/waiting` : ''
+
       const { error } = await supabase
         .from('notifications')
         .insert({
@@ -327,7 +331,7 @@ function LobbyPageContent() {
             gameSessionId: gameSessionId,
             inviterName: inviterName,
             gameType: 'MemoryQuiz',
-            joinUrl: `${window.location.origin}/join/${roomCode}`
+            joinUrl: playerWaitingUrl
           },
           created_at: new Date().toISOString()
         })
@@ -485,6 +489,10 @@ function LobbyPageContent() {
       // STEP 2: Buat notifikasi untuk setiap member (kecuali pengundang)
       const notifications = otherMembers.map((member: any) => {
         const memberId = member.user_id || member.id
+        const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+        const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || currentOrigin).replace(/\/$/, '')
+        const playerWaitingUrl = roomCode ? `${siteOrigin}/player/${roomCode}/waiting` : ''
+
         return {
           user_id: memberId,
           actor_id: profile.id,
@@ -497,7 +505,7 @@ function LobbyPageContent() {
             groupName: group.name,
             inviterName: inviterName,
             gameType: 'MemoryQuiz',
-            joinUrl: `${window.location.origin}/join/${roomCode}`
+            joinUrl: playerWaitingUrl
           },
           from_group_id: group.id,
           created_at: new Date().toISOString()
@@ -789,7 +797,9 @@ function LobbyPageContent() {
     }
   }, [currentRoom?.gameStarted, currentRoom?.status])
 
-  const shareUrl = roomCode && typeof window !== 'undefined' ? `${window.location.origin}/join/${roomCode}` : ""
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
+  const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || currentOrigin).replace(/\/$/, '')
+  const shareUrl = roomCode && siteOrigin ? `${siteOrigin}/player/${roomCode}/waiting` : ""
   const joinUrl = shareUrl
 
   useEffect(() => {
