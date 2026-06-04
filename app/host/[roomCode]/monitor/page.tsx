@@ -114,7 +114,7 @@ function MonitorPageContent() {
 
       const cleanup = () => {
         clearTimeout(timeoutId)
-        try { client.removeChannel(gameEndChannel) } catch (e) {}
+        try { client.removeChannel(gameEndChannel) } catch (e) { }
         resolve()
       }
 
@@ -137,12 +137,12 @@ function MonitorPageContent() {
 
     // Beri batas waktu maksimal 3 detik keseluruhan agar tidak hang
     const maxWaitPromise = new Promise(resolve => setTimeout(resolve, 3000))
-    
+
     await Promise.race([
       Promise.allSettled([broadcastPromise, updatePromise]),
       maxWaitPromise
     ])
-    
+
     console.log(`[Monitor] finishGame background tasks completed or timed out: ${reason}`)
 
     try {
@@ -805,11 +805,11 @@ function MonitorPageContent() {
                               {/* Kolom kanan: username + badge */}
                               <div className="min-w-0">
                                 {/* Username - CSS truncate */}
-                                  <PlayerName
-                                    name={getDisplayName(player)}
-                                    className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}
-                                    uppercase={false}
-                                  />
+                                <PlayerName
+                                  name={getDisplayName(player)}
+                                  className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}
+                                  uppercase={false}
+                                />
 
                                 {/* Phase Badge - jarak sangat dekat (0.5 = 2px) */}
                                 <div className="mt-0.5">
@@ -817,16 +817,16 @@ function MonitorPageContent() {
                                     const getPlayerPhase = () => {
                                       if (completed) return "FINISHED"
                                       if (player.phase) return String(player.phase).toUpperCase()
-                                      
+
                                       const answered = getAnsweredQuestionCount(player)
                                       const rawCurrQ = Number(player.currentQuestion ?? 0)
-                                      
+
                                       // Alur: awal -> game -> quiz 3x -> game -> quiz 3x -> game
                                       // Saat `answered` kelipatan 3 dan `rawCurrQ` belum pindah ke soal berikutnya (masih <= answered)
                                       if (answered % 3 === 0 && rawCurrQ <= answered && !hasCompletedAllQuizQuestions(player, room)) {
                                         return "GAME"
                                       }
-                                      
+
                                       return "QUIZ"
                                     }
                                     const phase = getPlayerPhase()
