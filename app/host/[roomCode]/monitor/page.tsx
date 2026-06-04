@@ -176,18 +176,18 @@ function MonitorPageContent() {
   const timerState = useSynchronizedTimer(room, quizSettings.timeLimit, handleTimeUp)
 
   useEffect(() => {
-    if (timerState.remainingTime <= 60 && timerState.remainingTime > 0) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
       setShowTimeWarning(true)
     } else {
       setShowTimeWarning(false)
     }
-  }, [timerState.remainingTime])
+  }, [timerState.remainingTime, room])
 
   useEffect(() => {
-    if (timerState.remainingTime <= 0 && !timeUpHandled) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 0 && !timeUpHandled) {
       setShowTimeWarning(true)
     }
-  }, [timerState.remainingTime, timeUpHandled])
+  }, [timerState.remainingTime, timeUpHandled, room])
 
   useEffect(() => {
     const roomCodeParam = typeof params?.roomCode === "string" ? params.roomCode : Array.isArray(params?.roomCode) ? params.roomCode[0] : null

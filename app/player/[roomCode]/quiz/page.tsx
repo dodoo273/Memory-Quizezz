@@ -351,19 +351,19 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   // Show warning when time is running low
   useEffect(() => {
-    if (timerState.remainingTime <= 60 && timerState.remainingTime > 0) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
       setShowTimeWarning(true)
     } else {
       setShowTimeWarning(false)
     }
-  }, [timerState.remainingTime])
+  }, [timerState.remainingTime, room])
 
   // Show time up notification
   useEffect(() => {
-    if (timerState.remainingTime <= 0 && !timeUpHandled) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 0 && !timeUpHandled) {
       setShowTimeWarning(true)
     }
-  }, [timerState.remainingTime, timeUpHandled])
+  }, [timerState.remainingTime, timeUpHandled, room])
 
   // CRITICAL: Host detection and initial sync with race condition fix
   useEffect(() => {
