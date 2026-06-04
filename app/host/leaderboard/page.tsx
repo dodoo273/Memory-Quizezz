@@ -233,16 +233,16 @@ function LeaderboardHostPageContent() {
             }
           }
         }
-        
+
         if (!verified) {
           // SELF-HEALING: Use currentHostId from guard if available
           const urlParams = new URLSearchParams(window.location.search)
           const urlHostId = urlParams.get("hostId")
           const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
-          
+
           if (savedHostId && roomCodeFromQuery) {
-             console.log(`[Leaderboard] Auto-healing host session for ${roomCodeFromQuery} with hostId ${savedHostId}`)
-             verified = true
+            console.log(`[Leaderboard] Auto-healing host session for ${roomCodeFromQuery} with hostId ${savedHostId}`)
+            verified = true
           }
         }
       } catch (e) {
@@ -792,7 +792,7 @@ function LeaderboardHostPageContent() {
                         {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
                       <div className="relative text-center w-full">
-                        <PlayerName name={sortedPlayers[1].nickname} className="text-2xl font-bold text-slate-200 mb-6 block mx-auto truncate w-full" uppercase={false} />
+                        <PlayerName name={sortedPlayers[1].nickname} className="text-2xl font-bold text-white mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
                       </div>
                       <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div></div>
                     </div>
@@ -837,7 +837,7 @@ function LeaderboardHostPageContent() {
                         {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><span className="text-3xl font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
                       <div className="relative text-center w-full">
-                        <PlayerName name={sortedPlayers[2].nickname} className="text-2xl font-bold text-amber-200 mb-6 block mx-auto truncate w-full" uppercase={false} />
+                        <PlayerName name={sortedPlayers[2].nickname} className="text-2xl font-bold text-white mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
                       </div>
                       <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-8 py-6 shadow-2xl"><div className="text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div></div>
                     </div>
