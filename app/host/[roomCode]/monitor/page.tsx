@@ -110,10 +110,16 @@ function MonitorPageContent() {
     const gameEndChannel = client.channel(`game-end-${roomCode}`)
 
     const broadcastPromise = new Promise<void>((resolve) => {
+      let timeoutId: NodeJS.Timeout
+
       const cleanup = () => {
-        client.removeChannel(gameEndChannel)
+        clearTimeout(timeoutId)
+        try { client.removeChannel(gameEndChannel) } catch (e) {}
         resolve()
       }
+
+      // Beri waktu maksimal 800ms untuk broadcast agar tidak menghambat
+      timeoutId = setTimeout(cleanup, 800)
 
       gameEndChannel.subscribe((status) => {
         if (status === 'SUBSCRIBED') {
@@ -129,8 +135,15 @@ function MonitorPageContent() {
     const updatePromise = roomManager.updateGameStatus(roomCode, "finished")
       .catch((error) => console.error(`[Monitor] Error updating game status (${reason}):`, error))
 
-    await Promise.allSettled([broadcastPromise, updatePromise])
-    console.log(`[Monitor] finishGame background tasks completed: ${reason}`)
+    // Beri batas waktu maksimal 3 detik keseluruhan agar tidak hang
+    const maxWaitPromise = new Promise(resolve => setTimeout(resolve, 3000))
+    
+    await Promise.race([
+      Promise.allSettled([broadcastPromise, updatePromise]),
+      maxWaitPromise
+    ])
+    
+    console.log(`[Monitor] finishGame background tasks completed or timed out: ${reason}`)
 
     try {
       router.push(`/host/leaderboard?roomCode=${roomCode}`)
