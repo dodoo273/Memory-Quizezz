@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense, useRef, useCallback, useLayoutEffect } from "react"
+import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Users, Trophy, Clock, TrendingUp, TrendingDown, X } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
@@ -21,7 +21,7 @@ import getDisplayName from '@/lib/display-name'
 import PlayerName from '@/components/player-name'
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
-import { LayoutGroup } from "framer-motion"
+import { motion, AnimatePresence, LayoutGroup } from "framer-motion"
 
 function MonitorPageContent() {
   const params = useParams()
@@ -40,61 +40,7 @@ function MonitorPageContent() {
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
   const { room, loading } = useRoom(roomCode || "")
 
-  // FLIP refs for smooth grid reordering — declared early so hooks order is stable
-  const nodeRefs = useRef(new Map<string, HTMLElement | null>())
-  const prevRectsRef = useRef<Record<string, DOMRect>>({})
 
-  useLayoutEffect(() => {
-    if (!room) {
-      prevRectsRef.current = {}
-      return
-    }
-
-    const playersList = room.players.filter((p) => !p.isHost)
-    const sorted = sortPlayersForLeaderboard(playersList, room)
-
-    const newRects: Record<string, DOMRect> = {}
-    sorted.forEach((player) => {
-      const el = nodeRefs.current.get(player.id)
-      if (el) newRects[player.id] = el.getBoundingClientRect()
-    })
-
-    const prevRects = prevRectsRef.current
-    if (Object.keys(prevRects).length) {
-      sorted.forEach((player) => {
-        const el = nodeRefs.current.get(player.id)
-        const prev = prevRects[player.id]
-        const curr = newRects[player.id]
-        if (!el || !prev || !curr) return
-        const dx = prev.left - curr.left
-        const dy = prev.top - curr.top
-        if (dx === 0 && dy === 0) return
-
-        el.style.transition = 'none'
-        el.style.transform = `translate(${dx}px, ${dy}px)`
-        el.style.willChange = 'transform'
-        el.style.zIndex = '60'
-
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            el.style.transition = 'transform 0.5s cubic-bezier(0.4,0,0.2,1)'
-            el.style.transform = ''
-          })
-        })
-
-        const cleanup = () => {
-          el.style.transition = ''
-          el.style.transform = ''
-          el.style.willChange = ''
-          el.style.zIndex = ''
-          el.removeEventListener('transitionend', cleanup)
-        }
-        el.addEventListener('transitionend', cleanup)
-      })
-    }
-
-    prevRectsRef.current = newRects
-  }, [room, forceRefresh])
 
   const HOST_COMPLETION_DELAY = 5000
   const finishInProgressRef = useRef(false)
@@ -765,17 +711,26 @@ function MonitorPageContent() {
                 <div className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}>
                   <LayoutGroup id="player-grid">
                     <div className="flex flex-wrap gap-3 sm:gap-4">
+                      <AnimatePresence>
                       {sortedPlayers.map((player) => {
                         const totalQuizQuestions = getTotalQuestions(room)
                         const questionsAnswered = getAnsweredQuestionCount(player)
                         const completed = hasCompletedAllQuizQuestions(player, room)
-                        const rankChange = rankingChanges[player.id]
                         const progressPercent = totalQuizQuestions ? Math.max(0, Math.min(100, Math.round((questionsAnswered / totalQuizQuestions) * 100))) : 0
                         return (
-                          <div
-                            ref={(el) => { if (el) nodeRefs.current.set(player.id, el); else nodeRefs.current.delete(player.id) }}
+                          <motion.div
                             key={player.id}
-                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${rankChange === 'up' ? 'rank-up-anim' : rankChange === 'down' ? 'rank-down-anim' : ''} ${completed
+                            layoutId={player.id}
+                            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.8, y: -20 }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 300,
+                              damping: 30,
+                            }}
+                            whileHover={{ scale: 1.03 }}
+                            className={`relative border-2 rounded-lg pt-2 pb-2.5 px-2.5 sm:pt-3 sm:pb-3 sm:px-3 pixel-player-card w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)] xl:w-[calc(25%-0.75rem)] ${completed
                               ? 'bg-linear-to-br from-emerald-600/25 to-green-700/20 border-emerald-400/60'
                               : 'bg-linear-to-br from-white/10 to-white/5 border-white/20 hover:bg-white/15'
                               }`}
@@ -854,9 +809,10 @@ function MonitorPageContent() {
                                 </div>
                               </div>
                             </div>
-                          </div>
+                          </motion.div>
                         )
                       })}
+                      </AnimatePresence>
                     </div>
                   </LayoutGroup>
                 </div>
