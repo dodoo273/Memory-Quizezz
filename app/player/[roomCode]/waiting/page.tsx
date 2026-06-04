@@ -683,8 +683,7 @@ export default function WaitingRoomPage() {
                               <PlayerName
                                 name={playerInfo.nickname}
                                 fullname={playerInfo.nickname}
-                                className="truncate block max-w-[160px] sm:max-w-[220px]"
-                                isCurrentPlayer={true}
+                                className="truncate block w-full"
                               />
                             </div>
                           </div>

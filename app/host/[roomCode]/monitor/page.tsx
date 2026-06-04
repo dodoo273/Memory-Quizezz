@@ -18,6 +18,7 @@ import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import getDisplayName from '@/lib/display-name'
+import PlayerName from '@/components/player-name'
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
 import { LayoutGroup } from "framer-motion"
@@ -794,14 +795,11 @@ function MonitorPageContent() {
                               {/* Kolom kanan: username + badge */}
                               <div className="min-w-0">
                                 {/* Username - CSS truncate */}
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <h3 className={`font-bold text-sm sm:text-base truncate ${completed ? 'text-emerald-100' : 'text-white'}`}>
-                                      {getDisplayName(player)}
-                                    </h3>
-                                  </TooltipTrigger>
-                                  <TooltipContent sideOffset={4}>{getDisplayName(player)}</TooltipContent>
-                                </Tooltip>
+                                  <PlayerName
+                                    name={getDisplayName(player)}
+                                    className={`font-bold text-sm sm:text-base ${completed ? 'text-emerald-100' : 'text-white'}`}
+                                    uppercase={false}
+                                  />
 
                                 {/* Phase Badge - jarak sangat dekat (0.5 = 2px) */}
                                 <div className="mt-0.5">

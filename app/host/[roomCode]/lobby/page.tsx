@@ -1339,7 +1339,7 @@ function LobbyPageContent() {
                           <div className="flex flex-col items-center gap-1 w-full">
                             <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-10 h-10 rounded-full flex-shrink-0" />
                             <div className="relative w-full">
-                              <PlayerName name={player.nickname} className="font-bold text-black pixel-font text-[8px] text-center block w-full px-1" uppercase={true} maxLength={7} />
+                              <PlayerName name={player.nickname} className="font-bold text-black pixel-font text-[8px] text-center block w-full px-1 truncate" uppercase={true} />
                             </div>
                           </div>
                         </div>

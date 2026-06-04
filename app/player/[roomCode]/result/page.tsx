@@ -890,9 +890,8 @@ function ResultPageContent() {
             <div className="mb-3 drop-shadow-lg w-full px-2 flex justify-center items-center">
               <PlayerName
                 name={playerRanking.player.nickname}
-                className="text-xl sm:text-2xl font-bold leading-tight text-white text-center block"
+                className="text-xl sm:text-2xl font-bold leading-tight text-white text-center block truncate w-full"
                 uppercase={false}
-                maxLength={15}
               />
             </div>
 

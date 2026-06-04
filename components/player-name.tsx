@@ -9,48 +9,42 @@ interface PlayerNameProps {
   fullname?: string
   className?: string
   uppercase?: boolean
-  maxLength?: number
-  /** Jika true, current player → maxLength = 15. Jika false, player lain → maxLength = 45 */
-  isCurrentPlayer?: boolean
 }
 
 export function PlayerName({
   name,
   fullname,
   className = '',
-  uppercase = true,
-  maxLength,
-  isCurrentPlayer = false
+  uppercase = true
 }: PlayerNameProps) {
   const ref = useRef<HTMLDivElement | null>(null)
   const [isTruncated, setIsTruncated] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
+  const [isMobileMode, setIsMobileMode] = useState(false)
   const timerRef = useRef<number | null>(null)
   const isMobile = useRef(false)
 
   // Deteksi mobile
   useEffect(() => {
     const checkMobile = () => {
-      isMobile.current = window.innerWidth < 768
+      const mobile = window.innerWidth < 768
+      isMobile.current = mobile
+      setIsMobileMode(mobile)
     }
     checkMobile()
     window.addEventListener('resize', checkMobile)
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
 
-  // Tentukan maxLength berdasarkan isCurrentPlayer
-  const effectiveMaxLength = isCurrentPlayer ? 15 : (maxLength || 45)
-  const isStaticallyTruncated = effectiveMaxLength && name.length > effectiveMaxLength
-
-  // Cek apakah nama perlu di-truncate (untuk dynamic truncation tanpa maxLength)
+  // Cek apakah nama perlu di-truncate (untuk dynamic truncation)
   useEffect(() => {
-    if (effectiveMaxLength) return
-
     const el = ref.current
     if (!el) return
 
     const check = () => {
-      const truncated = el.scrollWidth > el.clientWidth + 1
+      // scrollWidth is the total width including overflow
+      // clientWidth is the visible width
+      const truncated = el.scrollWidth > el.clientWidth + 1 // +1 for safety margin
       setIsTruncated(truncated)
     }
 
@@ -69,7 +63,7 @@ export function PlayerName({
       if (ro) ro.disconnect()
       window.removeEventListener('resize', check)
     }
-  }, [name, effectiveMaxLength])
+  }, [name, className])
 
   // Cleanup timer
   useEffect(() => {
@@ -113,22 +107,9 @@ export function PlayerName({
     }, 2500)
   }
 
-  // Handler untuk desktop (hover)
-  const handleMouseEnter = () => {
-    if (!isMobile.current) {
-      setIsOpen(true)
-    }
-  }
-
-  const handleMouseLeave = () => {
-    if (!isMobile.current) {
-      closeTooltip()
-    }
-  }
-
-  // Handler untuk klik di luar tooltip
+  // Handler untuk klik di luar tooltip (Hanya untuk mode terkontrol di mobile)
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen || !isMobileMode) return
 
     const handleClickOutside = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node
@@ -139,11 +120,9 @@ export function PlayerName({
 
       // On mobile, ignore taps inside the tooltip content (portal),
       // so tapping the tooltip itself doesn't immediately close it.
-      if (isMobile.current) {
-        const contentEls = document.querySelectorAll('[data-slot="tooltip-content"]')
-        for (const el of contentEls) {
-          if (el.contains(target)) return
-        }
+      const contentEls = document.querySelectorAll('[data-slot="tooltip-content"]')
+      for (const el of contentEls) {
+        if (el.contains(target)) return
       }
 
       closeTooltip()
@@ -156,43 +135,43 @@ export function PlayerName({
       document.removeEventListener('click', handleClickOutside)
       document.removeEventListener('touchstart', handleClickOutside)
     }
-  }, [isOpen])
+  }, [isOpen, isMobileMode])
 
-  const displayString = isStaticallyTruncated ? name.slice(0, effectiveMaxLength) + '...' : name
-  const display = uppercase ? displayString.toUpperCase() : displayString
+  const display = uppercase ? name.toUpperCase() : name
 
-  const shouldShowTooltip = isStaticallyTruncated || isTruncated
+  const shouldShowTooltip = isTruncated
 
   if (!shouldShowTooltip) {
     return (
-      <div ref={ref} className={`truncate min-w-0 ${className}`}>
+      <div ref={ref} dir="auto" className={`truncate min-w-0 ${className}`}>
         {display}
       </div>
     )
   }
 
+  const tooltipProps = isMobileMode
+    ? { open: isOpen, onOpenChange: (open: boolean) => { if (!open) closeTooltip() } }
+    : {}
+
   return (
-    <Tooltip open={isOpen} onOpenChange={(open) => {
-      if (!open) closeTooltip()
-    }}>
+    <Tooltip {...tooltipProps}>
       <TooltipTrigger asChild>
         <div
           ref={ref}
           tabIndex={0}
+          dir="auto"
           className={`truncate min-w-0 outline-none cursor-help ${className}`}
-          onClick={handleTap}
-          // onClick handles mobile tap (single tap opens tooltip)
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
+          onClick={isMobileMode ? handleTap : undefined}
         >
           {display}
         </div>
       </TooltipTrigger>
       <TooltipContent
         sideOffset={4}
+        dir="auto"
         className="bg-black border-2 border-white text-white text-[10px] sm:text-xs font-bold px-3 py-1.5 rounded-none shadow-[4px_4px_0px_rgba(0,0,0,1)] pixel-font z-[9999]"
       >
-        <div className="text-sm font-bold text-white break-words max-w-[250px] text-center">
+        <div className="text-sm font-bold text-white break-words max-w-[250px] text-center" dir="auto">
           {uppercase ? (fullname || name).toUpperCase() : (fullname || name)}
         </div>
       </TooltipContent>

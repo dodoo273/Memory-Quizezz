@@ -122,12 +122,10 @@ const PlayerCard = React.memo(({
                 {/* Player Info */}
                 <div className="flex-1 min-w-0">
                     <div className="font-bold text-black text-xs">
-                        {/* isCurrentPlayer = true untuk current player (maxLength 15) */}
                         <PlayerName
                             name={player.nickname}
                             fullname={player.fullname}
-                            className="pixel-font-sm text-xs sm:text-sm max-w-[120px] sm:max-w-[160px]"
-                            isCurrentPlayer={isCurrentPlayer}
+                            className="pixel-font-sm text-xs sm:text-sm truncate w-full"
                         />
                         {isCurrentPlayer && <span className="text-blue-600 ml-1">({t('waitingRoom.you')})</span>}
                         {player.isHost && <span className="text-orange-600 ml-1">({t('waitingRoom.host')})</span>}
@@ -274,7 +272,7 @@ export function VirtualizedPlayerList({
                         <div
                             key={player.id}
                             className={`
-                                p-2 sm:p-3 rounded border-2 pixel-player-card
+                                min-w-0 p-2 sm:p-3 rounded border-2 pixel-player-card
                                 ${isCurrentPlayer
                                     ? 'bg-blue-100 border-blue-500'
                                     : 'bg-white border-black'
@@ -292,19 +290,17 @@ export function VirtualizedPlayerList({
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm">
-                                        {/* isCurrentPlayer = true untuk current player (maxLength 15), false untuk lainnya (maxLength 45) */}
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center gap-1 min-w-0">
                                         <PlayerName
                                             name={player.nickname}
                                             fullname={player.fullname}
-                                            className="truncate max-w-[180px] sm:max-w-[220px]"
-                                            isCurrentPlayer={isCurrentPlayer}
+                                            className="truncate"
                                         />
                                         {isCurrentPlayer && (
-                                            <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
+                                            <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
                                         )}
                                         {player.isHost && (
-                                            <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
+                                            <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
                                         )}
                                     </div>
                                 </div>
@@ -329,7 +325,7 @@ export function VirtualizedPlayerList({
                         <div
                             key={player.id}
                             className={`
-                                p-2 sm:p-3 rounded border-2 mb-2 pixel-player-card
+                                min-w-0 p-2 sm:p-3 rounded border-2 mb-2 pixel-player-card
                                 ${isCurrentPlayer
                                     ? 'bg-blue-100 border-blue-500'
                                     : 'bg-white border-black'
@@ -347,19 +343,17 @@ export function VirtualizedPlayerList({
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm">
-                                        {/* isCurrentPlayer = true untuk current player (maxLength 15), false untuk lainnya (maxLength 45) */}
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center gap-1 min-w-0">
                                         <PlayerName
                                             name={player.nickname}
                                             fullname={player.fullname}
-                                            className="truncate max-w-[180px] sm:max-w-[220px]"
-                                            isCurrentPlayer={isCurrentPlayer}
+                                            className="truncate"
                                         />
                                         {isCurrentPlayer && (
-                                            <span className="text-blue-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.you')})</span>
+                                            <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
                                         )}
                                         {player.isHost && (
-                                            <span className="text-orange-600 text-[10px] sm:text-xs ml-1">({t('waitingRoom.host')})</span>
+                                            <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
                                         )}
                                     </div>
                                 </div>
