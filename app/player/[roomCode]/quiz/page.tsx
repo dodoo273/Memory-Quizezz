@@ -1229,6 +1229,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       const resultUrl = `/player/${params.roomCode}/result`
       const leaderboardUrl = `/host/leaderboard?roomCode=${params.roomCode}`
 
+      const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
+      const timeElapsedSeconds = Math.max(0, totalTimeSeconds - timerState.remainingTime)
+
       const broadcastProgress = () => {
         try {
           if (typeof window === 'undefined' || !playerId) return
@@ -1248,7 +1251,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (isHost) {
         console.log("[Quiz] Host completed quiz — finishing game and redirecting to leaderboard")
         broadcastProgress()
-        void finishGameAsHost(latestScore, latestQuestionsAnswered, latestCorrectAnswers)
+        void finishGameAsHost(latestScore, latestQuestionsAnswered, latestCorrectAnswers, timeElapsedSeconds)
         return
       }
 
@@ -1275,7 +1278,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             playerId,
             latestScore,
             Math.max(latestQuestionsAnswered, questions.length),
-            latestCorrectAnswers
+            latestCorrectAnswers,
+            timeElapsedSeconds
           )
           try {
             const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null

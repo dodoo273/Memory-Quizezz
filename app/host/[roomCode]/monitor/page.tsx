@@ -129,10 +129,8 @@ function MonitorPageContent() {
     const updatePromise = roomManager.updateGameStatus(roomCode, "finished")
       .catch((error) => console.error(`[Monitor] Error updating game status (${reason}):`, error))
 
-    void Promise.allSettled([broadcastPromise, updatePromise])
-      .then(() => {
-        console.log(`[Monitor] finishGame background tasks completed: ${reason}`)
-      })
+    await Promise.allSettled([broadcastPromise, updatePromise])
+    console.log(`[Monitor] finishGame background tasks completed: ${reason}`)
 
     try {
       router.push(`/host/leaderboard?roomCode=${roomCode}`)
