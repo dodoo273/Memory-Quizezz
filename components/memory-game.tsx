@@ -460,7 +460,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
             </span>
-            {t("shuffling")}
+            {t("lobby.shuffling")}
 
           </div>
         </div>
