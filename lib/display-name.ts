@@ -10,11 +10,11 @@ export interface ProfileLike {
 export function getDisplayName(profile?: ProfileLike): string {
   if (!profile) return 'player'
 
-  const nickname = profile.nickname?.trim()
-  if (nickname) return nickname
-
   const fullname = profile.fullname?.trim() || profile.full_name?.trim() || profile.name?.trim()
   if (fullname) return fullname
+
+  const nickname = profile.nickname?.trim()
+  if (nickname) return nickname
 
   let username = profile.username?.trim() || ''
   const email = profile.email?.trim()?.toLowerCase() || ''
