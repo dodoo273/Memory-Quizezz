@@ -774,18 +774,18 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
 
-      <div className="absolute top-1.5 left-1.5 right-10 z-10 flex items-start">
-        <div className={`max-w-[calc(100%-0.25rem)] rounded-full border border-white/20 bg-black/30 px-1.5 py-0.5 backdrop-blur-md shadow-md ${getCategoryColor(quiz.category)}`}>
-          <div className="flex min-w-0 items-center gap-1">
+      <div className="absolute top-1.5 left-1.5 right-10 rtl:right-1.5 rtl:left-auto z-10 flex items-start">
+        <div className={`w-fit max-w-[calc(100%-0.25rem)] rounded-full border border-white/20 bg-black/30 px-1.5 py-0.5 backdrop-blur-md shadow-md ${getCategoryColor(quiz.category)}`}>
+          <div className="flex w-full min-w-0 items-center gap-1">
             <div className="h-0.5 w-0.5 shrink-0 rounded-full bg-white animate-pulse"></div>
-            <span className="min-w-0 text-[5.5px] font-bold uppercase tracking-wider text-white pixel-font leading-tight break-words whitespace-normal">
+            <span className="min-w-0 max-w-full text-[5.5px] font-bold uppercase tracking-wider text-white pixel-font leading-tight whitespace-nowrap rtl:text-right">
               {translateCategory(quiz.category)}
             </span>
           </div>
         </div>
       </div>
 
-      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 z-20 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
+      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 rtl:left-1.5 rtl:right-auto z-20 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
         <Heart
           className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
           fill={isFavorite ? "currentColor" : "none"}
