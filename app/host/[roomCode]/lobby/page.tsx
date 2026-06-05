@@ -272,7 +272,7 @@ function LobbyPageContent() {
     try {
       const profile = await fetchCurrentUserProfile()
       if (!profile || !roomCode) {
-        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        toast({ title: t('common.error'), description: t('lobby.missingData'), variant: "destructive" })
         return
       }
 
@@ -305,7 +305,7 @@ function LobbyPageContent() {
 
         if (sessionError || !newSession?.id) {
           console.error('[DEBUG] Failed to create game_session:', sessionError)
-          toast({ title: 'Error', description: 'Failed to prepare game session', variant: "destructive" })
+          toast({ title: t('common.error'), description: t('lobby.failedToPrepareSession'), variant: "destructive" })
           return
         }
 
@@ -338,7 +338,7 @@ function LobbyPageContent() {
 
       if (error) {
         console.error('[DEBUG] Supabase error:', error)
-        toast({ title: 'Error', description: error.message, variant: "destructive" })
+        toast({ title: t('common.error'), description: error.message, variant: "destructive" })
         return
       }
 
@@ -348,7 +348,7 @@ function LobbyPageContent() {
 
     } catch (error) {
       console.error('[DEBUG] Catch error:', error)
-      toast({ title: 'Error', description: 'Failed to invite friend', variant: "destructive" })
+      toast({ title: t('common.error'), description: t('friends.inviteError'), variant: "destructive" })
     }
   }
 
@@ -420,7 +420,7 @@ function LobbyPageContent() {
       console.log('[DEBUG] Profile:', profile?.id)
 
       if (!profile || !roomCode) {
-        toast({ title: 'Error', description: 'Missing required data', variant: "destructive" })
+        toast({ title: t('common.error'), description: t('lobby.missingData'), variant: "destructive" })
         return
       }
 
@@ -479,7 +479,7 @@ function LobbyPageContent() {
 
         if (sessionError || !newSession?.id) {
           console.error('[DEBUG] Failed to create game_session:', sessionError)
-          toast({ title: 'Error', description: 'Failed to prepare game session', variant: "destructive" })
+          toast({ title: t('common.error'), description: t('lobby.failedToPrepareSession'), variant: "destructive" })
           return
         }
 
@@ -521,7 +521,7 @@ function LobbyPageContent() {
 
       if (error) {
         console.error('[DEBUG] Supabase error:', error)
-        toast({ title: 'Error', description: error.message, variant: "destructive" })
+        toast({ title: t('common.error'), description: error.message, variant: "destructive" })
         return
       }
 
@@ -533,8 +533,8 @@ function LobbyPageContent() {
     } catch (error) {
       console.error('[DEBUG] Catch error:', error)
       toast({
-        title: 'Error',
-        description: 'Failed to invite group',
+        title: t('common.error'),
+        description: t('groups.inviteError'),
         variant: "destructive",
       })
     }
@@ -757,17 +757,17 @@ function LobbyPageContent() {
               console.error("Error parsing host data", error)
             }
           }
-          
+
           // SELF-HEALING: Use currentHostId from guard if available
           const urlParams = new URLSearchParams(window.location.search)
           const urlHostId = urlParams.get("hostId")
           const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || urlHostId
-          
+
           if (savedHostId && paramCode) {
-             console.log(`[Lobby] Auto-healing host session for ${paramCode} with hostId ${savedHostId}`)
-             setHostId(savedHostId)
-             setRoomCode(paramCode)
-             return
+            console.log(`[Lobby] Auto-healing host session for ${paramCode} with hostId ${savedHostId}`)
+            setHostId(savedHostId)
+            setRoomCode(paramCode)
+            return
           }
         }
 
@@ -834,8 +834,8 @@ function LobbyPageContent() {
     try {
       await navigator.clipboard.writeText(textToCopy);
       toast({
-        title: t('lobby.roomCodeCopied') || "Room Code Copied!",
-        description: "Share this code with your friends",
+        title: t('lobby.roomCodeCopied') || t('lobby.shareCodeDesc'),
+        description: t('lobby.shareCodeDesc'),
       });
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 1500);
@@ -853,8 +853,8 @@ function LobbyPageContent() {
         document.body.removeChild(textArea);
 
         toast({
-          title: t('lobby.roomCodeCopied') || "Room Code Copied!",
-          description: "Share this code with your friends",
+          title: t('lobby.roomCodeCopied') || t('lobby.shareCodeDesc'),
+          description: t('lobby.shareCodeDesc'),
         });
         setCopiedCode(true);
         setTimeout(() => setCopiedCode(false), 1500);
@@ -895,7 +895,7 @@ function LobbyPageContent() {
 
         toast({
           title: t('lobby.shareLinkCopied'),
-          description: "Send this link to your friends",
+          description: t('lobby.shareLinkDesc'),
         });
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 1500);
@@ -993,8 +993,8 @@ function LobbyPageContent() {
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
                 <div className="h-8 w-8 text-black animate-spin">⏳</div>
               </div>
-              <h3 className="text-lg font-bold text-white mb-2 pixel-font">REDIRECTING...</h3>
-              <p className="text-white/80 pixel-font-sm">GOING TO MONITOR PAGE</p>
+              <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('lobby.redirecting')}</h3>
+              <p className="text-white/80 pixel-font-sm">{t('lobby.goingToMonitor')}</p>
             </div>
           </div>
         </div>
@@ -1016,7 +1016,7 @@ function LobbyPageContent() {
     return (
       <div className="min-h-screen bg-linear-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
         <div className="text-center text-white">
-          <div className="text-xl">Initializing...</div>
+          <div className="text-xl">{t('lobby.initializing')}</div>
         </div>
       </div>
     )
@@ -1035,7 +1035,7 @@ function LobbyPageContent() {
         return (
           <div className="min-h-screen bg-linear-to-br from-slate-900 via-blue-900 to-indigo-900 flex items-center justify-center">
             <div className="text-center text-white">
-              <div className="text-xl">Creating room...</div>
+              <div className="text-xl">{t('lobby.creatingRoom')}</div>
             </div>
           </div>
         )
@@ -1060,15 +1060,15 @@ function LobbyPageContent() {
                 <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
                   <span className="text-2xl">⚠️</span>
                 </div>
-                <h3 className="text-lg font-bold text-white mb-2 pixel-font">ROOM NOT FOUND</h3>
-                <p className="text-white/80 mb-4 pixel-font-sm">THE ROOM MAY HAVE BEEN CLOSED OR THE HOST LEFT</p>
+                <h3 className="text-lg font-bold text-white mb-2 pixel-font">{t('lobby.roomNotFound')}</h3>
+                <p className="text-white/80 mb-4 pixel-font-sm">{t('lobby.roomNotFoundDesc')}</p>
                 <div className="relative pixel-button-container">
                   <div className="absolute inset-0 bg-linear-to-br from-orange-600 to-orange-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                   <Button
                     onClick={() => router.push("/select-quiz")}
                     className="relative bg-linear-to-br from-orange-500 to-orange-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-orange-400 hover:to-orange-500 transform hover:scale-105 transition-all duration-200 font-bold"
                   >
-                    <span className="pixel-font-sm">CREATE NEW ROOM</span>
+                    <span className="pixel-font-sm">{t('lobby.createNewRoom')}</span>
                   </Button>
                 </div>
               </div>
@@ -1419,7 +1419,7 @@ function LobbyPageContent() {
               }).length === 0 ? (
                 <div className="text-center py-8">
                   <UserPlus className="h-12 w-12 text-white/40 mx-auto mb-2" />
-                  <p className="text-white/60 text-xs">{friendSearchTerm ? "No friends match your search" : t('friends.noFriends')}</p>
+                  <p className="text-white/60 text-xs">{friendSearchTerm ? t('friends.noFriendsMatch') : t('friends.noFriends')}</p>
                 </div>
               ) : (
                 friendsList.filter(f => {
@@ -1520,7 +1520,7 @@ function LobbyPageContent() {
               ) : userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).length === 0 ? (
                 <div className="text-center py-8">
                   <UsersIcon className="h-12 w-12 text-white/40 mx-auto mb-2" />
-                  <p className="text-white/60 text-xs">{groupSearchTerm ? "No groups match your search" : t('groups.noGroups')}</p>
+                  <p className="text-white/60 text-xs">{groupSearchTerm ? t('groups.noGroupsMatch') : t('groups.noGroups')}</p>
                 </div>
               ) : (
                 userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).map((group) => {
