@@ -378,7 +378,7 @@ export default function SelectQuizContent({
 
       <PageCornerLogos zIndex="z-30" />
 
-      <div className={`relative z-10 mx-auto w-full max-w-5xl px-4 sm:px-6 pb-4 sm:pb-8 ${pageCornerLogoContentPadding}`}>
+      <div className={`relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 pb-4 sm:pb-8 ${pageCornerLogoContentPadding}`}>
         <div className="mt-2 sm:mt-1 md:mt-2 lg:mt-3 min-w-0">
           <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
             {/* Search and Filter Section */}
@@ -468,7 +468,7 @@ export default function SelectQuizContent({
 
             {/* Quiz Grid or Empty State */}
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
                 {[...Array(10)].map((_, i) => (
                   <QuizCardSkeleton key={i} />
                 ))}
@@ -516,7 +516,7 @@ export default function SelectQuizContent({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
                   {currentQuizzes.map((quiz) => (
                     <QuizCard
                       key={quiz.id}
@@ -763,7 +763,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative w-full bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
     >
       <div className="absolute inset-0">
         <CachedImage
@@ -774,16 +774,18 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
       </div>
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
 
-      <div className="absolute top-1.5 left-1.5 flex flex-col gap-1.5">
-        <div className={`px-1.5 py-0.5 rounded-full flex items-center gap-1 border border-white/20 backdrop-blur-md ${getCategoryColor(quiz.category)}`}>
-          <div className="w-0.5 h-0.5 rounded-full bg-white animate-pulse"></div>
-          <span className="text-[5.5px] font-bold text-white uppercase tracking-wider pixel-font leading-none">
-            {translateCategory(quiz.category)}
-          </span>
+      <div className="absolute top-1.5 left-1.5 right-10 z-10 flex items-start">
+        <div className={`max-w-[calc(100%-0.25rem)] rounded-full border border-white/20 bg-black/30 px-1.5 py-0.5 backdrop-blur-md shadow-md ${getCategoryColor(quiz.category)}`}>
+          <div className="flex min-w-0 items-center gap-1">
+            <div className="h-0.5 w-0.5 shrink-0 rounded-full bg-white animate-pulse"></div>
+            <span className="min-w-0 text-[5.5px] font-bold uppercase tracking-wider text-white pixel-font leading-tight break-words whitespace-normal">
+              {translateCategory(quiz.category)}
+            </span>
+          </div>
         </div>
       </div>
 
-      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors z-10 shadow-lg group/heart">
+      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 z-20 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
         <Heart
           className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
           fill={isFavorite ? "currentColor" : "none"}
