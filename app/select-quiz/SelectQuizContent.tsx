@@ -378,7 +378,7 @@ export default function SelectQuizContent({
 
       <PageCornerLogos zIndex="z-30" />
 
-      <div className={`relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 pb-4 sm:pb-8 ${pageCornerLogoContentPadding}`}>
+      <div className={`relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 pb-4 sm:pb-8 ${pageCornerLogoContentPadding}`}>
         <div className="mt-2 sm:mt-1 md:mt-2 lg:mt-3 min-w-0">
           <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
             {/* Search and Filter Section */}
@@ -468,7 +468,7 @@ export default function SelectQuizContent({
 
             {/* Quiz Grid or Empty State */}
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                 {[...Array(10)].map((_, i) => (
                   <QuizCardSkeleton key={i} />
                 ))}
@@ -516,7 +516,7 @@ export default function SelectQuizContent({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
                   {currentQuizzes.map((quiz) => (
                     <QuizCard
                       key={quiz.id}
@@ -763,7 +763,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative w-full bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative mx-auto w-full max-w-[220px] sm:max-w-[240px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
     >
       <div className="absolute inset-0">
         <CachedImage
