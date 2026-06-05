@@ -272,7 +272,8 @@
     "loadingResults": "MEMUAT HASIL...",
     "preparingResults": "Mempersiapkan hasil",
     "gameResults": "HASIL PERMAINAN",
-    "champion": "JUARA"
+    "champion": "JUARA",
+    "host": "Host"
   },
   "memoryChallenge": {
     "unlocked": "TERBUKA!",
@@ -329,7 +330,8 @@
     "members": "anggota",
     "noDescription": "Tidak ada deskripsi",
     "inviteNote": "Hanya PEMILIK dan ADMIN yang dapat mengundang grup ke game ini",
-    "memberCannotInvite": "Anda adalah anggota grup ini"
+    "memberCannotInvite": "Anda adalah anggota grup ini",
+    "inviteMessage": "{{inviterName}} mengundang {{groupName}} untuk bergabung dengan permainan MemoryQuiz!"
   },
   "friends": {
     "inviteFriends": "UNDANG TEMAN",
@@ -343,7 +345,10 @@
     "inviteSuccess": "Teman Diundang!",
     "invitedTo": "Undangan dikirim ke",
     "inviteError": "Gagal mengundang teman",
-    "fetchError": "Gagal memuat daftar teman"
+    "fetchError": "Gagal memuat daftar teman",
+    "online": "Online",
+    "inviteMessage": "{{inviterName}} mengundang Anda untuk bergabung dengan permainan MemoryQuiz!",
+    "friend": "Teman"
   },
   "leaderboard": {
     "pageTitle": "Leaderboard",

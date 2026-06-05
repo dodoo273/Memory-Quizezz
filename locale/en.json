@@ -285,7 +285,8 @@
     "roomNotFoundDesc": "THE ROOM MAY HAVE BEEN CLOSED OR THE HOST LEFT",
     "initializing": "Initializing...",
     "creatingRoom": "Creating room...",
-    "goingToMonitor": "GOING TO MONITOR PAGE"
+    "goingToMonitor": "GOING TO MONITOR PAGE",
+    "host": "Host"
   },
   "memoryChallenge": {
     "unlocked": "UNLOCKED!",
@@ -315,7 +316,8 @@
     "members": "members",
     "noDescription": "No description",
     "inviteNote": "Only OWNER and ADMIN can invite groups to this game",
-    "memberCannotInvite": "You are a member of this group. Only OWNER and ADMIN can invite groups."
+    "memberCannotInvite": "You are a member of this group. Only OWNER and ADMIN can invite groups.",
+    "inviteMessage": "{{inviterName}} invited {{groupName}} to join MemoryQuiz game!"
   },
   "friends": {
     "inviteFriends": "INVITE FRIENDS",
@@ -329,7 +331,10 @@
     "inviteSuccess": "Friend Invited!",
     "invitedTo": "Invitation sent to",
     "inviteError": "Failed to invite friend",
-    "fetchError": "Failed to load friends list"
+    "fetchError": "Failed to load friends list",
+    "online": "Online",
+    "inviteMessage": "{{inviterName}} invited you to join MemoryQuiz game!",
+    "friend": "Friend"
   },
   "join": {
     "playingAs": "PLAYING AS",

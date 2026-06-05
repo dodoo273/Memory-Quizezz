@@ -337,7 +337,8 @@
         "members": "أعضاء",
         "noDescription": "لا يوجد وصف",
         "inviteNote": "يمكن للمالك والمدير فقط دعوة المجموعات إلى هذه اللعبة",
-        "memberCannotInvite": "أنت عضو في هذه المجموعة"
+        "memberCannotInvite": "أنت عضو في هذه المجموعة",
+        "inviteMessage": "دعا {{inviterName}} {{groupName}} للانضمام إلى لعبة MemoryQuiz!"
     },
     "friends": {
         "inviteFriends": "دعوة الأصدقاء",
@@ -351,7 +352,10 @@
         "inviteSuccess": "تمت دعوة الصديق!",
         "invitedTo": "تم إرسال الدعوة إلى",
         "inviteError": "فشلت دعوة الصديق",
-        "fetchError": "فشل تحميل قائمة الأصدقاء"
+        "fetchError": "فشل تحميل قائمة الأصدقاء",
+        "online": "متصل",
+        "inviteMessage": "دعاك {{inviterName}} للانضمام إلى لعبة MemoryQuiz!",
+        "friend": "صديق"
     },
     "leaderboard": {
         "pageTitle": "لوحة المتصدرين",
