@@ -151,7 +151,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
     }, 3000)
 
     return () => clearTimeout(timer)
-  }, [storageKey])
+  }, [storageKey, gameMode])
 
   // Save cards state to localStorage whenever it changes
   useEffect(() => {

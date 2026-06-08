@@ -77,6 +77,8 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
+          const settingsChanged = JSON.stringify(previousRoom.settings) !== JSON.stringify(updatedRoom.settings)
+
           const hasChanged = !previousRoom ||
             previousRoom.players?.length !== updatedRoom?.players?.length ||
             JSON.stringify(previousRoom.players?.map(p => p.id).sort()) !==
@@ -84,6 +86,7 @@ export function useRoom(roomCode: string | null) {
             previousRoom.status !== updatedRoom?.status ||
             previousRoom.countdownStartTime !== updatedRoom?.countdownStartTime ||
             previousRoom.gameStarted !== updatedRoom?.gameStarted ||
+            settingsChanged ||
             // Check for score/progress changes (include realtime fields so UI updates when only those change)
             JSON.stringify(previousRoom.players?.map(p => ({
               id: p.id,
@@ -160,12 +163,15 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
+          const settingsChanged = JSON.stringify(previousRoom.settings) !== JSON.stringify(polledRoom.settings)
+
           const hasChanged = !previousRoom ||
             previousRoom.players?.length !== polledRoom?.players?.length ||
             // Multi-criteria change detection (International Best Practice)
             previousRoom.status !== polledRoom?.status ||
             previousRoom.countdownStartTime !== polledRoom?.countdownStartTime ||
             previousRoom.gameStarted !== polledRoom?.gameStarted ||
+            settingsChanged ||
             JSON.stringify(previousRoom.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
