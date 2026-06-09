@@ -1208,25 +1208,20 @@ function LobbyPageContent() {
                             size={60}
                             style={{ width: '100%', height: '100%' }}
                           />
-                          <button className="absolute top-1 right-1 p-0.5 hover:bg-gray-100 rounded z-10 border border-black w-5 h-5 flex items-center justify-center bg-white/80">
-                            <Maximize2 className="w-2.5 h-2.5 text-gray-600" />
-                          </button>
                         </div>
                       </div>
                     )}
                   </div>
 
                   {joinUrl && (
-                    <div className="bg-white border-2 border-black rounded p-1">
-                      <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1.5 border-2 border-black rtl:flex-row-reverse">
-                        <span className="text-[8px] pixel-font break-all flex-1 text-gray-900 leading-tight font-bold">{joinUrl}</span>
-                        <button
-                          onClick={copyShareLink}
-                          className="p-1.5 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center"
-                        >
-                          {copiedLink ? <Check className="w-3 h-3 text-green-600" /> : <Copy className="w-3 h-3 text-gray-600" />}
-                        </button>
-                      </div>
+                    <div className="flex items-center gap-1 bg-white rounded-lg p-1.5 border-2 border-black rtl:flex-row-reverse shadow-sm">
+                      <span className="text-[8px] pixel-font break-all flex-1 text-gray-900 leading-tight font-bold pl-1">{joinUrl}</span>
+                      <button
+                        onClick={copyShareLink}
+                        className="p-1.5 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center bg-gray-100"
+                      >
+                        {copiedLink ? <Check className="w-3 h-3 text-green-600" /> : <Copy className="w-3 h-3 text-gray-600" />}
+                      </button>
                     </div>
                   )}
 
