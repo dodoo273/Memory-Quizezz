@@ -72,7 +72,7 @@ export function CountdownTimer({ room, playerId, isHost = false, onCountdownComp
                       countdown <= 3 ? 'pixel-countdown urgent' :
                         'pixel-countdown'
                     }`}>
-                    <span className={`text-9xl font-black ${isInDelayPeriod ? 'text-yellow-400' :
+                    <span className={`text-9xl font-black ${
                         countdown <= 3 ? 'text-red-400' : 'text-white'
                       }`}>
                       {countdown}
@@ -133,7 +133,7 @@ export function CountdownTimer({ room, playerId, isHost = false, onCountdownComp
                   countdown <= 3 ? 'pixel-countdown urgent' :
                     'pixel-countdown'
                 }`}>
-                <span className={`text-9xl font-black ${isInDelayPeriod ? 'text-yellow-400' :
+                <span className={`text-9xl font-black ${
                     countdown <= 3 ? 'text-red-400' : 'text-white'
                   }`}>
                   {countdown > 0 ? countdown : (room.countdownDuration || 10)}

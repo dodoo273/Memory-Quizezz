@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { calculateTimerState, type TimerState } from "@/lib/timer-utils"
 import type { Room } from "@/lib/room-manager"
+import { syncServerTime, getServerNow } from "@/lib/server-time"
 
 /**
  * Custom hook for synchronized timer that updates smoothly
@@ -10,7 +11,7 @@ export function useSynchronizedTimer(room: Room | null, timeLimit?: number, onTi
   const [timerState, setTimerState] = useState<TimerState>({
     duration: 0,
     countdown: null,
-    remainingTime: 0
+    remainingTime: Number.MAX_SAFE_INTEGER  // Sentinel: "no data yet" — prevents flash warnings
   })
   
   const animationRef = useRef<number>()
@@ -22,13 +23,16 @@ export function useSynchronizedTimer(room: Room | null, timeLimit?: number, onTi
       setTimerState({
         duration: 0,
         countdown: null,
-        remainingTime: 0
+        remainingTime: Number.MAX_SAFE_INTEGER  // Keep sentinel while no room data
       })
       return
     }
 
+    // Sync server time for better synchronization
+    syncServerTime()
+
     const updateTimer = () => {
-      const now = Date.now()
+      const now = getServerNow()
       
       // Update more frequently for better synchronization (every 100ms for better performance)
       if (now - lastUpdateRef.current < 100) {

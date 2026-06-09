@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from './supabase'
 import { participantsApi, sessionsApi, isPlayersSupabaseConfigured, GameParticipant } from './supabase-players'
 import { getAnsweredQuestionCount } from './player-quiz-progress'
+import { getServerNow } from './server-time'
 
 export interface Player {
   id: string
@@ -871,7 +872,7 @@ class SupabaseRoomManager {
       const session = await sessionsApi.getSession(roomCode)
       const startedAt = session?.started_at || room.startedAt || null
       const forcedDurationSeconds = startedAt
-        ? Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000))
+        ? Math.max(0, Math.floor((getServerNow() - new Date(startedAt).getTime()) / 1000))
         : 0
 
       console.log(
@@ -897,7 +898,7 @@ class SupabaseRoomManager {
 
   async startCountdown(roomCode: string, hostId: string, duration: number = 10): Promise<boolean> {
     try {
-      const countdownStartTime = new Date().toISOString()
+      const countdownStartTime = new Date(getServerNow()).toISOString()
 
       // 🚀 SUPABASE B FIRST: Update for instant realtime
       if (isPlayersSupabaseConfigured()) {
@@ -965,7 +966,7 @@ class SupabaseRoomManager {
         .from('game_sessions')
         .update({
           status: 'active',
-          started_at: new Date().toISOString()
+          started_at: new Date(getServerNow()).toISOString()
         })
         .eq('game_pin', roomCode)
         .eq('host_id', hostId)
@@ -1001,11 +1002,11 @@ class SupabaseRoomManager {
       const updateData: any = { status: dbStatus }
 
       if (status === 'countdown') {
-        updateData.countdown_started_at = new Date().toISOString()
+        updateData.countdown_started_at = new Date(getServerNow()).toISOString()
       } else if (status === 'quiz') {
-        updateData.started_at = new Date().toISOString()
+        updateData.started_at = new Date(getServerNow()).toISOString()
       } else if (status === 'finished') {
-        updateData.ended_at = new Date().toISOString()
+        updateData.ended_at = new Date(getServerNow()).toISOString()
       }
 
       // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A
@@ -1017,6 +1018,10 @@ class SupabaseRoomManager {
           const playersFromB = await participantsApi.getParticipants(roomCode)
           console.log('[SupabaseRoomManager] Players from Supabase B:', playersFromB.length, playersFromB)
 
+          // We need the game started_at time for calculating accurate durations
+          const { data: sessionData } = await supabase.from('game_sessions').select('started_at').eq('game_pin', roomCode).maybeSingle()
+          const gameStartTime = sessionData?.started_at ? new Date(sessionData.started_at).getTime() : 0
+
           if (playersFromB.length > 0) {
             // Convert to JSONB format matching Supabase A schema
             const participantsForJsonb = playersFromB.map(p => {
@@ -1024,9 +1029,13 @@ class SupabaseRoomManager {
               const correctCount = p.correct || 0
               const calculatedDuration = (() => {
                 if (p.duration && p.duration > 0) return p.duration
+                if (gameStartTime > 0) {
+                  const end = p.finished_at ? new Date(p.finished_at).getTime() : getServerNow()
+                  return Math.max(0, Math.floor((end - gameStartTime) / 1000))
+                }
                 if (p.started_at) {
                   const start = new Date(p.started_at).getTime()
-                  const end = new Date().getTime()
+                  const end = p.finished_at ? new Date(p.finished_at).getTime() : getServerNow()
                   return Math.max(0, Math.floor((end - start) / 1000))
                 }
                 return 0
@@ -1039,7 +1048,7 @@ class SupabaseRoomManager {
                 avatar: p.avatar || '/avatars/default.webp',
                 joined_at: p.joined_at,
                 started: p.started_at,
-                ended: p.finished_at || (p.started_at ? new Date().toISOString() : null),
+                ended: p.finished_at || (p.started_at ? new Date(getServerNow()).toISOString() : null),
                 is_ready: true,
                 is_host: false,
                 score: p.score || 0,

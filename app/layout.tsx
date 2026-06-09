@@ -8,6 +8,7 @@ import { I18nInitializer } from '../components/i18n-initializer'
 import { RTLProvider } from '../components/rtl-provider'
 import { PageTransition } from '../components/page-transition'
 import { AuthProvider } from '@/contexts/AuthContext'
+import { ServerTimeProvider } from '@/components/server-time-provider'
 
 export const viewport = {
   themeColor: '#1a1a2e',
@@ -91,14 +92,16 @@ export default function RootLayout({
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
         <I18nInitializer>
           <RTLProvider>
-            <AuthProvider>
-              <AuthGuard>
-                <PageTransition>
-                  {children}
-                </PageTransition>
-              </AuthGuard>
-            </AuthProvider>
-            <Analytics />
+            <ServerTimeProvider>
+              <AuthProvider>
+                <AuthGuard>
+                  <PageTransition>
+                    {children}
+                  </PageTransition>
+                </AuthGuard>
+              </AuthProvider>
+              <Analytics />
+            </ServerTimeProvider>
           </RTLProvider>
         </I18nInitializer>
       </body>

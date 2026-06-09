@@ -24,6 +24,7 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import Image from "next/image"
 import { PageTitle } from '@/components/PageTitle'
+import { getServerNow } from "@/lib/server-time"
 import {
   getQuizProgress,
   saveQuizProgress,
@@ -319,11 +320,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
       if (isHost) {
         setGameFinished(true)
+        
+        // Hitung durasi aktual berdasarkan waktu game dimulai sampai sekarang
+        const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+        const actualDurationSeconds = gameStartMs > 0
+          ? Math.floor((getServerNow() - gameStartMs) / 1000)
+          : Math.floor((room?.settings?.totalTimeLimit || 0) * 60)
+          
         void finishGameAsHost(
           score,
           questionsAnswered,
           correctAnswers,
-          Math.max(0, Math.floor((room?.settings?.totalTimeLimit || 0) * 60))
+          actualDurationSeconds
         )
       } else {
         if (params.roomCode && room?.status !== 'finished') {
@@ -351,7 +359,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   // Show warning when time is running low
   useEffect(() => {
-    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime !== Number.MAX_SAFE_INTEGER && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
       setShowTimeWarning(true)
     } else {
       setShowTimeWarning(false)
@@ -360,7 +368,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   // Show time up notification
   useEffect(() => {
-    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 0 && !timeUpHandled) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime !== Number.MAX_SAFE_INTEGER && timerState.remainingTime <= 0 && !timeUpHandled) {
       setShowTimeWarning(true)
     }
   }, [timerState.remainingTime, timeUpHandled, room])
@@ -910,7 +918,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
         // Check if player has completed all questions after memory game
         const totalQuestions = room?.settings.questionCount || 10
-        const currentQuestionsAnswered = questionsAnswered || 0
+        const currentQuestionsAnswered = data?.questionsAnswered ?? questionsAnswered ?? 0
 
         if (currentQuestionsAnswered >= totalQuestions) {
           console.log('[Quiz] All questions completed after memory return')
@@ -987,6 +995,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     const statsQuestionId = cq.statsQuestionId ?? cq.id
     const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
 
+    // 🔑 FIX: Calculate duration accurately using Host clock for the final answer
+    const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
+    const timeElapsedSeconds = Math.max(0, totalTimeSeconds - timerState.remainingTime)
+
     // 🔑 FIX: Save promise to ref so we can await it before redirecting to result
     // This prevents the "all answers skipped" bug where redirect fires before Supabase write completes
     if (playerId && cq) {
@@ -1002,7 +1014,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         newScore,
         currentQuestion + 1,
         playerData?.nickname || 'Guest',
-        playerData?.avatar || ''
+        playerData?.avatar || '',
+        timeElapsedSeconds
       ).catch(err => {
         console.error('[Quiz] Error saving answer:', err)
         return false
@@ -1259,15 +1272,17 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         if (playerId) {
           console.log("[Quiz] Player completed quiz — waiting for last answer to be saved...")
 
-          // 🔑 FIX: Wait for the last addAnswer() promise to complete BEFORE redirecting
-          // This is the key fix: without this await, answers are still in-flight when
-          // the page navigates away, causing ALL answers to appear as "skipped" in stats
+          // 🔑 FIX: Wait for the last addAnswer() promise to complete BEFORE redirecting, BUT WITH TIMEOUT
+          // This prevents the game from hanging forever if the Supabase request gets stuck
           if (lastAnswerUpdateRef.current) {
             try {
-              await lastAnswerUpdateRef.current
+              await Promise.race([
+                lastAnswerUpdateRef.current,
+                new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout waiting for last answer sync')), 2000))
+              ])
               console.log('[Quiz] ✅ Last answer confirmed saved to Supabase')
             } catch (e) {
-              console.warn('[Quiz] ⚠️ Last answer save may have failed:', e)
+              console.warn('[Quiz] ⚠️ Last answer save timed out or failed:', e)
             }
           }
 
@@ -1491,7 +1506,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           {/* Timer, Score, and Correct Answers */}
           <div className="flex justify-center gap-4 mb-6">
             <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {Math.min(questionsAnswered + 1, room?.settings.questionCount || questions.length)}/{room?.settings.questionCount || questions.length}</span>
+              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {currentQuestion + 1}/{room?.settings.questionCount || questions.length}</span>
             </div>
 
             <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">

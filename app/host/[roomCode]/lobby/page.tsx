@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Users, Copy, QrCode, Share, Play, Maximize2, Minimize2, AlertTriangle, X, Check, UserPlus, Search } from "lucide-react"
+import { Users, Copy, QrCode, Share, Play, Maximize2, Minimize2, AlertTriangle, X, Check, UserPlus, Search, LogOut } from "lucide-react"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { QRCodeSVG } from "qrcode.react"
 import Link from "next/link"
@@ -1127,56 +1127,126 @@ function LobbyPageContent() {
                   </div>
                 </div>
 
-                <div className="bg-white border-2 border-black rounded py-2 px-2 relative flex items-center justify-center min-h-[100px] sm:min-h-[120px] overflow-hidden">
-                  <button
-                    onClick={copyRoomCode}
-                    className={`absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-12 sm:h-12 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
-                  >
-                    {copiedCode ? <span className="font-bold text-sm sm:text-base md:text-xl">✓</span> : <Copy className="h-4 w-4 sm:h-5 sm:w-5 md:h-6 md:w-6" />}
-                  </button>
-                  <div className="text-center w-full pr-12 sm:pr-14 pl-2">
-                    <div className="pixel-font text-black font-bold !text-[30px] sm:!text-[50px] md:!text-[60px] lg:!text-[70px] xl:!text-[75px] leading-none whitespace-nowrap tracking-tighter">
-                      {roomCode}
+                {/* DESKTOP/TABLET LAYOUT */}
+                <div className="hidden min-[500px]:block space-y-4">
+                  <div className="bg-white border-2 border-black rounded py-2 px-2 relative flex items-center justify-center min-h-[120px] overflow-hidden">
+                    <button
+                      onClick={copyRoomCode}
+                      className={`absolute right-2 top-1/2 -translate-y-1/2 w-12 h-12 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200 hover:bg-gray-300"}`}
+                    >
+                      {copiedCode ? <span className="font-bold sm:text-base md:text-xl">✓</span> : <Copy className="sm:h-5 sm:w-5 md:h-6 md:w-6" />}
+                    </button>
+                    <div className="text-center w-full pr-14 pl-2">
+                      <div className="pixel-font text-black font-bold !text-[50px] md:!text-[60px] lg:!text-[70px] xl:!text-[75px] leading-none whitespace-nowrap tracking-tighter">
+                        {roomCode}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {joinUrl && (
-                  <div className="bg-white border-2 border-black rounded p-2 sm:p-3 md:p-4">
-                    <div className="relative inline-block w-full max-w-full">
-                      <div className="bg-white text-black rounded-lg py-2 sm:py-3 px-3 sm:px-4 w-full flex flex-col justify-center items-center relative">
-                        {/* TOMBOL FULLSCREEN QR - DIPERBAIKI UNTUK MOBILE */}
-                        <button
-                          onClick={() => setShowQRModal(true)}
-                          className="absolute top-1 right-1 p-0.5 hover:bg-gray-100 rounded transition-colors z-10 border border-black w-5 h-5 sm:w-7 sm:h-7 flex items-center justify-center bg-white/80"
-                        >
-                          <Maximize2 className="w-3 h-3 sm:w-4 sm:h-4 text-gray-600" />
-                        </button>
+                  {joinUrl && (
+                    <div className="bg-white border-2 border-black rounded p-3 md:p-4">
+                      <div className="relative inline-block w-full max-w-full">
+                        <div className="bg-white text-black rounded-lg py-3 px-4 w-full flex flex-col justify-center items-center relative">
+                          <button
+                            onClick={() => setShowQRModal(true)}
+                            className="absolute top-1 right-1 p-0.5 hover:bg-gray-100 rounded transition-colors z-10 border border-black w-6 h-6 flex items-center justify-center bg-white/80"
+                          >
+                            <Maximize2 className="w-3 h-3 text-gray-600" />
+                          </button>
 
-                        <div className="mb-3 py-0.5 w-full flex justify-center">
-                          <QRCodeSVG
-                            value={joinUrl}
-                            size={typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.3, 300) : 300}
-                            className="mx-auto"
-                            style={{ width: '100%', maxWidth: '300px', height: 'auto' }}
-                          />
-                        </div>
+                          <div className="mb-3 py-0.5 w-full flex justify-center">
+                            <QRCodeSVG
+                              value={joinUrl}
+                              size={typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.3, 300) : 300}
+                              className="mx-auto"
+                              style={{ width: '100%', maxWidth: '300px', height: 'auto' }}
+                            />
+                          </div>
 
-                        <div className="w-full">
-                          <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-2 sm:p-3 border-2 border-black rtl:flex-row-reverse">
-                            <span className="text-[10px] pixel-font break-all flex-1 text-gray-900 leading-relaxed font-bold">{joinUrl}</span>
-                            <button
-                              onClick={copyShareLink}
-                              className="p-2 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center"
-                            >
-                              {copiedLink ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-600" />}
-                            </button>
+                          <div className="w-full">
+                            <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-3 border-2 border-black rtl:flex-row-reverse">
+                              <span className="text-[10px] pixel-font break-all flex-1 text-gray-900 leading-relaxed font-bold">{joinUrl}</span>
+                              <button
+                                onClick={copyShareLink}
+                                className="p-2 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center"
+                              >
+                                {copiedLink ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-gray-600" />}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </div>
                     </div>
+                  )}
+                </div>
+
+                {/* MOBILE LAYOUT */}
+                <div className="block min-[500px]:hidden space-y-2">
+                  <div className="flex gap-2 items-stretch h-[70px]">
+                    <div className="bg-white border-2 border-black rounded relative flex items-center justify-center flex-1 overflow-hidden">
+                      <button
+                        onClick={copyRoomCode}
+                        className={`absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded border-2 border-black flex items-center justify-center transition-all active:scale-95 z-30 ${copiedCode ? "bg-green-500 text-white" : "bg-gray-200"}`}
+                      >
+                        {copiedCode ? <span className="font-bold text-sm">✓</span> : <Copy className="h-4 w-4" />}
+                      </button>
+                      <div className="text-center w-full pr-10 pl-2">
+                        <div className="pixel-font text-black font-bold !text-[24px] leading-none whitespace-nowrap tracking-tighter">
+                          {roomCode}
+                        </div>
+                      </div>
+                    </div>
+                    {joinUrl && (
+                      <div 
+                        className="bg-white border-2 border-black rounded p-1 flex items-center justify-center shrink-0 w-[70px] relative"
+                        onClick={() => setShowQRModal(true)}
+                        role="button"
+                      >
+                        <div className="w-full h-full relative">
+                          <QRCodeSVG
+                            value={joinUrl}
+                            size={60}
+                            style={{ width: '100%', height: '100%' }}
+                          />
+                          <button className="absolute top-1 right-1 p-0.5 hover:bg-gray-100 rounded z-10 border border-black w-5 h-5 flex items-center justify-center bg-white/80">
+                            <Maximize2 className="w-2.5 h-2.5 text-gray-600" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
-                )}
+
+                  {joinUrl && (
+                    <div className="bg-white border-2 border-black rounded p-1">
+                      <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-1.5 border-2 border-black rtl:flex-row-reverse">
+                        <span className="text-[8px] pixel-font break-all flex-1 text-gray-900 leading-tight font-bold">{joinUrl}</span>
+                        <button
+                          onClick={copyShareLink}
+                          className="p-1.5 hover:bg-gray-200 rounded transition-colors shrink-0 border border-black flex items-center justify-center"
+                        >
+                          {copiedLink ? <Check className="w-3 h-3 text-green-600" /> : <Copy className="w-3 h-3 text-gray-600" />}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* START BUTTON (MOBILE ONLY) */}
+                  {currentRoom && !gameStarted && (
+                    <div className="w-full mt-2">
+                      <div className="relative pixel-button-container w-full">
+                        <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
+                        <button
+                          onClick={() => startGame()}
+                          disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
+                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 py-3 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
+                        >
+                          <Play className="h-5 w-5 shrink-0" />
+                          <span className="pixel-font text-sm whitespace-nowrap">{t('lobby.startGame')}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 <Dialog open={showQRModal} onOpenChange={setShowQRModal}>
                   <DialogContent className="max-w-fit w-auto h-auto z-50 bg-transparent border-none shadow-none p-0 overflow-hidden">
@@ -1219,17 +1289,20 @@ function LobbyPageContent() {
             <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-linear-to-br from-green-500 to-cyan-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl pixel-lobby-card">
               <div className="p-4 sm:p-6">
-                <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between mb-4 gap-4">
-                  {/* Kiri: Player Counter + Tombol Invite */}
-                  <div className="flex flex-row items-center justify-center sm:justify-start gap-3 flex-nowrap shrink-0">
-                    <div className={`inline-flex items-center justify-center h-10 bg-white border-2 border-black rounded-lg px-4 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
+                <div className="flex flex-row items-center justify-between mb-4 gap-2">
+                  {/* Kiri: Player Counter */}
+                  <div className="flex flex-row items-center justify-start shrink-0">
+                    <div className={`inline-flex items-center justify-center h-10 bg-white border-2 border-black rounded-lg px-3 sm:px-4 transition-all duration-500 ${playerCountChanged ? 'animate-pulse bg-green-100 border-green-400' : playerLeft ? 'animate-pulse bg-red-100 border-red-400' : ''}`}>
                       <span className="text-black font-bold text-xs pixel-font flex items-center gap-1.5">
                         {playerCountChanged ? '🎉' : playerLeft ? '👋' : ''}
                         <Users className="h-4 w-4 shrink-0" />
                         <span>{currentRoom?.players.length || 0}</span>
                       </span>
                     </div>
+                  </div>
 
+                  {/* Kanan: Action Buttons */}
+                  <div className="flex flex-row items-center gap-2 sm:gap-3 justify-end">
                     {currentRoom && !gameStarted && (
                       <>
                         <div className="relative pixel-button-container">
@@ -1279,35 +1352,33 @@ function LobbyPageContent() {
                         </div>
                       </>
                     )}
-                  </div>
 
-                  {/* Kanan: Tombol START GAME & EXIT ROOM */}
-                  <div className="flex flex-row items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
-
+                    {/* EXIT BUTTON (Icon only on mobile, text on sm+) */}
                     {currentRoom && !gameStarted && (
-                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
+                      <div className="relative pixel-button-container flex-initial">
                         <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                         <button
                           onClick={() => {
                             if (quizId) localStorage.setItem("selectedQuizId", quizId)
                             handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
                           }}
-                          className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 w-full text-center animate-pulse"
+                          className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-0 min-[500px]:px-5 w-10 h-10 min-[500px]:w-auto min-[500px]:h-auto min-[500px]:py-3 flex items-center justify-center gap-1.5 min-[500px]:gap-2.5 animate-pulse"
                           style={{ animationDuration: '3s' }}
                         >
-                          <X className="h-4 w-4 shrink-0" />
-                          <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.exitRoom')}</span>
+                          <LogOut className="h-5 w-5 min-[500px]:h-4 min-[500px]:w-4 shrink-0" />
+                          <span className="pixel-font text-xs whitespace-nowrap hidden min-[500px]:inline">{t('lobby.exitRoom')}</span>
                         </button>
                       </div>
                     )}
 
+                    {/* START BUTTON (Hidden on mobile) */}
                     {currentRoom && !gameStarted && (
-                      <div className="relative pixel-button-container flex-1 sm:flex-initial w-full sm:w-auto">
+                      <div className="relative pixel-button-container hidden min-[500px]:block flex-initial">
                         <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                         <button
                           onClick={() => startGame()}
                           disabled={!roomCode || !hostId || !currentRoom || currentRoom.players.length === 0}
-                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-3 sm:px-5 py-3 flex items-center justify-center gap-1.5 sm:gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
+                          className="relative bg-linear-to-br from-purple-500 to-purple-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-purple-400 hover:to-purple-500 transform hover:scale-105 transition-all duration-200 font-bold px-5 py-3 flex items-center justify-center gap-2.5 disabled:opacity-50 disabled:cursor-not-allowed w-full text-center"
                         >
                           <Play className="h-4 w-4 shrink-0" />
                           <span className="pixel-font text-xs whitespace-nowrap">{t('lobby.startGame')}</span>
@@ -1377,21 +1448,21 @@ function LobbyPageContent() {
 
       {/* Invite Friends Dialog */}
       <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
-          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
+        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
+          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
             <button
               onClick={() => setInviteFriendsOpen(false)}
-              className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
+              className="absolute top-2 right-2 sm:top-3 sm:right-3 text-white/70 hover:text-white transition-colors z-10"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            <div className="text-center mb-4">
-              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
-                <UserPlus className="h-8 w-8 text-blue-600" />
+            <div className="text-center mb-3 sm:mb-4">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-2 sm:mb-3">
+                <UserPlus className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
               </div>
-              <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('friends.inviteFriends')}</DialogTitle>
-              <p className="text-white/80 text-xs pixel-font-sm">{t('friends.inviteDesc')}</p>
+              <DialogTitle className="text-lg sm:text-xl font-bold text-white mb-1 sm:mb-2 pixel-font">{t('friends.inviteFriends')}</DialogTitle>
+              <p className="text-white/80 text-[10px] sm:text-xs pixel-font-sm px-2">{t('friends.inviteDesc')}</p>
             </div>
 
             <div className="mb-3">
@@ -1407,7 +1478,7 @@ function LobbyPageContent() {
               </div>
             </div>
 
-            <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
+            <div className="space-y-3 max-h-[50vh] sm:max-h-[400px] overflow-y-auto px-1">
               {loadingFriends ? (
                 <div className="text-center py-8">
                   <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -1429,22 +1500,31 @@ function LobbyPageContent() {
                   const isInvited = invitedFriends.includes(friend.id)
                   const friendName = getDisplayName({ nickname: friend.nickname, fullname: friend.fullname, username: friend.username }) || t('friends.friend')
                   return (
-                    <div key={friend.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center overflow-hidden shrink-0">
+                    <div key={friend.id} className="bg-white/10 border border-white/30 rounded-lg p-2 sm:p-3 flex items-center gap-2 sm:gap-3">
+                      <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-blue-400 to-cyan-400 flex items-center justify-center overflow-hidden shrink-0">
                         {friend.avatar_url ? (
                           <RobustGoogleAvatar avatarUrl={friend.avatar_url} alt={friendName} width={40} height={40} className="w-full h-full object-cover" />
                         ) : (
-                          <span className="text-white font-bold">{friendName.charAt(0).toUpperCase()}</span>
+                          <span className="text-white font-bold text-xs sm:text-base">{friendName.charAt(0).toUpperCase()}</span>
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-white font-bold text-sm pixel-font truncate">{truncateText(friendName, 25)}</p>
-                        <p className="text-white/60 text-[9px] truncate">{friend.username || t('friends.online')}</p>
+                        <TooltipProvider delayDuration={200}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default">{truncateText(friendName, 25)}</p>
+                            </TooltipTrigger>
+                            <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-[10px] sm:text-xs z-[100]">
+                              {friendName}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <p className="text-white/60 text-[8px] sm:text-[9px] truncate">{friend.username || t('friends.online')}</p>
                       </div>
                       <button
                         onClick={() => inviteFriend(friend)}
                         disabled={isInvited}
-                        className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
+                        className={`px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black font-bold text-[9px] sm:text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
                       >
                         {isInvited ? (
                           <span className="flex items-center gap-1">
@@ -1463,17 +1543,17 @@ function LobbyPageContent() {
 
       {/* Invite Groups Dialog */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
-          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-6">
+        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
+          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
             <button
               onClick={() => setInviteGroupsOpen(false)}
-              className="absolute top-3 right-3 text-white/70 hover:text-white transition-colors z-10"
+              className="absolute top-2 right-2 sm:top-3 sm:right-3 text-white/70 hover:text-white transition-colors z-10"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            <div className="text-center mb-4">
-              <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3">
+            <div className="text-center mb-3 sm:mb-4">
+              <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-2 sm:mb-3">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   width="28"
@@ -1484,7 +1564,7 @@ function LobbyPageContent() {
                   strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-8 w-8 text-blue-600"
+                  className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600"
                 >
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
                   <path d="M16 3.128a4 4 0 0 1 0 7.744" />
@@ -1494,8 +1574,8 @@ function LobbyPageContent() {
                   <line x1="21" y1="11" x2="27" y2="11" />
                 </svg>
               </div>
-              <DialogTitle className="text-xl font-bold text-white mb-2 pixel-font">{t('groups.inviteGroups')}</DialogTitle>
-              <p className="text-white/80 text-xs pixel-font-sm">{t('groups.inviteDesc')}</p>
+              <DialogTitle className="text-lg sm:text-xl font-bold text-white mb-1 sm:mb-2 pixel-font">{t('groups.inviteGroups')}</DialogTitle>
+              <p className="text-white/80 text-[10px] sm:text-xs pixel-font-sm px-2">{t('groups.inviteDesc')}</p>
             </div>
 
             <div className="mb-3">
@@ -1511,28 +1591,37 @@ function LobbyPageContent() {
               </div>
             </div>
 
-            <div className="space-y-3 max-h-[400px] overflow-y-auto px-1">
+            <div className="space-y-3 max-h-[50vh] sm:max-h-[400px] overflow-y-auto px-1">
               {loadingGroups ? (
                 <div className="text-center py-8">
                   <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
                   <p className="text-white/70 text-xs mt-2">{t('groups.loading')}</p>
                 </div>
-              ) : userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).length === 0 ? (
+              ) : userGroups.filter(g => (g.userRole === 'owner' || g.userRole === 'admin') && g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).length === 0 ? (
                 <div className="text-center py-8">
                   <UsersIcon className="h-12 w-12 text-white/40 mx-auto mb-2" />
                   <p className="text-white/60 text-xs">{groupSearchTerm ? t('groups.noGroupsMatch') : t('groups.noGroups')}</p>
                 </div>
               ) : (
-                userGroups.filter(g => g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).map((group) => {
+                userGroups.filter(g => (g.userRole === 'owner' || g.userRole === 'admin') && g.name.toLowerCase().includes(groupSearchTerm.toLowerCase())).map((group) => {
                   const isInvited = invitedGroups.includes(group.id)
                   const canInvite = group.userRole === 'owner' || group.userRole === 'admin'
 
                   return (
-                    <div key={group.id} className="bg-white/10 border border-white/30 rounded-lg p-3 flex items-center justify-between">
-                      <div className="flex-1">
-                        <p className="text-white font-bold text-sm pixel-font">{truncateText(group.name, 25)}</p>
-                        <p className="text-white/60 text-[10px] flex items-center gap-1 mt-1">
-                          <UsersIcon className="h-3 w-3" />
+                    <div key={group.id} className="bg-white/10 border border-white/30 rounded-lg p-2 sm:p-3 flex items-center justify-between gap-2">
+                      <div className="flex-1 min-w-0">
+                        <TooltipProvider delayDuration={200}>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default">{truncateText(group.name, 25)}</p>
+                            </TooltipTrigger>
+                            <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-[10px] sm:text-xs z-[100]">
+                              {group.name}
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <p className="text-white/60 text-[8px] sm:text-[10px] flex items-center gap-1 mt-0.5 sm:mt-1">
+                          <UsersIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
                           <span>{group.members_count} {t('groups.members')}</span>
                         </p>
                       </div>
@@ -1541,7 +1630,7 @@ function LobbyPageContent() {
                         <button
                           onClick={() => inviteGroup(group)}
                           disabled={isInvited}
-                          className={`px-3 py-1.5 rounded-lg border-2 border-black font-bold text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
+                          className={`px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg border-2 border-black font-bold text-[9px] sm:text-[10px] transition-all hover:scale-105 shrink-0 ${isInvited ? 'bg-green-600 opacity-70' : 'bg-green-500 hover:bg-green-600'} text-white`}
                         >
                           {isInvited ? (
                             <span className="flex items-center gap-1">
@@ -1582,8 +1671,8 @@ function LobbyPageContent() {
 
       {/* Leave Dialog */}
       <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden">
-          <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
+        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden mx-auto">
+          <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-4 sm:p-6 text-center">
             <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.leaveWarning')}</DialogTitle>
             <p className="text-white/80 text-sm mb-6">{t('lobby.leaveWarningDesc')}</p>
@@ -1597,11 +1686,13 @@ function LobbyPageContent() {
 
       {/* Kick Dialog */}
       <Dialog open={showKickDialog} onOpenChange={setShowKickDialog}>
-        <DialogContent className="max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden">
-          <div className="relative bg-linear-to-br from-red-500 to-red-600 rounded-lg border-4 border-black shadow-2xl p-6 text-center">
+        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden mx-auto">
+          <div className="relative bg-linear-to-br from-red-500 to-red-600 rounded-lg border-4 border-black shadow-2xl p-4 sm:p-6 text-center">
             <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.kickPlayer')}</DialogTitle>
-            <p className="text-white/80 text-sm mb-6">{t('lobby.confirmKick')} {playerToKick?.nickname?.toUpperCase()}?</p>
+            <p className="text-white/80 text-sm mb-6 px-2 break-words">
+              {t('lobby.confirmKick')} <span className="font-bold break-all">{playerToKick?.nickname?.toUpperCase()}</span>?
+            </p>
             <div className="flex gap-4 justify-center">
               <button onClick={() => setShowKickDialog(false)} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.cancel')}</button>
               <button onClick={confirmKickPlayer} className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.kick')}</button>
@@ -1619,7 +1710,7 @@ function LobbyPageContent() {
         duration={3000}
       />
 
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden lg:block" />
     </div>
   )
 }

@@ -24,9 +24,9 @@ export function LogoutConfirmationDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="relative pixel-button-container mx-4 max-w-md w-full">
+      <div className="relative pixel-button-container w-[95vw] max-w-sm sm:max-w-md mx-auto">
         <div className="absolute inset-0 bg-gradient-to-br from-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-        <div className="relative bg-gradient-to-br from-purple-700 rounded-lg border-4 border-black shadow-2xl p-6">
+        <div className="relative bg-gradient-to-br from-purple-700 rounded-lg border-4 border-black shadow-2xl p-4 sm:p-6">
 
           {/* Header */}
           <div className="text-center mb-10">
@@ -34,10 +34,10 @@ export function LogoutConfirmationDialog({
               <LogOut className="w-8 h-8 text-black" />
             </div>
             <h2 className="text-lg font-bold text-white mb-4 pixel-font">{t('logout.title') || 'KONFIRMASI'}</h2>
-            <div className="px-4">
-              <p className="text-white/90 font-medium text-[10px] leading-relaxed pixel-font">
+            <div className="px-2 sm:px-4">
+              <p className="text-white/90 font-medium text-[10px] leading-relaxed pixel-font break-words">
                 {t('logout.confirmMessage')}{userName ? (
-                  <>, <span className="text-red-400 font-black">{userName}</span>?</>
+                  <>, <span className="text-red-400 font-black break-all">{userName}</span>?</>
                 ) : '?'}
               </p>
             </div>

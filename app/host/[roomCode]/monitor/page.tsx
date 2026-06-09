@@ -41,8 +41,6 @@ function MonitorPageContent() {
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
   const { room, loading } = useRoom(roomCode || "")
 
-
-
   const HOST_COMPLETION_DELAY = 5000
   const finishInProgressRef = useRef(false)
   const isRTL = i18n.language === 'ar' || i18n.language?.startsWith('ar-')
@@ -136,7 +134,7 @@ function MonitorPageContent() {
   const timerState = useSynchronizedTimer(room, quizSettings.timeLimit, handleTimeUp)
 
   useEffect(() => {
-    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime !== Number.MAX_SAFE_INTEGER && timerState.remainingTime <= 30 && timerState.remainingTime > 0) {
       setShowTimeWarning(true)
     } else {
       setShowTimeWarning(false)
@@ -144,7 +142,7 @@ function MonitorPageContent() {
   }, [timerState.remainingTime, room])
 
   useEffect(() => {
-    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime <= 0 && !timeUpHandled) {
+    if (room && room.status !== 'waiting' && room.status !== 'countdown' && timerState.remainingTime !== Number.MAX_SAFE_INTEGER && timerState.remainingTime <= 0 && !timeUpHandled) {
       setShowTimeWarning(true)
     }
   }, [timerState.remainingTime, timeUpHandled, room])
@@ -611,11 +609,13 @@ function MonitorPageContent() {
                 <span className="text-blue-400 text-sm font-black pixel-font">{players.length}</span>
               </div>
 
-              <div className="flex h-10 min-w-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 text-center shadow-[0_8px_18px_rgba(15,23,42,0.25)]">
-                <div className={`pixel-font text-[0.95rem] sm:text-base font-black tracking-[0.16em] tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.45)]`}>
-                  {getTimerDisplayText(timerState)}
+              {timerState.remainingTime !== Number.MAX_SAFE_INTEGER ? (
+                <div className="flex h-10 min-w-0 items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 text-center shadow-[0_8px_18px_rgba(15,23,42,0.25)]">
+                  <div className={`pixel-font text-[0.95rem] sm:text-base font-black tracking-[0.16em] tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.45)]`}>
+                    {getTimerDisplayText(timerState)}
+                  </div>
                 </div>
-              </div>
+              ) : <div className="flex-1" />}
 
               <AlertDialog>
                 <AlertDialogTrigger className="shrink-0">
@@ -650,9 +650,11 @@ function MonitorPageContent() {
 
             {/* Center: Timer — h-16 */}
             <div className="h-16 flex items-center font-mono font-black tracking-wider px-5">
-              <span className={`pt-2 font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]`}>
-                {getTimerDisplayText(timerState)}
-              </span>
+              {timerState.remainingTime !== Number.MAX_SAFE_INTEGER && (
+                <span className={`pt-2 font-black text-4xl md:text-5xl lg:text-6xl tabular-nums ${showTimeWarning ? 'text-red-400' : 'text-white'} drop-shadow-[2px_2px_0px_rgba(0,0,0,0.5)]`}>
+                  {getTimerDisplayText(timerState)}
+                </span>
+              )}
             </div>
 
             {/* Right: End Game — sama seperti Player Counter */}

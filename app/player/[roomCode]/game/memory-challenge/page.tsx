@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { supabase } from "@/lib/supabase"
 import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
+import { getServerNow, syncServerTime } from "@/lib/server-time"
 
 interface MemoryChallengePageProps {
   params: {
@@ -32,7 +33,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   const [gameCompleted, setGameCompleted] = useState(false)
 
   // Realtime stopwatch for memory game duration
-  const [timeElapsedMs, setTimeElapsedMs] = useState(0)
+  const [timeElapsedMs, setTimeElapsedMs] = useState(Number.MAX_SAFE_INTEGER)
 
   const [gameWon, setGameWon] = useState(false)
   const [hasAccess, setHasAccess] = useState(false)
@@ -288,16 +289,18 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     if (gameCompleted) return
     if (!room) return
 
+    // Sync server time for memory challenge
+    syncServerTime()
+
     const interval = setInterval(() => {
-      const now = Date.now()
+      const now = getServerNow()
       const startedAtMs = room.startedAt ? new Date(room.startedAt).getTime() : new Date(room.createdAt).getTime()
       const totalTimeLimitSeconds = (room.settings?.totalTimeLimit ?? 0) * 60
-      const elapsedSeconds = Math.floor((now - startedAtMs) / 1000)
+      const elapsedMs = now - startedAtMs
+      const remainingMsExact = Math.max(0, (totalTimeLimitSeconds * 1000) - elapsedMs)
 
-      // syncBuffer sama seperti calculateTimerState
-      const syncBuffer = 0.5
-      const remainingSeconds = Math.max(0, Math.floor(totalTimeLimitSeconds - elapsedSeconds + syncBuffer))
-      const remainingMs = remainingSeconds * 1000
+      // kita bulatkan agar timer tampil lebih solid per detik (menghilangkan defisit)
+      const remainingMs = Math.ceil(remainingMsExact / 1000) * 1000
 
       // kita tampilkan sebagai mm:ss (waktu tersisa)
       setTimeElapsedMs(remainingMs)

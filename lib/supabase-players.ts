@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { getServerNow } from './server-time'
 
 /**
  * Supabase Players Client - Dedicated database for game participants
@@ -214,7 +215,7 @@ export const participantsApi = {
             const { error } = await supabasePlayers
                 .from('participants')
                 .update({
-                    started_at: new Date().toISOString()
+                    started_at: new Date(getServerNow()).toISOString()
                 })
                 .eq('id', playerId)
 
@@ -313,16 +314,20 @@ export const participantsApi = {
         try {
             const current = await this.getParticipant(gamePin, playerId)
             let duration = 0
-            const now = new Date()
+            const nowMs = getServerNow()
+
+            const session = await sessionsApi.getSession(gamePin)
 
             if (typeof forcedDurationSeconds === 'number') {
                 duration = Math.max(0, Math.floor(forcedDurationSeconds))
+            } else if (session?.started_at) {
+                duration = Math.max(0, Math.floor((nowMs - new Date(session.started_at).getTime()) / 1000))
             } else if (current?.started_at) {
-                duration = Math.floor((now.getTime() - new Date(current.started_at).getTime()) / 1000)
+                duration = Math.floor((nowMs - new Date(current.started_at).getTime()) / 1000)
             } else if (current && Array.isArray(current.answers) && current.answers.length > 0) {
                 const firstTs = current.answers[0]?.timestamp
                 if (typeof firstTs === 'number' && firstTs > 0) {
-                    duration = Math.max(0, Math.floor((now.getTime() - firstTs) / 1000))
+                    duration = Math.max(0, Math.floor((nowMs - firstTs) / 1000))
                 }
             }
 
@@ -332,7 +337,7 @@ export const participantsApi = {
                     score: finalScore,
                     current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
                     correct: correct !== undefined ? correct : current?.correct,
-                    finished_at: now.toISOString(),
+                    finished_at: new Date(nowMs).toISOString(),
                     duration
                 })
                 .eq('id', playerId)
@@ -364,7 +369,8 @@ export const participantsApi = {
         score?: number,
         current_question?: number,
         nickname?: string,
-        avatar?: string
+        avatar?: string,
+        forcedDurationSeconds?: number
     ): Promise<boolean> {
         try {
             console.log(`[PlayersDB] 📝 Attempting to add answer for player: ${playerId}`, answer)
@@ -457,7 +463,7 @@ export const participantsApi = {
                 // 🕒 AUTO-START: Set started_at on first question if not already set
                 if (current_question === 1 && !participant.started_at) {
                     console.log(`[PlayersDB] 🕒 First question answered. Setting started_at for ${participant.id}`)
-                    const startTime = new Date()
+                    const startTime = new Date(getServerNow())
                     updates.started_at = startTime.toISOString()
                     participant.started_at = updates.started_at // Update local ref for duration calculation if needed
                 }
@@ -483,11 +489,17 @@ export const participantsApi = {
 
                 if (totalQuestions > 0 && answeredAfter >= totalQuestions && participant.started_at) {
                     console.log(`[PlayersDB] 🏁 Final question (${answeredAfter}/${totalQuestions}) answered. Marking as finished...`)
-                    const finishTime = new Date()
-                    updates.finished_at = finishTime.toISOString()
+                    const finishMs = getServerNow()
+                    updates.finished_at = new Date(finishMs).toISOString()
                     // Calculate duration in seconds
-                    const startTime = new Date(participant.started_at)
-                    updates.duration = Math.floor((finishTime.getTime() - startTime.getTime()) / 1000)
+                    if (typeof forcedDurationSeconds === 'number') {
+                        updates.duration = Math.max(0, Math.floor(forcedDurationSeconds))
+                    } else if (session?.started_at) {
+                        updates.duration = Math.max(0, Math.floor((finishMs - new Date(session.started_at).getTime()) / 1000))
+                    } else {
+                        const startTime = new Date(participant.started_at)
+                        updates.duration = Math.floor((finishMs - startTime.getTime()) / 1000)
+                    }
                 }
             }
 
@@ -742,9 +754,20 @@ export const sessionsApi = {
             const updates: any = { status }
 
             if (status === 'active') {
-                updates.started_at = new Date().toISOString()
+                // 🔑 FIX: Fetch server time via RPC to get accurate DB-side timestamp
+                // This eliminates client-side clock skew that causes 2s timer corruption
+                let serverTimestamp: string
+                try {
+                    const { data: serverTimeData } = await supabasePlayers.rpc('get_server_time')
+                    serverTimestamp = serverTimeData
+                        ? new Date(serverTimeData).toISOString()
+                        : new Date(getServerNow()).toISOString()
+                } catch {
+                    serverTimestamp = new Date(getServerNow()).toISOString()
+                }
+                updates.started_at = serverTimestamp
             } else if (status === 'finished') {
-                updates.ended_at = new Date().toISOString()
+                updates.ended_at = new Date(getServerNow()).toISOString()
             }
 
             const { error } = await supabasePlayers
@@ -771,7 +794,7 @@ export const sessionsApi = {
         try {
             if (!gamePin) return false
 
-            const startTime = new Date().toISOString()
+            const startTime = new Date(getServerNow()).toISOString()
             const { error } = await supabasePlayers
                 .from('sessions')
                 .update({

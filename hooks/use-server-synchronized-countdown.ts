@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { sessionsApi, isPlayersSupabaseConfigured, GameSessionB } from "@/lib/supabase-players"
+import { getServerNow, syncServerTime } from "@/lib/server-time"
 
 interface CountdownState {
   remaining: number
@@ -51,6 +52,33 @@ export function useServerSynchronizedCountdown(
   const countdownStartTimeRef = useRef<number | null>(null)
   const countdownDurationRef = useRef<number>(10)
 
+  // Use refs to avoid dependency loops in useCallback hooks
+  const onCountdownCompleteRef = useRef(onCountdownComplete)
+  const countdownRef = useRef(countdown)
+  const isConnectedRef = useRef(isConnected)
+  const lastKnownCountdownRef = useRef(lastKnownCountdown)
+  const fallbackStartTimeRef = useRef(fallbackStartTime)
+
+  useEffect(() => {
+    onCountdownCompleteRef.current = onCountdownComplete
+  }, [onCountdownComplete])
+
+  useEffect(() => {
+    countdownRef.current = countdown
+  }, [countdown])
+
+  useEffect(() => {
+    isConnectedRef.current = isConnected
+  }, [isConnected])
+
+  useEffect(() => {
+    lastKnownCountdownRef.current = lastKnownCountdown
+  }, [lastKnownCountdown])
+
+  useEffect(() => {
+    fallbackStartTimeRef.current = fallbackStartTime
+  }, [fallbackStartTime])
+
   // Calculate client time with server offset
   const getSynchronizedTime = useCallback(() => {
     return Date.now() + serverOffset
@@ -72,26 +100,26 @@ export function useServerSynchronizedCountdown(
     countdownStartTimeRef.current = countdownStart
     countdownDurationRef.current = countdownDuration
 
-    const now = Date.now()
+    // 🔑 FIX: Use server-synchronized time for accuracy
+    const now = getServerNow()
     const totalDuration = countdownDuration * 1000
     const timeSinceStart = now - countdownStart
 
     let remainingSeconds: number
-    let inDelayPeriod: boolean
+    // 🔑 FIX: Only treat as delay period if meaningfully before start (>500ms)
+    // This prevents the yellow flash when the countdown has just started
+    const inDelayPeriod = timeSinceStart < -500
 
     if (timeSinceStart < 0) {
-      // Countdown hasn't started yet
+      // Countdown hasn't started yet (or just barely started)
       remainingSeconds = countdownDuration
-      inDelayPeriod = true
     } else if (timeSinceStart >= totalDuration) {
       // Countdown finished
       remainingSeconds = 0
-      inDelayPeriod = false
     } else {
       // Active countdown
       const remainingMs = totalDuration - timeSinceStart
       remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1000))
-      inDelayPeriod = false
     }
 
     setCountdown(remainingSeconds)
@@ -102,15 +130,16 @@ export function useServerSynchronizedCountdown(
 
     // Trigger completion if countdown finished
     if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
-      onCountdownComplete?.()
+      onCountdownCompleteRef.current?.()
     }
-  }, [onCountdownComplete])
+  }, [])
 
   // 🚀 Local countdown tick (updates every second based on stored start time)
   const updateLocalCountdown = useCallback(() => {
     if (!countdownStartTimeRef.current) return
 
-    const now = Date.now()
+    // 🔑 FIX: Use server-synchronized time
+    const now = getServerNow()
     const countdownStart = countdownStartTimeRef.current
     const totalDuration = countdownDurationRef.current * 1000
     const timeSinceStart = now - countdownStart
@@ -126,6 +155,10 @@ export function useServerSynchronizedCountdown(
       remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1000))
     }
 
+    // 🔑 FIX: Update delay period based on server time too
+    const inDelayPeriod = timeSinceStart < -500
+    setIsInDelayPeriod(inDelayPeriod)
+
     // Only update if changed to avoid unnecessary re-renders
     setCountdown(prev => {
       if (prev !== remainingSeconds) {
@@ -138,10 +171,10 @@ export function useServerSynchronizedCountdown(
 
     // Trigger completion callback
     if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
-      onCountdownComplete?.()
+      onCountdownCompleteRef.current?.()
       countdownStartTimeRef.current = null // Prevent multiple calls
     }
-  }, [onCountdownComplete])
+  }, [])
 
   // Fetch countdown state from server (fallback for initial load or reconnection)
   const fetchCountdownState = useCallback(async (retryCount = 0): Promise<ServerCountdownResponse | null> => {
@@ -239,43 +272,49 @@ export function useServerSynchronizedCountdown(
     if (countdownState.isActive) {
       const newCountdown = countdownState.remaining
 
-      if (newCountdown !== countdown) {
-        setCountdown(newCountdown)
-      }
+      setCountdown(prev => {
+        if (prev !== newCountdown) {
+          return newCountdown
+        }
+        return prev
+      })
 
       setIsActive(true)
       setIsInDelayPeriod(countdownState.isInDelayPeriod || false)
 
       if (newCountdown <= 0) {
         setIsActive(false)
-        onCountdownComplete?.()
+        onCountdownCompleteRef.current?.()
       }
     } else {
       setIsActive(false)
       setCountdown(0)
       setIsInDelayPeriod(false)
-      if (countdown > 0) {
-        onCountdownComplete?.()
+      if (countdownRef.current > 0) {
+        onCountdownCompleteRef.current?.()
       }
     }
-  }, [fetchCountdownState, onCountdownComplete, countdown])
+  }, [fetchCountdownState])
 
   // Fallback countdown for poor network conditions
   const updateFallbackCountdown = useCallback(() => {
-    if (!isConnected && lastKnownCountdown > 0 && fallbackStartTime > 0) {
-      const timeSinceFallback = Date.now() - fallbackStartTime
-      const fallbackCountdown = Math.max(0, lastKnownCountdown - Math.floor(timeSinceFallback / 1000))
+    if (!isConnectedRef.current && lastKnownCountdownRef.current > 0 && fallbackStartTimeRef.current > 0) {
+      const timeSinceFallback = Date.now() - fallbackStartTimeRef.current
+      const fallbackCountdown = Math.max(0, lastKnownCountdownRef.current - Math.floor(timeSinceFallback / 1000))
 
-      if (fallbackCountdown !== countdown) {
-        setCountdown(fallbackCountdown)
-      }
+      setCountdown(prev => {
+        if (prev !== fallbackCountdown) {
+          return fallbackCountdown
+        }
+        return prev
+      })
       setIsActive(fallbackCountdown > 0)
 
       if (fallbackCountdown <= 0) {
-        onCountdownComplete?.()
+        onCountdownCompleteRef.current?.()
       }
     }
-  }, [isConnected, lastKnownCountdown, fallbackStartTime, onCountdownComplete, countdown])
+  }, [])
 
   // Reconnection logic for poor connections
   const attemptReconnection = useCallback(() => {
@@ -296,6 +335,9 @@ export function useServerSynchronizedCountdown(
 
   useEffect(() => {
     if (!roomCode) return
+
+    // 🔑 FIX: Sync server time first for accurate countdown
+    syncServerTime()
 
     // 🚀 INITIAL SYNC: Fetch once to get countdown state
     updateCountdown()
@@ -349,7 +391,7 @@ export function useServerSynchronizedCountdown(
         console.log('[ServerCountdown] 🔌 Unsubscribed from Realtime session updates')
       }
     }
-  }, [roomCode, updateCountdown, sendHeartbeat, isConnected, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
+  }, [roomCode, playerId, isConnected, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
 
   // Fallback countdown for poor network conditions
   useEffect(() => {
