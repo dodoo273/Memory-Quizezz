@@ -51,8 +51,9 @@ function formatTimeElapsed(ms: number) {
 export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy", timeElapsedMs = 0 }: MemoryGameProps) {
   const { t } = useTranslation()
 
-  const isTimeWarning = timeElapsedMs <= 30000 && timeElapsedMs > 0
-  const isTimeUp = timeElapsedMs <= 0
+  const hasTimerData = timeElapsedMs < Number.MAX_SAFE_INTEGER
+  const isTimeWarning = hasTimerData && timeElapsedMs <= 30000 && timeElapsedMs > 0
+  const isTimeUp = hasTimerData && timeElapsedMs <= 0
 
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
@@ -77,6 +78,20 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
   // Storage key for this room
   const storageKey = roomCode ? `memory-cards-state-${roomCode}` : null
 
+  const timeoutsRef = useRef<any[]>([])
+  const safeSetTimeout = (handler: () => void, delay: number) => {
+    const timer = setTimeout(handler, delay)
+    timeoutsRef.current.push(timer)
+    return timer
+  }
+
+  // Clear timeouts on unmount
+  useEffect(() => {
+    return () => {
+      timeoutsRef.current.forEach(clearTimeout)
+    }
+  }, [])
+
   // Initialize cards - load from localStorage if available
   useEffect(() => {
     // Try to load saved state from localStorage
@@ -94,6 +109,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
             setCards(parsed.cards.map((c: any) => ({
               ...c,
               isFlipped: false, // Reset flipped state
+              isHidden: c.isMatched ? true : c.isHidden, // 🔑 FIX: Hide matched cards on restore
               shuffleDelay: 0,
             })))
 
@@ -145,7 +161,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
     }
 
     // Show all cards for 3 seconds
-    const timer = setTimeout(() => {
+    const timer = safeSetTimeout(() => {
       setShowAll(false)
       setCanClick(true)
     }, 3000)
@@ -168,13 +184,13 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
     setIsShuffling(true)
     setShowShuffleText(true)
 
-    // Step 1: Flip all unmatched cards back
+    // Step 1: Flip all unmatched cards back, and hide any matched cards immediately to prevent them getting stuck
     setCards(prev => prev.map(c =>
-      c.isMatched ? c : { ...c, isFlipped: false }
+      c.isMatched ? { ...c, isHidden: true } : { ...c, isFlipped: false }
     ))
 
     // Step 2: After flip animation, calculate positions and animate shuffle
-    setTimeout(() => {
+    safeSetTimeout(() => {
       // Get current positions of all unmatched cards
       const unmatchedCardIds = cards
         .filter(c => !c.isMatched && !c.isHidden)
@@ -210,7 +226,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
       setShuffleTransforms(transforms)
 
       // Step 3: After slide animation completes, actually swap the images
-      setTimeout(() => {
+      safeSetTimeout(() => {
         setCards(prev => {
           const unmatchedCards = prev.filter(c => !c.isMatched && !c.isHidden)
           const shuffledImages = unmatchedCards
@@ -244,12 +260,12 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
     }, 500) // Wait for flip animation
 
     // Step 3.5: Hide memorize text after 1 second (but keep cards visible)
-    setTimeout(() => {
+    safeSetTimeout(() => {
       setShowMemorizeText(false)
     }, 2300) // 500ms flip + 800ms slide + 1000ms text
 
     // Step 4: Hide cards and re-enable clicking after memorization period
-    setTimeout(() => {
+    safeSetTimeout(() => {
       setShowAll(false)
       setCanClick(true)
     }, 4800) // 500ms flip + 800ms slide + 3500ms memorize
@@ -281,7 +297,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         setCombo(prev => prev + 1)
         if (combo >= 1) {
           setShowCombo({ show: true, value: combo + 1 })
-          setTimeout(() => setShowCombo({ show: false, value: 0 }), 1500)
+          safeSetTimeout(() => setShowCombo({ show: false, value: 0 }), 1500)
         }
 
         // Trigger particles
@@ -292,16 +308,16 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
           color: ['#3b82f6', '#8b5cf6', '#06b6d4', '#4ade80'][Math.floor(Math.random() * 4)]
         }))
         setParticles(prev => [...prev, ...newParticles])
-        setTimeout(() => setParticles(prev => prev.filter(p => !newParticles.includes(p))), 1000)
+        safeSetTimeout(() => setParticles(prev => prev.filter(p => !newParticles.includes(p))), 1000)
 
-        setTimeout(() => {
+        safeSetTimeout(() => {
           setCards((prev) => prev.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isMatched: true } : c)))
           setFlippedCards([])
 
           onCorrectMatch()
 
           // Setelah 1.5 detik, mulai animasi hide kartu yang sudah matched
-          setTimeout(() => {
+          safeSetTimeout(() => {
             setCards((prev) => prev.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isHidden: true } : c)))
           }, 1500)
         }, 500)
@@ -314,21 +330,21 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         // Show warning at 2 consecutive wrongs
         if (newWrongCount === 2) {
           setShowPenaltyWarning(true)
-          setTimeout(() => setShowPenaltyWarning(false), 2000)
+          safeSetTimeout(() => setShowPenaltyWarning(false), 2000)
         }
 
-        setTimeout(() => {
+        safeSetTimeout(() => {
           setShakingCards([firstId, secondId])
-          setTimeout(() => setShakingCards([]), 500)
+          safeSetTimeout(() => setShakingCards([]), 500)
         }, 300)
 
-        setTimeout(() => {
+        safeSetTimeout(() => {
           setCards((prev) => prev.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c)))
           setFlippedCards([])
 
           // 🌀 PENALTY: Trigger shuffle at 3 consecutive wrongs
           if (newWrongCount >= 3) {
-            setTimeout(() => {
+            safeSetTimeout(() => {
               triggerShuffle()
             }, 300)
           }
