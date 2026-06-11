@@ -1128,7 +1128,7 @@ function LobbyPageContent() {
                 </div>
 
                 {/* DESKTOP/TABLET LAYOUT */}
-                <div className="hidden min-[500px]:block space-y-4">
+                <div className="hidden md:block space-y-4">
                   <div className="bg-white border-2 border-black rounded py-2 px-2 relative flex items-center justify-center min-h-[120px] overflow-hidden">
                     <button
                       onClick={copyRoomCode}
@@ -1181,7 +1181,7 @@ function LobbyPageContent() {
                 </div>
 
                 {/* MOBILE LAYOUT */}
-                <div className="block min-[500px]:hidden space-y-2">
+                <div className="block md:hidden space-y-2">
                   <div className="flex gap-2 items-stretch h-[70px]">
                     <div className="bg-white border-2 border-black rounded relative flex items-center justify-center flex-1 overflow-hidden">
                       <button
@@ -1357,18 +1357,18 @@ function LobbyPageContent() {
                             if (quizId) localStorage.setItem("selectedQuizId", quizId)
                             handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
                           }}
-                          className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-0 min-[500px]:px-5 w-10 h-10 min-[500px]:w-auto min-[500px]:h-auto min-[500px]:py-3 flex items-center justify-center gap-1.5 min-[500px]:gap-2.5 animate-pulse"
+                          className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-0 md:px-5 w-10 h-10 md:w-auto md:h-auto md:py-3 flex items-center justify-center gap-1.5 md:gap-2.5 animate-pulse"
                           style={{ animationDuration: '3s' }}
                         >
-                          <LogOut className="h-5 w-5 min-[500px]:h-4 min-[500px]:w-4 shrink-0" />
-                          <span className="pixel-font text-xs whitespace-nowrap hidden min-[500px]:inline">{t('lobby.exitRoom')}</span>
+                          <LogOut className="h-5 w-5 md:h-4 md:w-4 shrink-0" />
+                          <span className="pixel-font text-xs whitespace-nowrap hidden md:inline">{t('lobby.exitRoom')}</span>
                         </button>
                       </div>
                     )}
 
                     {/* START BUTTON (Hidden on mobile) */}
                     {currentRoom && !gameStarted && (
-                      <div className="relative pixel-button-container hidden min-[500px]:block flex-initial">
+                      <div className="relative pixel-button-container hidden md:block flex-initial">
                         <div className="absolute inset-0 bg-linear-to-br from-purple-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                         <button
                           onClick={() => startGame()}
@@ -1407,9 +1407,9 @@ function LobbyPageContent() {
                           {hostId && (
                             <button
                               onClick={(e) => { e.stopPropagation(); setPlayerToKick(player); setShowKickDialog(true) }}
-                              className="absolute -top-1 -right-1 flex items-center justify-center z-10 p-1 min-w-0 min-h-0 bg-transparent border-transparent sm:p-0 sm:w-5 sm:h-5 sm:bg-red-500 sm:border-solid sm:border sm:border-black sm:rounded-full sm:hover:bg-red-600 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-150"
+                              className="absolute top-1 right-1 lg:-top-1 lg:-right-1 flex items-center justify-center z-10 p-1 min-w-0 min-h-0 bg-transparent border-transparent lg:p-0 lg:w-5 lg:h-5 lg:bg-red-500 lg:border-solid lg:border lg:border-black lg:rounded-full lg:hover:bg-red-600 lg:opacity-0 lg:group-hover:opacity-100 transition-all duration-150"
                             >
-                              <X className="h-4 w-4 text-black drop-shadow-md sm:drop-shadow-none sm:h-3 sm:w-3 sm:text-white" />
+                              <X className="h-4 w-4 text-black drop-shadow-md lg:drop-shadow-none lg:h-3 lg:w-3 lg:text-white" />
                             </button>
                           )}
                           <div className="flex flex-col items-center gap-1 w-full">
@@ -1443,8 +1443,8 @@ function LobbyPageContent() {
 
       {/* Invite Friends Dialog */}
       <Dialog open={inviteFriendsOpen} onOpenChange={setInviteFriendsOpen}>
-        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
-          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
+        <DialogContent className="w-[95vw] sm:w-[448px] bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
+          <div className="w-full h-[480px] max-h-[85vh] flex flex-col relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
             <button
               onClick={() => setInviteFriendsOpen(false)}
               className="absolute top-2 right-2 sm:top-3 sm:right-3 text-white/70 hover:text-white transition-colors z-10"
@@ -1452,7 +1452,7 @@ function LobbyPageContent() {
               <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            <div className="text-center mb-3 sm:mb-4">
+            <div className="text-center mb-3 sm:mb-4 shrink-0">
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-2 sm:mb-3">
                 <UserPlus className="h-6 w-6 sm:h-8 sm:w-8 text-blue-600" />
               </div>
@@ -1460,7 +1460,7 @@ function LobbyPageContent() {
               <p className="text-white/80 text-[10px] sm:text-xs pixel-font-sm px-2">{t('friends.inviteDesc')}</p>
             </div>
 
-            <div className="mb-3">
+            <div className="mb-3 shrink-0">
               <div className="relative">
                 <Input
                   type="text"
@@ -1473,7 +1473,7 @@ function LobbyPageContent() {
               </div>
             </div>
 
-            <div className="space-y-3 max-h-[50vh] sm:max-h-[400px] overflow-y-auto px-1">
+            <div className={`max-h-[40vh] sm:max-h-[400px] overflow-y-auto px-1 flex-1 min-h-0 ${loadingFriends ? 'flex flex-col items-center justify-center' : 'space-y-3'}`}>
               {loadingFriends ? (
                 <div className="text-center py-8">
                   <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -1507,7 +1507,7 @@ function LobbyPageContent() {
                         <TooltipProvider delayDuration={200}>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default">{truncateText(friendName, 25)}</p>
+                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default max-w-[100px] min-[400px]:max-w-[140px] sm:max-w-none">{truncateText(friendName, 25)}</p>
                             </TooltipTrigger>
                             <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-[10px] sm:text-xs z-[100]">
                               {friendName}
@@ -1538,8 +1538,8 @@ function LobbyPageContent() {
 
       {/* Invite Groups Dialog */}
       <Dialog open={inviteGroupsOpen} onOpenChange={setInviteGroupsOpen}>
-        <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
-          <div className="relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
+        <DialogContent className="w-[95vw] sm:w-[448px] bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden mx-auto">
+          <div className="w-full h-[480px] max-h-[85vh] flex flex-col relative bg-linear-to-br from-blue-500 to-cyan-600 rounded-lg border-4 border-black shadow-2xl p-3 sm:p-6">
             <button
               onClick={() => setInviteGroupsOpen(false)}
               className="absolute top-2 right-2 sm:top-3 sm:right-3 text-white/70 hover:text-white transition-colors z-10"
@@ -1547,7 +1547,7 @@ function LobbyPageContent() {
               <X className="h-4 w-4 sm:h-5 sm:w-5" />
             </button>
 
-            <div className="text-center mb-3 sm:mb-4">
+            <div className="text-center mb-3 sm:mb-4 shrink-0">
               <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-2 sm:mb-3">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -1573,7 +1573,7 @@ function LobbyPageContent() {
               <p className="text-white/80 text-[10px] sm:text-xs pixel-font-sm px-2">{t('groups.inviteDesc')}</p>
             </div>
 
-            <div className="mb-3">
+            <div className="mb-3 shrink-0">
               <div className="relative">
                 <Input
                   type="text"
@@ -1586,7 +1586,7 @@ function LobbyPageContent() {
               </div>
             </div>
 
-            <div className="space-y-3 max-h-[50vh] sm:max-h-[400px] overflow-y-auto px-1">
+            <div className={`max-h-[40vh] sm:max-h-[400px] overflow-y-auto px-1 flex-1 min-h-0 ${loadingGroups ? 'flex flex-col items-center justify-center' : 'space-y-3'}`}>
               {loadingGroups ? (
                 <div className="text-center py-8">
                   <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin mx-auto"></div>
@@ -1608,7 +1608,7 @@ function LobbyPageContent() {
                         <TooltipProvider delayDuration={200}>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default">{truncateText(group.name, 25)}</p>
+                              <p className="text-white font-bold text-xs sm:text-sm pixel-font truncate cursor-default max-w-[100px] min-[400px]:max-w-[140px] sm:max-w-none">{truncateText(group.name, 25)}</p>
                             </TooltipTrigger>
                             <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-[10px] sm:text-xs z-[100]">
                               {group.name}
@@ -1657,7 +1657,7 @@ function LobbyPageContent() {
               )}
             </div>
 
-            <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg">
+            <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg shrink-0">
               <p className="text-white/60 text-[8px] text-center pixel-font">{t('groups.inviteNote')}</p>
             </div>
           </div>

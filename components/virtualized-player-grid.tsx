@@ -109,11 +109,11 @@ const PlayerCard = React.memo(({
 
             <div className="flex items-center gap-2">
                 {/* Avatar */}
-                <div className="w-8 h-8 shrink-0 overflow-hidden rounded">
+                <div className="w-8 h-8 shrink-0">
                     <RobustGoogleAvatar
                         avatarUrl={player.avatar}
                         alt={`${player.nickname} avatar`}
-                        className="w-full h-full"
+                        className="!w-full !h-full"
                         width={32}
                         height={32}
                     />
@@ -121,14 +121,18 @@ const PlayerCard = React.memo(({
 
                 {/* Player Info */}
                 <div className="flex-1 min-w-0">
-                    <div className="font-bold text-black text-xs">
-                        <PlayerName
-                            name={player.nickname}
-                            fullname={player.fullname}
-                            className="pixel-font-sm text-xs sm:text-sm truncate w-full"
-                        />
-                        {isCurrentPlayer && <span className="text-blue-600 ml-1">({t('waitingRoom.you')})</span>}
-                        {player.isHost && <span className="text-orange-600 ml-1">({t('waitingRoom.host')})</span>}
+                    <div className="font-bold text-black text-xs flex items-center justify-between gap-1 min-w-0 w-full">
+                        <div className="flex-1 min-w-0">
+                            <PlayerName
+                                name={player.nickname}
+                                fullname={player.fullname}
+                                className="pixel-font-sm text-xs sm:text-sm truncate"
+                            />
+                        </div>
+                        <div className="flex items-center gap-1 shrink-0">
+                            {isCurrentPlayer && <span className="text-blue-600 ml-1 shrink-0">({t('waitingRoom.you')})</span>}
+                            {player.isHost && <span className="text-orange-600 ml-1 shrink-0">({t('waitingRoom.host')})</span>}
+                        </div>
                     </div>
 
                     {showScores && (
@@ -280,28 +284,32 @@ export function VirtualizedPlayerList({
                             `}
                         >
                             <div className="flex items-center gap-2 sm:gap-3">
-                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
+                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0">
                                     <RobustGoogleAvatar
                                         avatarUrl={player.avatar}
                                         alt={`${player.nickname} avatar`}
-                                        className="w-full h-full"
+                                        className="!w-full !h-full"
                                         width={40}
                                         height={40}
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center gap-1 min-w-0">
-                                        <PlayerName
-                                            name={player.nickname}
-                                            fullname={player.fullname}
-                                            className="truncate"
-                                        />
-                                        {isCurrentPlayer && (
-                                            <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
-                                        )}
-                                        {player.isHost && (
-                                            <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
-                                        )}
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center justify-between gap-1 min-w-0 w-full">
+                                        <div className="flex-1 min-w-0">
+                                            <PlayerName
+                                                name={player.nickname}
+                                                fullname={player.fullname}
+                                                className="truncate"
+                                            />
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            {isCurrentPlayer && (
+                                                <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
+                                            )}
+                                            {player.isHost && (
+                                                <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -333,28 +341,32 @@ export function VirtualizedPlayerList({
                             `}
                         >
                             <div className="flex items-center gap-2 sm:gap-3">
-                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 overflow-hidden">
+                                <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0">
                                     <RobustGoogleAvatar
                                         avatarUrl={player.avatar}
                                         alt={`${player.nickname} avatar`}
-                                        className="w-full h-full"
+                                        className="!w-full !h-full"
                                         width={40}
                                         height={40}
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center gap-1 min-w-0">
-                                        <PlayerName
-                                            name={player.nickname}
-                                            fullname={player.fullname}
-                                            className="truncate"
-                                        />
-                                        {isCurrentPlayer && (
-                                            <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
-                                        )}
-                                        {player.isHost && (
-                                            <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
-                                        )}
+                                    <div className="font-bold text-black pixel-font-sm text-xs sm:text-sm flex items-center justify-between gap-1 min-w-0 w-full">
+                                        <div className="flex-1 min-w-0">
+                                            <PlayerName
+                                                name={player.nickname}
+                                                fullname={player.fullname}
+                                                className="truncate"
+                                            />
+                                        </div>
+                                        <div className="flex items-center gap-1 shrink-0">
+                                            {isCurrentPlayer && (
+                                                <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
+                                            )}
+                                            {player.isHost && (
+                                                <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -363,10 +375,6 @@ export function VirtualizedPlayerList({
                 })}
             </div>
 
-            {/* Player count indicator */}
-            <div className="text-center mt-3 pt-1 text-xs text-white">
-                {players.length} {t('waitingRoom.playersInRoom')}
-            </div>
         </div>
     )
 }
