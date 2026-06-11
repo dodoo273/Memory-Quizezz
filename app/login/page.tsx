@@ -346,7 +346,7 @@ export default function LoginPage() {
                     <p className="text-white text-[10px] pixel-font">
                       {t('login.noAccount')}{" "}
                       <a
-                        href="https://gameforsmart2025.vercel.app/auth/register"
+                        href="https://gameforsmart.com/register"
                         className="text-cyan-400 hover:text-cyan-300 font-bold hover:underline transition-colors"
                       >
                         {t('login.register')}
