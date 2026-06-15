@@ -6,6 +6,7 @@ import { MemoryGame } from "@/components/memory-game"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Target } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
+import { supabaseRoomManager } from "@/lib/supabase-room-manager"
 import { useRoom } from "@/hooks/use-room"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import {
@@ -110,35 +111,43 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   useEffect(() => {
     if (!playerId || !params.roomCode) return
 
-    const sendPhaseUpdate = () => {
+    const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+    const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+
+    // 1. Update phase to GAME in database
+    const updateDbPhase = async () => {
       try {
-        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
-        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
-        broadcastChannel.subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            broadcastChannel.send({
-              type: 'broadcast',
-              event: 'progress-update',
-              payload: {
-                playerId,
-                updateData: {
-                  nickname: playerData?.nickname || (typeof window !== 'undefined' && localStorage.getItem("currentPlayer") ? JSON.parse(localStorage.getItem("currentPlayer") || "{}").nickname : ""),
-                  phase: "GAME"
-                },
-                timestamp: Date.now()
-              }
-            }).catch(e => console.error('[Memory Challenge] Error sending phase broadcast:', e))
-              .finally(() => {
-                client.removeChannel(broadcastChannel)
-              })
-          }
+        await supabaseRoomManager.updateGameProgress(params.roomCode, playerId, {
+          phase: "GAME"
         })
-      } catch (e) {
-        console.error('[Memory Challenge] Phase broadcast fail error:', e)
+      } catch (dbError) {
+        console.warn('[Memory Challenge] Failed to update phase in DB:', dbError)
       }
     }
+    updateDbPhase()
 
-    sendPhaseUpdate()
+    // 2. Broadcast phase to Host
+    broadcastChannel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        const nickname = playerData?.nickname || (typeof window !== 'undefined' && localStorage.getItem("currentPlayer") ? JSON.parse(localStorage.getItem("currentPlayer") || "{}").nickname : "")
+        broadcastChannel.send({
+          type: 'broadcast',
+          event: 'progress-update',
+          payload: {
+            playerId,
+            updateData: {
+              nickname,
+              phase: "GAME"
+            },
+            timestamp: Date.now()
+          }
+        }).catch(e => console.error('[Memory Challenge] Error sending phase broadcast:', e))
+      }
+    })
+
+    return () => {
+      client.removeChannel(broadcastChannel)
+    }
   }, [playerId, params.roomCode, playerData])
 
   // 🔒 PROTECTION: Prevent back button / navigation until game is completed
@@ -563,7 +572,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
             />
           </div>
         ) : (
-          <div className="max-w-md mx-auto text-center animate-fade-in-up">
+          <div className="max-w-md mx-auto text-center animate-fade-in-up min-h-[70vh] flex flex-col items-center justify-center">
             <div className="relative inline-block mb-6">
               <div className="absolute inset-0 bg-yellow-400 blur-xl opacity-50 animate-pulse"></div>
               <div className="w-24 h-24 bg-linear-to-br from-yellow-300 to-orange-500 rounded-2xl flex items-center justify-center border-4 border-white shadow-2xl relative z-10 mx-auto rotate-3">

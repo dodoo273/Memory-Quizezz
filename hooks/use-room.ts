@@ -17,6 +17,8 @@ export function useRoom(roomCode: string | null) {
       return
     }
 
+    setLoading(true)
+
     // Load room immediately without delay
     const loadRoom = async () => {
       try {
@@ -70,6 +72,7 @@ export function useRoom(roomCode: string | null) {
                     questionsAnswered: Math.max(newPlayer.questionsAnswered || 0, oldPlayer.questionsAnswered || 0),
                     currentQuestion: Math.max(newPlayer.currentQuestion || 0, oldPlayer.currentQuestion || 0),
                     correctAnswers: Math.max(newPlayer.correctAnswers || 0, oldPlayer.correctAnswers || 0),
+                    phase: newPlayer.phase || oldPlayer.phase,
                   }
                 }
                 return newPlayer
@@ -156,6 +159,7 @@ export function useRoom(roomCode: string | null) {
                     questionsAnswered: Math.max(polledPlayer.questionsAnswered || 0, currentPlayer.questionsAnswered || 0),
                     currentQuestion: Math.max(polledPlayer.currentQuestion || 0, currentPlayer.currentQuestion || 0),
                     correctAnswers: Math.max(polledPlayer.correctAnswers || 0, currentPlayer.correctAnswers || 0),
+                    phase: polledPlayer.phase || currentPlayer.phase,
                   }
                 }
                 return polledPlayer

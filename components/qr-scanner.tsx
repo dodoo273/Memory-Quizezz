@@ -22,113 +22,7 @@ function isMobileDevice(): boolean {
   return false
 }
 
-/**
- * Cari constraint / deviceId yang benar-benar bisa dibuka getUserMedia.
- * Laptop sering gagal dengan facingMode "user" saja; mobile butuh fallback ke user jika environment tidak ada.
- */
-async function resolveWorkingCameraInput(): Promise<string | MediaTrackConstraints> {
-  const mobile = isMobileDevice()
 
-  const tryGetUserMedia = async (video: MediaTrackConstraints | true): Promise<MediaTrackConstraints | string> => {
-    const videoConstraint = video === true ? true : video
-    const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraint, audio: false })
-    const track = stream.getVideoTracks()[0]
-    const deviceId = track?.getSettings?.().deviceId
-    stream.getTracks().forEach((t) => t.stop())
-
-    /** Html5Qrcode lebih stabil dengan deviceId konkret (bukan hanya facingMode). */
-    if (deviceId) {
-      return { deviceId: { exact: deviceId } }
-    }
-
-    if (video === true) {
-      return { video: true } as unknown as MediaTrackConstraints
-    }
-
-    const v = video as MediaTrackConstraints
-    if (v.deviceId && typeof v.deviceId === "object" && "exact" in v.deviceId) {
-      return { deviceId: v.deviceId }
-    }
-    if (typeof v.deviceId === "string") return { deviceId: { exact: v.deviceId } }
-    if (v.facingMode) {
-      const fm = v.facingMode as string | { ideal?: string; exact?: string }
-      if (typeof fm === "string") return { facingMode: fm }
-      if (typeof fm === "object" && fm.ideal) return { facingMode: { ideal: fm.ideal } }
-      if (typeof fm === "object" && fm.exact) return { facingMode: { exact: fm.exact } }
-    }
-    return v
-  }
-
-  const attempts: (MediaTrackConstraints | true)[] = []
-
-  if (mobile) {
-    attempts.push(
-      { facingMode: { ideal: "environment" } },
-      { facingMode: "environment" },
-      { facingMode: { ideal: "user" } },
-      { facingMode: "user" },
-      true
-    )
-  } else {
-    /** Laptop: default camera (biasanya webcam) sering lebih andal daripada facingMode. */
-    attempts.push(
-      true,
-      { facingMode: { ideal: "user" } },
-      { facingMode: "user" },
-      { facingMode: { ideal: "environment" } },
-      { facingMode: "environment" }
-    )
-  }
-
-  for (const video of attempts) {
-    try {
-      return await tryGetUserMedia(video)
-    } catch {
-      // next
-    }
-  }
-
-  let devices: { id: string; label: string }[] = []
-  try {
-    devices = await Html5Qrcode.getCameras()
-  } catch {
-    devices = []
-  }
-
-  if (mobile && devices.length > 0) {
-    const byLabel = (re: RegExp) => devices.find((d) => re.test(d.label))
-    const back =
-      byLabel(/back|rear|environment|wide|world|ultra/i) ||
-      devices[devices.length - 1]
-    try {
-      return await tryGetUserMedia({ deviceId: { exact: back.id } })
-    } catch {
-      // fall through
-    }
-  }
-
-  if (!mobile && devices.length > 0) {
-    const byLabel = (re: RegExp) => devices.find((d) => re.test(d.label))
-    const front =
-      byLabel(/front|user|facetime|selfie|built-in|integrated|hd|webcam|usb.*camera/i) ||
-      devices[0]
-    try {
-      return await tryGetUserMedia({ deviceId: { exact: front.id } })
-    } catch {
-      // fall through
-    }
-  }
-
-  for (const d of devices) {
-    try {
-      return await tryGetUserMedia({ deviceId: { exact: d.id } })
-    } catch {
-      // next device
-    }
-  }
-
-  throw new Error("NO_CAMERA")
-}
 
 /** Biarkan browser commit layout agar #qr-reader punya ukuran sebelum start scanner */
 function waitForLayout(): Promise<void> {
@@ -210,33 +104,65 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
         })
         scannerRef.current = html5QrCode
 
-        const cameraInput = await resolveWorkingCameraInput()
         if (cancelled) {
           await cleanupScanner()
           return
         }
 
-        await html5QrCode.start(
-          cameraInput,
-          {
-            fps: 15,
-            qrbox: (viewfinderWidth, viewfinderHeight) => {
-              const minEdge = Math.min(viewfinderWidth, viewfinderHeight)
-              const size = Math.floor(Math.min(280, minEdge * 0.75))
-              return { width: size, height: size }
+        const mobile = isMobileDevice()
+        const primaryConfig = mobile ? { facingMode: "environment" } : { facingMode: "user" }
+        const secondaryConfig = mobile ? { facingMode: "user" } : { facingMode: "environment" }
+
+        const startScanner = async (config: any) => {
+          return html5QrCode.start(
+            config,
+            {
+              fps: 15,
+              qrbox: (viewfinderWidth, viewfinderHeight) => {
+                const minEdge = Math.min(viewfinderWidth, viewfinderHeight)
+                const size = Math.floor(Math.min(280, minEdge * 0.75))
+                return { width: size, height: size }
+              },
+              aspectRatio: 1
             },
-            /** 1:1 — selaras dengan frame scan & menghindari letterbox hitam (16:9 di laptop). */
-            aspectRatio: 1
-          },
-          (decodedText) => {
-            if (!isStoppingRef.current) {
-              onScanRef.current(decodedText)
+            (decodedText) => {
+              if (!isStoppingRef.current) {
+                onScanRef.current(decodedText)
+              }
+            },
+            () => {
+              /* scan frame — abaikan */
             }
-          },
-          () => {
-            /* scan frame — abaikan */
+          )
+        }
+
+        try {
+          await startScanner(primaryConfig)
+        } catch (firstErr) {
+          console.warn("[QR Scanner] Primary configuration failed, trying secondary configuration:", firstErr)
+          if (cancelled) {
+            await cleanupScanner()
+            return
           }
-        )
+          try {
+            await startScanner(secondaryConfig)
+          } catch (secondErr) {
+            console.warn("[QR Scanner] Secondary configuration failed, trying devices query:", secondErr)
+            if (cancelled) {
+              await cleanupScanner()
+              return
+            }
+            // Get available cameras list and try the first back camera, otherwise first camera
+            const devices = await Html5Qrcode.getCameras().catch(() => [])
+            if (devices && devices.length > 0) {
+              const backCamera = devices.find(d => /back|rear|environment/i.test(d.label))
+              const targetCameraId = backCamera ? backCamera.id : devices[0].id
+              await startScanner(targetCameraId)
+            } else {
+              throw new Error("NO_CAMERA")
+            }
+          }
+        }
 
         if (cancelled) {
           await cleanupScanner()

@@ -74,9 +74,14 @@ function JoinPageContent() {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      router.push('/login?redirect=/join')
+      const roomFromUrl = searchParams.get("room")
+      if (roomFromUrl) {
+        router.push(`/login?redirect=/join&room=${roomFromUrl.toUpperCase()}`)
+      } else {
+        router.push('/login?redirect=/join')
+      }
     }
-  }, [authLoading, isAuthenticated, router])
+  }, [authLoading, isAuthenticated, router, searchParams])
 
   useEffect(() => {
     const roomFromUrl = searchParams.get("room")
@@ -133,21 +138,10 @@ function JoinPageContent() {
   }, [authLoading, isAuthenticated, userProfile, userChangedAvatar])
 
   const extractRoomCodeFromUrl = (url: string): string => {
-    try {
-      const urlObj = new URL(url)
-      const roomParam = urlObj.searchParams.get('room')
-      if (roomParam) {
-        return roomParam.toUpperCase()
-      }
-      const pathParts = urlObj.pathname.split('/')
-      const lastPart = pathParts[pathParts.length - 1]
-      if (lastPart && lastPart.length === 6 && /^[A-Z0-9]+$/.test(lastPart)) {
-        return lastPart.toUpperCase()
-      }
-    } catch (error) {
-      if (url.length === 6 && /^[A-Z0-9]+$/.test(url)) {
-        return url.toUpperCase()
-      }
+    if (!url) return ""
+    const match = url.match(/\b\d{6}\b/)
+    if (match) {
+      return match[0]
     }
     return ""
   }
@@ -183,12 +177,17 @@ function JoinPageContent() {
     setRoomCodeError("")
     setRoomError("")
 
+    const activeCode = (codeToJoin || roomCode).trim().toUpperCase()
+
     if (!isAuthenticated) {
-      router.push('/login?redirect=/join')
+      if (activeCode) {
+        router.push(`/login?redirect=/join&room=${activeCode}`)
+      } else {
+        router.push('/login?redirect=/join')
+      }
       return
     }
 
-    const activeCode = (codeToJoin || roomCode).trim().toUpperCase()
     const activeAvatar = avatarToUse || selectedAvatar || "/ava1.webp"
 
     if (!activeCode) {

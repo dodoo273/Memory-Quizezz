@@ -401,39 +401,46 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   useEffect(() => {
     if (!playerId || !params.roomCode || !questionsAnsweredInitialized) return
 
-    const sendPhaseUpdate = () => {
+    const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+    const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+
+    // 1. Update phase to QUIZ in database
+    const updateDbPhase = async () => {
       try {
-        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
-        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
-        broadcastChannel.subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            broadcastChannel.send({
-              type: 'broadcast',
-              event: 'progress-update',
-              payload: {
-                playerId,
-                updateData: {
-                  nickname: playerData?.nickname,
-                  quizScore: score,
-                  questionsAnswered: questionsAnswered,
-                  currentQuestion: currentQuestion + 1,
-                  correctAnswers: correctAnswers,
-                  phase: "QUIZ"
-                },
-                timestamp: Date.now()
-              }
-            }).catch(e => console.error('[Quiz] Error sending phase broadcast:', e))
-              .finally(() => {
-                client.removeChannel(broadcastChannel)
-              })
-          }
+        await supabaseRoomManager.updateGameProgress(params.roomCode, playerId, {
+          phase: "QUIZ"
         })
-      } catch (e) {
-        console.error('[Quiz] Phase broadcast fail error:', e)
+      } catch (dbError) {
+        console.warn('[Quiz] Failed to update phase in DB:', dbError)
       }
     }
+    updateDbPhase()
 
-    sendPhaseUpdate()
+    // 2. Broadcast phase to Host
+    broadcastChannel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        broadcastChannel.send({
+          type: 'broadcast',
+          event: 'progress-update',
+          payload: {
+            playerId,
+            updateData: {
+              nickname: playerData?.nickname,
+              quizScore: score,
+              questionsAnswered: questionsAnswered,
+              currentQuestion: currentQuestion + 1,
+              correctAnswers: correctAnswers,
+              phase: "QUIZ"
+            },
+            timestamp: Date.now()
+          }
+        }).catch(e => console.error('[Quiz] Error sending phase broadcast:', e))
+      }
+    })
+
+    return () => {
+      client.removeChannel(broadcastChannel)
+    }
   }, [playerId, params.roomCode, questionsAnsweredInitialized, playerData])
 
   // CRITICAL: Real-time sync with race condition fix
@@ -1073,7 +1080,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             currentQuestion: progressData.currentQuestion,
             correctAnswers: progressData.correctAnswers,
             quizScore: progressData.quizScore,
-            questionsAnswered: progressData.questionsAnswered
+            questionsAnswered: progressData.questionsAnswered,
+            phase: "GAME"
           })
         } catch (error) {
           console.error("[Quiz] ❌ Error saving progress to Supabase:", error)
@@ -1548,8 +1556,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   {/* Render Text if valid (and not just an image URL) */}
                   {/* SCROLLABLE ONLY HERE */}
                   {!isImageUrl(question.question) && (
-                    <div className={needsScrollableContainer(question.question) ? 'max-h-48 overflow-y-auto custom-scrollbar px-2' : 'px-2'}>
-                      <h2 className={`font-bold text-white mb-3 leading-relaxed ${getQuestionFontSize(question.question)}`}>
+                    <div className={needsScrollableContainer(question.question) ? 'max-h-48 overflow-y-auto custom-scrollbar px-2 w-full' : 'px-2 w-full'}>
+                      <h2 className={`font-bold text-white mb-3 leading-relaxed break-words text-center ${getQuestionFontSize(question.question)}`}>
                         {question.question}
                       </h2>
                     </div>
@@ -1591,7 +1599,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                           {String.fromCharCode(65 + index)}
                         </div>
                         {/* Option Rendering Logic */}
-                        <div className="flex-1 flex flex-col justify-start gap-2">
+                        <div className="flex-1 flex flex-col justify-start gap-2 min-w-0">
                           {/* Render Image if exists (either in object.image OR if the string option is an URL) */}
                           {(() => {
                             const imgUrl = typeof option === 'object' ? option.image : (isImageUrl(option) ? option : null)
@@ -1622,7 +1630,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
                             // Display text if it's NOT just an image URL, or if it's an object with explicit text
                             if (text && (!isImg || (typeof option === 'object' && (option as any).text))) {
-                              return <span className={`font-medium ${getOptionFontSize(text)}`}>{text}</span>
+                              return <span className={`font-medium break-words text-left ${getOptionFontSize(text)}`}>{text}</span>
                             }
                             return null
                           })()}
