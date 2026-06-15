@@ -226,6 +226,18 @@ function JoinPageContent() {
       return
     }
 
+    // Cek proteksi kompetisi — jika allowedUserIds ada, selalu enforce whitelist
+    if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
+      const profileId = userProfile?.id;
+      if (!profileId || !room.allowedUserIds.includes(profileId)) {
+        setRoomError(t('join.notRegistered') || "Access Denied: You are not registered in this competition. Only registered participants can join.");
+        setIsJoining(false);
+        setHasClickedJoin(false);
+        setShowAutoJoinScreen(false);
+        return;
+      }
+    }
+
     const existingPlayer = room.players.find((p: any) =>
       p.nickname === displayName.trim() && p.avatar === activeAvatar
     )

@@ -39,6 +39,8 @@ export interface Room {
   quizId?: string
   quizTitle?: string
   questions?: any[]
+  competitionId?: string
+  allowedUserIds?: string[]
 }
 
 class SupabaseRoomManager {
@@ -379,7 +381,9 @@ class SupabaseRoomManager {
       countdownDuration: 10,
       quizId: sessionData.quiz_id,
       quizTitle: quizTitle,
-      questions: sessionData.current_questions || []
+      questions: sessionData.current_questions || [],
+      competitionId: sessionData.competition_id || undefined,
+      allowedUserIds: sessionData.allowed_user_ids || undefined
     }
   }
 
@@ -491,7 +495,9 @@ class SupabaseRoomManager {
         countdownDuration: 10,
         quizId: sessionData.quiz_id || undefined,
         quizTitle: quizTitle,
-        questions: sessionData.current_questions || []
+        questions: sessionData.current_questions || [],
+        competitionId: sessionData.competition_id || undefined,
+        allowedUserIds: sessionData.allowed_user_ids || undefined
       }
     } catch (error) {
       console.error('[SupabaseRoomManager] Error getting room:', error)
