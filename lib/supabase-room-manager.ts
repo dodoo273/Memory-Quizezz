@@ -1471,6 +1471,7 @@ class SupabaseRoomManager {
         correct_matches: number
         last_updated: string
       }
+      phase?: string
     }
   ): Promise<boolean> {
     try {
@@ -1542,6 +1543,13 @@ class SupabaseRoomManager {
         // Deep compare for object
         if (JSON.stringify(currentPlayer.memory_progress) !== JSON.stringify(progress.memoryProgress)) {
           currentPlayer.memory_progress = progress.memoryProgress
+          hasChanged = true
+        }
+      }
+
+      if (progress.phase !== undefined) {
+        if (currentPlayer.phase !== progress.phase) {
+          currentPlayer.phase = progress.phase
           hasChanged = true
         }
       }

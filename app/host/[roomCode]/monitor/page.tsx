@@ -316,11 +316,13 @@ function MonitorPageContent() {
           nonHostPlayers.every((player) => hasCompletedAllQuizQuestions(player, currentRoom))
 
         if (allPlayersCompleted && !redirecting && !lastVerifiedCompletion) {
-          console.log('[Monitor] 🎮 Polling detected all players completed! Triggering game end...')
+          console.log('[Monitor] 🎮 Polling detected all players completed! Delaying game end to show 5/5...')
 
           setLastVerifiedCompletion(true)
-          setRedirecting(true)
-          void finishGame('pollingComplete')
+          setTimeout(() => {
+            setRedirecting(true)
+            void finishGame('pollingComplete')
+          }, 2000)
         }
       } catch (error) {
         console.error('[Monitor] Error in player completion polling:', error)
@@ -480,8 +482,10 @@ function MonitorPageContent() {
         }
 
         setLastVerifiedCompletion(true)
-        setRedirecting(true)
-        verifyAndForceFinish()
+        setTimeout(() => {
+          setRedirecting(true)
+          verifyAndForceFinish()
+        }, 2000)
       }
     }
   }, [room, isHost, isHostDetected, redirecting, roomCode, forceRefresh, lastVerifiedCompletion, router])
