@@ -1081,9 +1081,6 @@ function LobbyPageContent() {
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      {showQRModal && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-md z-40" />
-      )}
 
       <div className={`absolute inset-0 opacity-20 ${showQRModal ? 'blur-md' : ''}`}>
         <div className="pixel-grid"></div>
@@ -1242,40 +1239,6 @@ function LobbyPageContent() {
                     </div>
                   )}
                 </div>
-
-                <Dialog open={showQRModal} onOpenChange={setShowQRModal}>
-                  <DialogContent className="max-w-fit w-auto h-auto z-50 bg-transparent border-none shadow-none p-0 overflow-hidden">
-                    <DialogTitle className="sr-only">QR Code</DialogTitle>
-                    <div
-                      className="flex justify-center items-center p-2 sm:p-4"
-                      onClick={() => setShowQRModal(false)}
-                    >
-                      {/* KONTAINER QR DI DALAM MODAL - DIPERBAIKI UNTUK MOBILE */}
-                      <div
-                        className="bg-white p-1 sm:p-5 rounded-xl max-w-[90vw] max-h-[90vh] flex items-center justify-center"
-                        onClick={async (e) => {
-                          if (qrFullscreenFailed) return
-                          e.stopPropagation()
-                          await requestFullscreenForQr()
-                        }}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            void requestFullscreenForQr()
-                          }
-                        }}
-                        ref={qrFullscreenElRef}
-                      >
-                        <QRCodeSVG
-                          value={joinUrl}
-                          size={typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.75, window.innerHeight * 0.75, 300) : 300}
-                        />
-                      </div>
-                    </div>
-                  </DialogContent>
-                </Dialog>
               </div>
             </div>
           </div>
@@ -1705,7 +1668,28 @@ function LobbyPageContent() {
         duration={3000}
       />
 
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden lg:block" />
+      {!showQRModal && (
+        <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden lg:block" />
+      )}
+
+      {showQRModal && (
+        <div
+          className="fixed inset-0 bg-black z-[100] flex flex-col justify-center items-center p-4 cursor-pointer select-none animate-in fade-in duration-200"
+          onClick={() => setShowQRModal(false)}
+        >
+          <div
+            className="bg-white p-3 sm:p-4 rounded-2xl max-w-[90vw] max-h-[90vh] flex items-center justify-center shadow-2xl animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <QRCodeSVG
+              value={joinUrl}
+              size={typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.85, window.innerHeight * 0.85, 750) : 750}
+              level="H"
+              includeMargin={false}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

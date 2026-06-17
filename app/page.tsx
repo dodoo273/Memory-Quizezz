@@ -147,8 +147,12 @@ export default function HomePage() {
   }
 
   const performLogout = async () => {
+    const savedLang = localStorage.getItem('i18nextLng')
     await supabase.auth.signOut()
     localStorage.clear()
+    if (savedLang) {
+      localStorage.setItem('i18nextLng', savedLang)
+    }
     setShowLogoutConfirmation(false)
     window.location.replace('/login')
   }

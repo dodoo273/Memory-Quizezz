@@ -374,6 +374,8 @@
     "passwordMinLength": "Password minimal 6 karakter",
     "invalidCredentials": "Email/Username atau password salah",
     "wrongPassword": "Password salah",
+    "usernameNotFound": "Username tidak ditemukan!",
+    "incorrectPassword": "Password salah!",
     "googleFailed": "Gagal masuk dengan Google. Silakan coba lagi.",
     "authFailed": "Autentikasi gagal. Silakan coba lagi.",
     "noAccount": "Tidak punya akun?",

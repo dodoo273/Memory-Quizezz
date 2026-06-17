@@ -94,7 +94,22 @@ export default function LoginPage() {
 
         if (profileError || !profile) {
           console.error("Username lookup error:", profileError)
-          setErrors({ general: t('login.invalidCredentials') || "Email/Username or password is incorrect" })
+          setErrors({ general: t('login.usernameNotFound') || "Username not found!" })
+          setIsLoading(false)
+          return
+        }
+        emailToUse = profile.email
+      } else {
+        // Look up profile by email first to verify if the account exists
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('email')
+          .eq('email', formData.email)
+          .single()
+
+        if (profileError || !profile) {
+          console.error("Email lookup error:", profileError)
+          setErrors({ general: t('login.usernameNotFound') || "Username not found!" })
           setIsLoading(false)
           return
         }
@@ -108,13 +123,13 @@ export default function LoginPage() {
 
       if (error) {
         console.error("Login error:", error)
-        setErrors({ general: t('login.invalidCredentials') || "Email/Username or password is incorrect" })
+        setErrors({ general: t('login.incorrectPassword') || "Incorrect password!" })
       } else if (data.user) {
         // Successfully logged in, redirect will happen via useEffect
       }
     } catch (error) {
       console.error("Login error:", error)
-      setErrors({ general: t('login.wrongPassword') || "Wrong password" })
+      setErrors({ general: t('login.incorrectPassword') || "Incorrect password!" })
     } finally {
       setIsLoading(false)
     }
@@ -194,9 +209,8 @@ export default function LoginPage() {
               </div>
 
               {errors.general && (
-                <div className="mb-5 bg-red-500/15 backdrop-blur-md border border-red-500/30 p-3.5 rounded-lg flex items-center gap-3 shadow-[0_4px_20px_rgba(239,68,68,0.15)] border-l-4 border-l-red-500 transition-all duration-300">
-                  <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
-                  <p className="text-red-200 text-xs sm:text-sm font-bold tracking-wide leading-relaxed">
+                <div className="mb-5 bg-linear-to-r from-[#e1234a] to-[#b01633] border-2 border-black px-6 py-3 rounded-2xl flex items-center justify-center text-center shadow-[3px_3px_0px_rgba(0,0,0,1)] transition-all duration-300">
+                  <p className="text-white text-[11px] sm:text-xs font-bold leading-relaxed tracking-widest pixel-font uppercase">
                     {errors.general}
                   </p>
                 </div>
