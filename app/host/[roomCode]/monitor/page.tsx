@@ -576,7 +576,7 @@ function MonitorPageContent() {
     <>
       <PageTitle title={`Monitor`} />
 
-      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+      <div className="h-[100dvh] lg:h-auto lg:min-h-screen relative overflow-hidden flex flex-col" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20">
           <div className="pixel-grid"></div>
         </div>
@@ -603,7 +603,7 @@ function MonitorPageContent() {
 
         <PageCornerLogos memoryQuizNoLink />
 
-        <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-8 ${pageCornerLogoContentPadding}`}>
+        <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-8 ${pageCornerLogoContentPadding} flex-1 flex flex-col min-h-0`}>
 
           {/* ── MOBILE HEADER (hidden on sm+) ── */}
           <div className="sm:hidden mb-4" dir={isRTL ? 'rtl' : 'ltr'}>
@@ -703,8 +703,8 @@ function MonitorPageContent() {
             </div>
           )}
 
-          <div className="space-y-6 sm:space-y-8 mb-6 sm:mb-8">
-            <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card">
+          <div className="flex-1 min-h-0 flex flex-col mb-4 sm:mb-6 lg:mb-8">
+            <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card flex-1 min-h-0 flex flex-col">
               {players.length === 0 ? (
                 <div className="text-center py-8 sm:py-12">
                   <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-400 rounded border-2 sm:border-4 border-white mx-auto mb-4 sm:mb-6 flex items-center justify-center">
@@ -713,7 +713,7 @@ function MonitorPageContent() {
                   <p className="text-sm sm:text-base lg:text-lg text-white">{t('monitor.noPlayers')}</p>
                 </div>
               ) : (
-                <div className={`${players.length > 20 ? 'max-h-[600px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-2' : ''}`}>
+                <div className="flex-1 min-h-0 lg:max-h-[650px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/30 scrollbar-track-transparent pr-1 sm:pr-2">
                   <LayoutGroup id="player-grid">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
                       <AnimatePresence>
@@ -827,7 +827,7 @@ function MonitorPageContent() {
           </div>
         </div>
 
-        <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} />
+        <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden lg:block" />
       </div>
     </>
   )

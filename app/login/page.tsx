@@ -233,7 +233,9 @@ export default function LoginPage() {
                   {/* Google Error Message */}
                   {errors.general && (
                     <div className="pt-2">
-                      <p className="text-red-400 text-[10px] font-bold pixel-font text-center">{errors.general}</p>
+                      <div className="bg-red-950/90 border-2 border-red-500 p-2.5 text-center shadow-[3px_3px_0px_rgba(0,0,0,1)]">
+                        <p className="text-red-200 text-xs sm:text-sm font-bold pixel-font leading-relaxed">{errors.general}</p>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -262,7 +264,7 @@ export default function LoginPage() {
                     />
                   </div>
                   {errors.email && (
-                    <p className="text-red-400 text-[10px] font-bold pixel-font">{errors.email}</p>
+                    <p className="text-yellow-300 text-xs font-bold pixel-font drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.85)]">{errors.email}</p>
                   )}
                 </div>
 
@@ -309,7 +311,7 @@ export default function LoginPage() {
                     </button>
                   </div>
                   {errors.password && (
-                    <p className="text-red-400 text-[10px] font-bold pixel-font">{errors.password}</p>
+                    <p className="text-yellow-300 text-xs font-bold pixel-font drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.85)]">{errors.password}</p>
                   )}
                 </div>
 
@@ -337,7 +339,9 @@ export default function LoginPage() {
                   {/* General Error Message */}
                   {errors.general && !errors.general.includes('Google') && (
                     <div className="pt-2">
-                      <p className="text-red-400 text-[10px] font-bold pixel-font text-center">{errors.general}</p>
+                      <div className="bg-red-950/90 border-2 border-red-500 p-2.5 text-center shadow-[3px_3px_0px_rgba(0,0,0,1)]">
+                        <p className="text-red-200 text-xs sm:text-sm font-bold pixel-font leading-relaxed">{errors.general}</p>
+                      </div>
                     </div>
                   )}
 

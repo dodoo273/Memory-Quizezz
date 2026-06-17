@@ -495,6 +495,7 @@ export default function HomePage() {
                         <li>{t('howToPlay.slide2.rule2')}</li>
                         <li>{t('howToPlay.slide2.rule3')}</li>
                         <li>{t('howToPlay.slide2.rule4')}</li>
+                        <li>{t('howToPlay.slide2.rule5')}</li>
                       </ul>
                     </div>
                   </div>

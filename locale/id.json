@@ -113,10 +113,11 @@
       "title": "MODE KUIS",
       "desc": "Jawab pertanyaan dengan benar untuk mendapatkan poin!",
       "rulesTitle": "Aturan:",
-      "rule1": "Setiap pertanyaan memiliki batas waktu",
-      "rule2": "Jawaban benar = +10 poin",
-      "rule3": "Jawaban salah = 0 poin",
-      "rule4": "Memory di awal, tiap 3 jawaban (benar/salah) → memory lagi, ulangi sampai selesai!"
+      "rule1": "Selesaikan tantangan untuk mendapatkan poin!",
+      "rule2": "Setiap kuis memiliki 3 pertanyaan",
+      "rule3": "Pertanyaan memiliki batas waktu",
+      "rule4": "Jawaban yang benar memberikan poin",
+      "rule5": "Skor tergantung pada pertanyaan"
     },
     "slide3": {
       "title": "PERMAINAN KARTU MEMORI",
