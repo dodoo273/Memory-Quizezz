@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, LogIn, Eye, EyeOff, Mail, Lock, Brain } from "lucide-react"
+import { ArrowLeft, LogIn, Eye, EyeOff, Mail, Lock, Brain, AlertCircle } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
@@ -193,6 +193,15 @@ export default function LoginPage() {
                 </span>
               </div>
 
+              {errors.general && (
+                <div className="mb-5 bg-red-500/15 backdrop-blur-md border border-red-500/30 p-3.5 rounded-lg flex items-center gap-3 shadow-[0_4px_20px_rgba(239,68,68,0.15)] border-l-4 border-l-red-500 transition-all duration-300">
+                  <AlertCircle className="h-5 w-5 text-red-400 shrink-0" />
+                  <p className="text-red-200 text-xs sm:text-sm font-bold tracking-wide leading-relaxed">
+                    {errors.general}
+                  </p>
+                </div>
+              )}
+
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Google Login Button */}
                 <div className="pb-4">
@@ -230,14 +239,6 @@ export default function LoginPage() {
                       )}
                     </Button>
                   </div>
-                  {/* Google Error Message */}
-                  {errors.general && (
-                    <div className="pt-2">
-                      <div className="bg-red-950/90 border-2 border-red-500 p-2.5 text-center shadow-[3px_3px_0px_rgba(0,0,0,1)]">
-                        <p className="text-red-200 text-xs sm:text-sm font-bold pixel-font leading-relaxed">{errors.general}</p>
-                      </div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Divider */}
@@ -336,14 +337,6 @@ export default function LoginPage() {
                       )}
                     </Button>
                   </div>
-                  {/* General Error Message */}
-                  {errors.general && !errors.general.includes('Google') && (
-                    <div className="pt-2">
-                      <div className="bg-red-950/90 border-2 border-red-500 p-2.5 text-center shadow-[3px_3px_0px_rgba(0,0,0,1)]">
-                        <p className="text-red-200 text-xs sm:text-sm font-bold pixel-font leading-relaxed">{errors.general}</p>
-                      </div>
-                    </div>
-                  )}
 
                   {/* Register Link */}
                   <div className="text-center pt-4">

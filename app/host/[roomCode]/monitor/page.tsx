@@ -703,8 +703,8 @@ function MonitorPageContent() {
             </div>
           )}
 
-          <div className="flex-1 min-h-0 flex flex-col mb-4 sm:mb-6 lg:mb-8">
-            <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card flex-1 min-h-0 flex flex-col">
+          <div className="flex-initial min-h-0 flex flex-col mb-4 sm:mb-6 lg:mb-8 max-h-full">
+            <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card flex-initial min-h-0 flex flex-col max-h-full">
               {players.length === 0 ? (
                 <div className="text-center py-8 sm:py-12">
                   <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-400 rounded border-2 sm:border-4 border-white mx-auto mb-4 sm:mb-6 flex items-center justify-center">

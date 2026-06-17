@@ -36,6 +36,7 @@ function JoinPageContent() {
   const { toast } = useToast()
   const { user, profile: userProfile, loading: authLoading } = useAuth()
   const isAuthenticated = !!user
+  const isInitialLoading = authLoading || (isAuthenticated && !userProfile)
 
   const displayName = getDisplayName(userProfile ?? undefined)
 
@@ -73,7 +74,7 @@ function JoinPageContent() {
 
   // Redirect to login if not authenticated
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
+    if (!isInitialLoading && !isAuthenticated) {
       const roomFromUrl = searchParams.get("room")
       if (roomFromUrl) {
         router.push(`/login?redirect=/join&room=${roomFromUrl.toUpperCase()}`)
@@ -81,7 +82,7 @@ function JoinPageContent() {
         router.push('/login?redirect=/join')
       }
     }
-  }, [authLoading, isAuthenticated, router, searchParams])
+  }, [isInitialLoading, isAuthenticated, router, searchParams])
 
   useEffect(() => {
     const roomFromUrl = searchParams.get("room")
@@ -130,12 +131,12 @@ function JoinPageContent() {
   }, [searchParams, pathname, router])
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated && userProfile) {
+    if (!isInitialLoading && isAuthenticated && userProfile) {
       if (userProfile.avatar_url && !userChangedAvatar) {
         setSelectedAvatar(userProfile.avatar_url)
       }
     }
-  }, [authLoading, isAuthenticated, userProfile, userChangedAvatar])
+  }, [isInitialLoading, isAuthenticated, userProfile, userChangedAvatar])
 
   const extractRoomCodeFromUrl = (url: string): string => {
     if (!url) return ""
@@ -343,7 +344,7 @@ function JoinPageContent() {
 
   // Auto-join effect
   useEffect(() => {
-    if (isFromUrl && !autoJoinAttempted && !authLoading && sessionChecked && isAuthenticated && displayName) {
+    if (isFromUrl && !autoJoinAttempted && !isInitialLoading && sessionChecked && isAuthenticated && displayName) {
       const code = roomCode || searchParams.get("room") || ""
       const cleanedCode = code.toUpperCase().trim()
 
@@ -369,7 +370,7 @@ function JoinPageContent() {
     roomCode,
     selectedAvatar,
     displayName,
-    authLoading,
+    isInitialLoading,
     sessionChecked,
     isAuthenticated,
     userProfile,
@@ -377,7 +378,7 @@ function JoinPageContent() {
     handleJoinRoom
   ])
 
-  if (authLoading) {
+  if (isInitialLoading) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="relative z-10 text-center">

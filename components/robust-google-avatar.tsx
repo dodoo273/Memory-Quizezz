@@ -143,7 +143,7 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
     return (
       <div 
         className={`${className} bg-blue-500 rounded-full border-2 border-white/50 flex items-center justify-center`} 
-        style={{ width, height }}
+        style={className.includes('w-') || className.includes('h-') ? undefined : { width, height }}
       >
         <span className="text-white font-bold text-[10px] sm:text-[12px] pixel-font">
           {alt.charAt(0).toUpperCase()}
@@ -156,7 +156,7 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
     return (
       <div 
         className={`${className} bg-blue-400 rounded-full border-2 border-white/50 flex items-center justify-center`} 
-        style={{ width, height }}
+        style={className.includes('w-') || className.includes('h-') ? undefined : { width, height }}
       >
         <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
       </div>
@@ -170,7 +170,7 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
       width={width}
       height={height}
       className={`${className} rounded-full border-2 border-white/50 object-cover`}
-      style={{ width, height }}
+      style={className.includes('w-') || className.includes('h-') ? undefined : { width, height }}
       referrerPolicy="no-referrer"
       onError={() => {
         setError(true)
