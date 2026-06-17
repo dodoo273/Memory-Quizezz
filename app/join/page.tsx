@@ -76,11 +76,14 @@ function JoinPageContent() {
   useEffect(() => {
     if (!isInitialLoading && !isAuthenticated) {
       const roomFromUrl = searchParams.get("room")
-      if (roomFromUrl) {
-        router.push(`/login?redirect=/join&room=${roomFromUrl.toUpperCase()}`)
-      } else {
-        router.push('/login?redirect=/join')
+      if (typeof window !== 'undefined') {
+        if (roomFromUrl) {
+          sessionStorage.setItem('pendingRedirect', `/join?room=${roomFromUrl.toUpperCase()}`)
+        } else {
+          sessionStorage.setItem('pendingRedirect', '/join')
+        }
       }
+      router.push('/login')
     }
   }, [isInitialLoading, isAuthenticated, router, searchParams])
 
@@ -181,11 +184,14 @@ function JoinPageContent() {
     const activeCode = (codeToJoin || roomCode).trim().toUpperCase()
 
     if (!isAuthenticated) {
-      if (activeCode) {
-        router.push(`/login?redirect=/join&room=${activeCode}`)
-      } else {
-        router.push('/login?redirect=/join')
+      if (typeof window !== 'undefined') {
+        if (activeCode) {
+          sessionStorage.setItem('pendingRedirect', `/join?room=${activeCode}`)
+        } else {
+          sessionStorage.setItem('pendingRedirect', '/join')
+        }
       }
+      router.push('/login')
       return
     }
 

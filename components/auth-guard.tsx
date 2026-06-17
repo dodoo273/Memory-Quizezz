@@ -51,31 +51,39 @@ export function AuthGuard({ children }: AuthGuardProps) {
       if (isJoinRoute && hasRoomCode) {
         const roomCode = getRoomCodeFromUrl()
 
-
         // Store the redirect URL in sessionStorage for later use
         if (typeof window !== 'undefined') {
           sessionStorage.setItem('pendingRedirect', `/join?room=${roomCode}`)
         }
 
-        router.push(`/login?redirect=/join&room=${roomCode}`)
+        router.push('/login')
       } else {
         router.push('/login')
       }
     }
 
-    // If authenticated and on login page with redirect parameters, redirect to target
+    // If authenticated and on login page, redirect to target
     if (isAuthenticated && pathname === '/login') {
-      const urlParams = new URLSearchParams(window.location.search)
-      const redirectPath = urlParams.get('redirect')
-      const roomCode = urlParams.get('room')
-
-      if (redirectPath === '/join' && roomCode) {
-
-        router.push(`/join?room=${roomCode}`)
-      } else {
-
-        router.push('/')
+      let targetRedirect = '/'
+      if (typeof window !== 'undefined') {
+        const storedRedirect = sessionStorage.getItem('pendingRedirect')
+        if (storedRedirect) {
+          sessionStorage.removeItem('pendingRedirect')
+          targetRedirect = storedRedirect
+        }
       }
+
+      // Fallback to URL params if sessionStorage wasn't populated
+      if (targetRedirect === '/') {
+        const urlParams = new URLSearchParams(window.location.search)
+        const redirectPath = urlParams.get('redirect')
+        const roomCode = urlParams.get('room')
+        if (redirectPath === '/join' && roomCode) {
+          targetRedirect = `/join?room=${roomCode}`
+        }
+      }
+
+      router.push(targetRedirect)
     }
 
     // If authenticated and on join page without room code, but there's a redirect parameter in session

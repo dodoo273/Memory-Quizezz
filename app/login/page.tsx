@@ -37,6 +37,21 @@ export default function LoginPage() {
     }
   }, [t])
 
+  // Redirect on successful authentication (e.g. email/password login)
+  useEffect(() => {
+    if (isAuthenticated) {
+      if (typeof window !== 'undefined') {
+        const pendingRedirect = sessionStorage.getItem('pendingRedirect')
+        if (pendingRedirect) {
+          sessionStorage.removeItem('pendingRedirect')
+          window.location.href = pendingRedirect
+          return
+        }
+      }
+      router.push('/')
+    }
+  }, [isAuthenticated, router])
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -148,8 +163,28 @@ export default function LoginPage() {
 
       // Check for redirect parameters
       const urlParams = new URLSearchParams(window.location.search)
-      const redirectPath = urlParams.get('redirect')
-      const roomCode = urlParams.get('room')
+      let redirectPath = urlParams.get('redirect')
+      let roomCode = urlParams.get('room')
+
+      // Secondary check: look up in sessionStorage for cleaner URLs
+      if (typeof window !== 'undefined') {
+        const pending = sessionStorage.getItem('pendingRedirect')
+        if (pending) {
+          try {
+            const redirectUrlObj = new URL(pending, window.location.origin)
+            redirectPath = redirectUrlObj.pathname
+            roomCode = redirectUrlObj.searchParams.get('room')
+          } catch (e) {
+            if (pending.startsWith('/join')) {
+              redirectPath = '/join'
+              const match = pending.match(/[?&]room=([^&]+)/)
+              if (match) {
+                roomCode = match[1]
+              }
+            }
+          }
+        }
+      }
 
       // Build redirect URL with parameters if they exist
       let redirectUrl = `${siteUrl}/auth/callback`
