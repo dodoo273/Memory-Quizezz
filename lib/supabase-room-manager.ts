@@ -320,6 +320,7 @@ class SupabaseRoomManager {
       answers: p.answers || [],
       timeSpent: p.duration || 0,
       memoryScore: 0,
+      phase: (p as any).phase || undefined,
       finishedAt: p.finished_at || undefined
     }
   }
@@ -355,7 +356,8 @@ class SupabaseRoomManager {
           questionsAnswered,
           answers: p.answers || [],
           timeSpent: p.time_spent || p.duration || 0,
-          memoryScore: p.memory_score || 0
+          memoryScore: p.memory_score || 0,
+          phase: p.phase || undefined
         }
       })
     }
@@ -457,7 +459,8 @@ class SupabaseRoomManager {
             isHost: false,
             quizScore: p.score || p.quiz_score || 0,
             questionsAnswered,
-            memoryScore: p.memory_score || 0
+            memoryScore: p.memory_score || 0,
+            phase: p.phase || undefined
           })
         }
       })
@@ -1490,13 +1493,13 @@ class SupabaseRoomManager {
         p_memory_progress: progress.memoryProgress || null
       })
 
-      if (!rpcError) {
+      if (!rpcError && progress.phase === undefined) {
         return true
       }
 
       // If RPC fails (e.g. function doesn't exist), fallback to legacy method
       // Only log warning if it's not a "function not found" error to avoid noise
-      if (rpcError.code !== 'PGRST202') { // PGRST202 is "function not found" usually, but Supabase might return different codes
+      if (rpcError && rpcError.code !== 'PGRST202') { // PGRST202 is "function not found" usually, but Supabase might return different codes
         console.warn('[SupabaseRoomManager] RPC update failed, falling back to manual update:', rpcError.message)
       }
 
