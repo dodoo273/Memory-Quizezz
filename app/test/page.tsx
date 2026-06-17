@@ -339,149 +339,145 @@ export default function StressTestPage() {
                     if (qIndex === totalQuestions - 1) {
                         user.completed = true;
                         user.duration = Math.floor((Date.now() - (user.startTime || Date.now())) / 1000);
-                        setCompletedCount(prev => prev + 1);
+                        
+                        setCompletedCount(prev => {
+                            const newCompletedCount = prev + 1;
+                            const totalUsers = usersRef.current.length;
 
-                        // 🚀 TRIGGER GAME END: When first bot finishes, end game for all
-                        if (!firstBotFinishedRef.current && !stopRef.current) {
-                            firstBotFinishedRef.current = true;
-                            stopRef.current = true; // Stop all other bots IMMEDIATELY
-                            addLog(`🏁 ${user.nickname} finished first! Syncing data before ending game...`);
+                            if (newCompletedCount === totalUsers && !stopRef.current) {
+                                addLog(`🏁 All bots completed! Syncing data before ending game...`);
 
-                            try {
-                                // 🚀 SET COMPLETED COUNT TO ALL JOINED USERS
-                                // Since 1 finish = all finish, all joined users are "completed"
-                                setCompletedCount(usersRef.current.length);
+                                void (async () => {
+                                    try {
+                                        // 🚀 SYNC TO SUPABASE A: Forward final scores AND responses to main database
+                                        addLog(`📤 Syncing to main database...`);
+                                        const allParticipants = await participantsApi.getParticipants(roomCode);
 
-                                // 🚀 SYNC TO SUPABASE A: Forward final scores AND responses to main database
-                                addLog(`📤 Syncing to main database...`);
-                                const allParticipants = await participantsApi.getParticipants(roomCode);
+                                        // Get current session from Supabase A
+                                        const { data: sessionA } = await supabase
+                                            .from("game_sessions")
+                                            .select("participants, responses")
+                                            .eq("game_pin", roomCode)
+                                            .single();
 
-                                // Get current session from Supabase A
-                                const { data: sessionA } = await supabase
-                                    .from("game_sessions")
-                                    .select("participants, responses")
-                                    .eq("game_pin", roomCode)
-                                    .single();
+                                        // Merge bot scores into participants JSONB
+                                        const existingParticipants = Array.isArray(sessionA?.participants)
+                                            ? [...sessionA.participants]
+                                            : [];
 
-                                // Merge bot scores into participants JSONB
-                                const existingParticipants = Array.isArray(sessionA?.participants)
-                                    ? [...sessionA.participants]
-                                    : [];
+                                        // Existing responses (keep real user responses)
+                                        const existingResponses = Array.isArray(sessionA?.responses)
+                                            ? [...sessionA.responses]
+                                            : [];
 
-                                // Existing responses (keep real user responses)
-                                const existingResponses = Array.isArray(sessionA?.responses)
-                                    ? [...sessionA.responses]
-                                    : [];
+                                        // Update or add bot participants AND build responses
+                                        for (const bot of allParticipants) {
+                                            // Participant data
+                                            const existingIndex = existingParticipants.findIndex(
+                                                (p: any) => p.id === bot.id || p.nickname === bot.nickname
+                                            );
+                                            
+                                            const localUser = usersRef.current.find(u => u.id === bot.id);
+                                            
+                                            // Calculate duration once
+                                            let calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
+                                            
+                                            // Fallback to local tracking to ensure it never stays 0 if they played
+                                            if ((!calculatedDuration || calculatedDuration <= 0) && localUser) {
+                                                if (localUser.duration) {
+                                                    calculatedDuration = localUser.duration;
+                                                } else if (localUser.startTime) {
+                                                    calculatedDuration = Math.floor((Date.now() - localUser.startTime) / 1000);
+                                                }
+                                            }
 
-                                // Update or add bot participants AND build responses
-                                for (const bot of allParticipants) {
-                                    // Skip host (GameParticipant doesn't have is_host in SupabasePlayers anymore, but we'll assume bots aren't hosts)
-                                    // if (bot.is_host) continue;
+                                            const botData = {
+                                                id: bot.id,
+                                                nickname: bot.nickname,
+                                                avatar: '/avatars/default.webp',
+                                                is_host: false,
+                                                is_ready: true,
+                                                score: bot.score,
+                                                questions_answered: bot.current_question,
+                                                joined_at: bot.joined_at,
+                                                duration: calculatedDuration
+                                            };
+                                            if (existingIndex >= 0) {
+                                                existingParticipants[existingIndex] = botData;
+                                            } else {
+                                                existingParticipants.push(botData);
+                                            }
 
-                                    // Participant data
-                                    const existingIndex = existingParticipants.findIndex(
-                                        (p: any) => p.id === bot.id || p.nickname === bot.nickname
-                                    );
-                                    
-                                    const localUser = usersRef.current.find(u => u.id === bot.id);
-                                    
-                                    // Calculate duration once
-                                    let calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
-                                    
-                                    // Fallback to local tracking to ensure it never stays 0 if they played
-                                    if ((!calculatedDuration || calculatedDuration <= 0) && localUser) {
-                                        if (localUser.duration) {
-                                            calculatedDuration = localUser.duration;
-                                        } else if (localUser.startTime) {
-                                            calculatedDuration = Math.floor((Date.now() - localUser.startTime) / 1000);
+                                            // Response data (answers)
+                                            const answers = Array.isArray(bot.answers) ? bot.answers : [];
+                                            const correctCount = answers.filter((a: any) => a.is_correct).length;
+                                            const responseData = {
+                                                id: bot.id,
+                                                participant: bot.id,
+                                                nickname: bot.nickname,
+                                                score: bot.score,
+                                                answers: answers,
+                                                correct: correctCount,
+                                                accuracy: answers.length > 0
+                                                    ? ((correctCount / answers.length) * 100).toFixed(2)
+                                                    : "0.00",
+                                                duration: calculatedDuration,
+                                                completion: true,
+                                                total_question: answers.length
+                                            };
+
+                                            // Update or add response
+                                            const responseIndex = existingResponses.findIndex(
+                                                (r: any) => r.id === bot.id || r.participant === bot.id
+                                            );
+                                            if (responseIndex >= 0) {
+                                                existingResponses[responseIndex] = responseData;
+                                            } else {
+                                                existingResponses.push(responseData);
+                                            }
+
+                                            // 🚀 SYNC BACK TO SUPABASE B: Ensure duration is saved in realtime DB
+                                            if (calculatedDuration > 0) {
+                                                await participantsApi.markFinished(
+                                                    roomCode,
+                                                    bot.id,
+                                                    bot.score,
+                                                    bot.current_question,
+                                                    correctCount,
+                                                    calculatedDuration
+                                                ).catch(err => console.error("[Test] Error marking bot finished in Supabase B:", err));
+                                            }
                                         }
+
+                                        // Update Supabase A with participants AND responses
+                                        const { error: syncError } = await supabase
+                                            .from("game_sessions")
+                                            .update({
+                                                participants: existingParticipants,
+                                                responses: existingResponses,
+                                                status: 'finished'
+                                            })
+                                            .eq("game_pin", roomCode);
+
+                                        if (syncError) {
+                                            addLog(`⚠️ Sync warning: ${syncError.message}`);
+                                        } else {
+                                            addLog(`✅ ${allParticipants.length} participants + responses synced`);
+                                        }
+
+                                        // 🚀 NOW TRIGGER GAME END: After all data is safely written
+                                        await sessionsApi.updateStatus(roomCode, 'finished');
+                                        addLog(`🛑 Game ended & broadcast sent`);
+
+                                        setGameEnded(true);
+                                    } catch (err) {
+                                        console.error('Error ending game:', err);
+                                        addLog(`❌ Error: ${err}`);
                                     }
-
-                                    const botData = {
-                                        id: bot.id,
-                                        nickname: bot.nickname,
-                                        avatar: '/avatars/default.webp',
-                                        is_host: false,
-                                        is_ready: true,
-                                        score: bot.score,
-                                        questions_answered: bot.current_question,
-                                        joined_at: bot.joined_at,
-                                        duration: calculatedDuration
-                                    };
-                                    if (existingIndex >= 0) {
-                                        existingParticipants[existingIndex] = botData;
-                                    } else {
-                                        existingParticipants.push(botData);
-                                    }
-
-                                    // Response data (answers)
-                                    const answers = Array.isArray(bot.answers) ? bot.answers : [];
-                                    const correctCount = answers.filter((a: any) => a.is_correct).length;
-                                    const responseData = {
-                                        id: bot.id,
-                                        participant: bot.id,
-                                        nickname: bot.nickname,
-                                        score: bot.score,
-                                        answers: answers,
-                                        correct: correctCount,
-                                        accuracy: answers.length > 0
-                                            ? ((correctCount / answers.length) * 100).toFixed(2)
-                                            : "0.00",
-                                        duration: calculatedDuration,
-                                        completion: true,
-                                        total_question: answers.length
-                                    };
-
-                                    // Update or add response
-                                    const responseIndex = existingResponses.findIndex(
-                                        (r: any) => r.id === bot.id || r.participant === bot.id
-                                    );
-                                    if (responseIndex >= 0) {
-                                        existingResponses[responseIndex] = responseData;
-                                    } else {
-                                        existingResponses.push(responseData);
-                                    }
-
-                                    // 🚀 SYNC BACK TO SUPABASE B: Ensure duration is saved in realtime DB
-                                    // otherwise the leaderboard will read '0' from Supabase B and override Supabase A's correct duration
-                                    if (calculatedDuration > 0) {
-                                        await participantsApi.markFinished(
-                                            roomCode,
-                                            bot.id,
-                                            bot.score,
-                                            bot.current_question,
-                                            correctCount,
-                                            calculatedDuration
-                                        ).catch(err => console.error("[Test] Error marking bot finished in Supabase B:", err));
-                                    }
-                                }
-
-                                // Update Supabase A with participants AND responses
-                                const { error: syncError } = await supabase
-                                    .from("game_sessions")
-                                    .update({
-                                        participants: existingParticipants,
-                                        responses: existingResponses,
-                                        status: 'finished'
-                                    })
-                                    .eq("game_pin", roomCode);
-
-                                if (syncError) {
-                                    addLog(`⚠️ Sync warning: ${syncError.message}`);
-                                } else {
-                                    addLog(`✅ ${allParticipants.length} participants + responses synced`);
-                                }
-
-                                // 🚀 NOW TRIGGER GAME END: After all data is safely written
-                                await sessionsApi.updateStatus(roomCode, 'finished');
-                                addLog(`🛑 Game ended & broadcast sent`);
-
-                                setGameEnded(true);
-                            } catch (err) {
-                                console.error('Error ending game:', err);
-                                addLog(`❌ Error: ${err}`);
+                                })();
                             }
-                        }
+                            return newCompletedCount;
+                        });
                     }
                 } catch (err) {
                     if (!stopRef.current) {

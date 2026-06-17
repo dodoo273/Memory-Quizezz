@@ -119,10 +119,11 @@
       "title": "QUIZ MODE",
       "desc": "Answer questions correctly to earn points!",
       "rulesTitle": "Rules:",
-      "rule1": "Each question has time limit",
-      "rule2": "Correct answer = +10 points",
-      "rule3": "Wrong answer = 0 points",
-      "rule4": "Memory at start, then every 3 answers (right or wrong) → memory again, repeat until done!"
+      "rule1": "Complete challenges to earn points!",
+      "rule2": "Each quiz has 3 questions",
+      "rule3": "Questions have time limits",
+      "rule4": "Correct answers give points",
+      "rule5": "Score depends on the question"
     },
     "slide3": {
       "title": "MEMORY CARD GAME",
