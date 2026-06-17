@@ -80,15 +80,15 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
-          const settingsChanged = JSON.stringify(previousRoom.settings) !== JSON.stringify(updatedRoom.settings)
+          const settingsChanged = JSON.stringify(previousRoom?.settings) !== JSON.stringify(updatedRoom?.settings)
 
-          const hasChanged = !previousRoom ||
-            previousRoom.players?.length !== updatedRoom?.players?.length ||
+          const hasChanged = !previousRoom || !updatedRoom ||
+            previousRoom.players?.length !== updatedRoom.players?.length ||
             JSON.stringify(previousRoom.players?.map(p => p.id).sort()) !==
-            JSON.stringify(updatedRoom?.players?.map(p => p.id).sort()) ||
-            previousRoom.status !== updatedRoom?.status ||
-            previousRoom.countdownStartTime !== updatedRoom?.countdownStartTime ||
-            previousRoom.gameStarted !== updatedRoom?.gameStarted ||
+            JSON.stringify(updatedRoom.players?.map(p => p.id).sort()) ||
+            previousRoom.status !== updatedRoom.status ||
+            previousRoom.countdownStartTime !== updatedRoom.countdownStartTime ||
+            previousRoom.gameStarted !== updatedRoom.gameStarted ||
             settingsChanged ||
             // Check for score/progress changes (include realtime fields so UI updates when only those change)
             JSON.stringify(previousRoom.players?.map(p => ({
@@ -101,7 +101,7 @@ export function useRoom(roomCode: string | null) {
               correctAnswers: p.correctAnswers,
               answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id))) !==
-            JSON.stringify(updatedRoom?.players?.map(p => ({
+            JSON.stringify(updatedRoom.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
               memoryScore: p.memoryScore,
@@ -167,14 +167,14 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
-          const settingsChanged = JSON.stringify(previousRoom.settings) !== JSON.stringify(polledRoom.settings)
+          const settingsChanged = JSON.stringify(previousRoom?.settings) !== JSON.stringify(polledRoom?.settings)
 
-          const hasChanged = !previousRoom ||
-            previousRoom.players?.length !== polledRoom?.players?.length ||
+          const hasChanged = !previousRoom || !polledRoom ||
+            previousRoom.players?.length !== polledRoom.players?.length ||
             // Multi-criteria change detection (International Best Practice)
-            previousRoom.status !== polledRoom?.status ||
-            previousRoom.countdownStartTime !== polledRoom?.countdownStartTime ||
-            previousRoom.gameStarted !== polledRoom?.gameStarted ||
+            previousRoom.status !== polledRoom.status ||
+            previousRoom.countdownStartTime !== polledRoom.countdownStartTime ||
+            previousRoom.gameStarted !== polledRoom.gameStarted ||
             settingsChanged ||
             JSON.stringify(previousRoom.players?.map(p => ({
               id: p.id,
@@ -185,7 +185,7 @@ export function useRoom(roomCode: string | null) {
               correctAnswers: p.correctAnswers,
               answersCount: Array.isArray(p.answers) ? p.answers.length : 0
             })).sort((a, b) => a.id.localeCompare(b.id))) !==
-            JSON.stringify(polledRoom?.players?.map(p => ({
+            JSON.stringify(polledRoom.players?.map(p => ({
               id: p.id,
               quizScore: p.quizScore,
               questionsAnswered: p.questionsAnswered,

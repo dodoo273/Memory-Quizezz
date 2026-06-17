@@ -668,6 +668,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             optionStatsIds = [0, 1]
           }
 
+          // Check if the question already has valid choices (at least 2 original options)
+          const hasOriginalChoices = options.length >= 2
+
           // 2. Robust Correct Answer Extraction
           const rawCorrectAnswer = q.correct_answer || q.correct || q.answer
           let correctIndex = -1
@@ -723,8 +726,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             if (options.length > 0) correctIndex = 0
           }
 
-          // 4. Fill missing options from Distractor Pool
-          if (options.length < 4 && distractorPool.length > 0) {
+          // 4. Fill missing options from Distractor Pool (only if no original choices are present)
+          if (!hasOriginalChoices && options.length < 4 && distractorPool.length > 0) {
             let attempts = 0
             while (options.length < 4 && attempts < 50) {
               const randomDistractor = distractorPool[Math.floor(Math.random() * distractorPool.length)]
@@ -736,8 +739,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             }
           }
 
-          // 4b. Numeric Distractor Generation
-          if (options.length < 4 && rawCorrectAnswer && !isNaN(Number(rawCorrectAnswer))) {
+          // 4b. Numeric Distractor Generation (only if no original choices are present)
+          if (!hasOriginalChoices && options.length < 4 && rawCorrectAnswer && !isNaN(Number(rawCorrectAnswer))) {
             const num = Number(rawCorrectAnswer)
             const offsets = [-1, 1, -2, 2, -3, 3]
             for (const offset of offsets) {
