@@ -312,16 +312,16 @@ function LeaderboardHostPageContent() {
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <div className="relative mb-8">
+        <div className="relative z-10 flex items-center justify-center min-h-screen px-4">
+          <div className="text-center w-full max-w-lg mx-auto">
+            <div className="relative mb-6 sm:mb-8">
               <div className="absolute inset-0 bg-gradient-to-r from-yellow-400/40 to-amber-400/40 blur-2xl animate-pulse"></div>
-              <div className="relative w-20 h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
-                <Crown className="w-10 h-10 text-white" />
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-yellow-400 to-amber-500 rounded-full border-4 border-white shadow-2xl flex items-center justify-center mx-auto animate-bounce-slow">
+                <Crown className="w-8 h-8 sm:w-10 sm:h-10 text-white" />
               </div>
             </div>
-            <h2 className="text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-4">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
-            <p className="text-lg text-yellow-200 font-semibold">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
+            <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-amber-400 mb-3 sm:mb-4 px-2 break-words leading-tight">{t('lobby.loadingLeaderboard') || 'LOADING LEADERBOARD...'}</h2>
+            <p className="text-sm sm:text-base md:text-lg text-yellow-200 font-semibold px-2 break-words leading-normal">{t('lobby.preparingTournamentResults') || 'Preparing tournament results'}</p>
           </div>
         </div>
       </div>
@@ -333,10 +333,10 @@ function LeaderboardHostPageContent() {
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <h2 className="text-xl font-bold text-white mb-2">{t('lobby.roomNotFound')}</h2>
-            <p className="text-sm text-red-200">{t('lobby.redirectingToHome')}</p>
+        <div className="relative z-10 flex items-center justify-center min-h-screen px-4">
+          <div className="text-center w-full max-w-md mx-auto">
+            <h2 className="text-lg sm:text-xl font-bold text-white mb-2 break-words px-2">{t('lobby.roomNotFound')}</h2>
+            <p className="text-xs sm:text-sm text-red-200 break-words px-2">{t('lobby.redirectingToHome')}</p>
           </div>
         </div>
       </div>
@@ -705,7 +705,7 @@ function LeaderboardHostPageContent() {
           )}
 
           {/* Mobile Leaderboard Table */}
-          <div className="bg-blue-900/80 border border-blue-700/80 rounded-sm p-3 backdrop-blur-xl relative z-10 shadow-[0_30px_80px_rgba(15,23,42,0.45)] mt-4 flex-1 min-h-0 flex flex-col">
+          <div className="bg-blue-900/80 border border-blue-700/80 rounded-sm p-3 backdrop-blur-xl relative z-10 shadow-[0_30px_80px_rgba(15,23,42,0.45)] mt-4 flex-initial min-h-0 flex flex-col max-h-full">
             {/* Table Header */}
             <div className="grid grid-cols-[minmax(36px,auto)_1.2fr_auto_auto] gap-3 items-center px-1 pb-3 mb-3 border-b border-blue-700/60 flex-shrink-0">
               <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-left">{t('leaderboard.rank') || 'JUARA'}</div>
