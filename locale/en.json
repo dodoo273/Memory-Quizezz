@@ -380,6 +380,8 @@
     "passwordMinLength": "Password must be at least 6 characters",
     "invalidCredentials": "Email/Username or password is incorrect",
     "wrongPassword": "Wrong password",
+    "usernameNotFound": "Username not found!",
+    "incorrectPassword": "Incorrect password!",
     "googleFailed": "Failed to login with Google. Please try again.",
     "authFailed": "Authentication failed. Please try again.",
     "noAccount": "Don't have an account?",

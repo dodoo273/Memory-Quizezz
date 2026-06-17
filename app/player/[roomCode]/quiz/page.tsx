@@ -1004,7 +1004,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     // 🔑 FIX: Calculate duration accurately using Host clock for the final answer
     const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
-    const timeElapsedSeconds = Math.max(0, totalTimeSeconds - timerState.remainingTime)
+    const rawElapsed = totalTimeSeconds - timerState.remainingTime
+    const timeElapsedSeconds = (Number.isFinite(rawElapsed) && rawElapsed > 0 && rawElapsed < 86400)
+      ? Math.floor(rawElapsed)
+      : 0
 
     // 🔑 FIX: Save promise to ref so we can await it before redirecting to result
     // This prevents the "all answers skipped" bug where redirect fires before Supabase write completes
@@ -1251,7 +1254,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       const leaderboardUrl = `/host/leaderboard?roomCode=${params.roomCode}`
 
       const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
-      const timeElapsedSeconds = Math.max(0, totalTimeSeconds - timerState.remainingTime)
+      const rawElapsed = totalTimeSeconds - timerState.remainingTime
+      const timeElapsedSeconds = (Number.isFinite(rawElapsed) && rawElapsed > 0 && rawElapsed < 86400)
+        ? Math.floor(rawElapsed)
+        : 0
 
       const broadcastProgress = () => {
         try {
