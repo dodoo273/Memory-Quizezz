@@ -57,6 +57,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
   const [cards, setCards] = useState<MemoryCard[]>([])
   const [flippedCards, setFlippedCards] = useState<number[]>([])
+  const flippedRef = useRef<number[]>([])
   const [showAll, setShowAll] = useState(true)
   const [canClick, setCanClick] = useState(false)
   const [shakingCards, setShakingCards] = useState<number[]>([])
@@ -183,6 +184,8 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
     setCanClick(false)
     setIsShuffling(true)
     setShowShuffleText(true)
+    flippedRef.current = []
+    setFlippedCards([])
 
     // Step 1: Flip all unmatched cards back, and hide any matched cards immediately to prevent them getting stuck
     setCards(prev => prev.map(c =>
@@ -273,21 +276,27 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
   // Handle card click
   const handleCardClick = (cardId: number, e: React.MouseEvent) => {
-    if (!canClick || disabled || flippedCards.length >= 2 || isShuffling) return
-
+    if (!canClick || disabled || flippedRef.current.length >= 2 || isShuffling) return
 
     const card = cards.find((c) => c.id === cardId)
-    if (!card || card.isFlipped || card.isMatched || card.isHidden) return
+    if (!card || card.isFlipped || card.isMatched || card.isHidden || flippedRef.current.includes(cardId)) return
 
-    const newFlippedCards = [...flippedCards, cardId]
-    setFlippedCards(newFlippedCards)
+    flippedRef.current.push(cardId)
+    setFlippedCards([...flippedRef.current])
 
     // Update card state
     setCards((prev) => prev.map((c) => (c.id === cardId ? { ...c, isFlipped: true } : c)))
 
     // Check for match when 2 cards are flipped
-    if (newFlippedCards.length === 2) {
-      const [firstId, secondId] = newFlippedCards
+    if (flippedRef.current.length === 2) {
+      const [firstId, secondId] = flippedRef.current
+      
+      if (firstId === secondId) {
+        flippedRef.current = [firstId]
+        setFlippedCards([firstId])
+        return
+      }
+
       const firstCard = cards.find((c) => c.id === firstId)
       const secondCard = cards.find((c) => c.id === secondId)
 
@@ -312,6 +321,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
         safeSetTimeout(() => {
           setCards((prev) => prev.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isMatched: true } : c)))
+          flippedRef.current = []
           setFlippedCards([])
 
           onCorrectMatch()
@@ -340,6 +350,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
 
         safeSetTimeout(() => {
           setCards((prev) => prev.map((c) => (c.id === firstId || c.id === secondId ? { ...c, isFlipped: false } : c)))
+          flippedRef.current = []
           setFlippedCards([])
 
           // 🌀 PENALTY: Trigger shuffle at 3 consecutive wrongs
