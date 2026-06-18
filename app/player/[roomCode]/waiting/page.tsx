@@ -43,6 +43,7 @@ export default function WaitingRoomPage() {
   } | null>(null)
   const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
   const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
+  const isLeavingRef = useRef(false)
 
   const headerRef = useRef<HTMLDivElement | null>(null)
   const exitBtnRef = useRef<HTMLButtonElement | null>(null)
@@ -52,6 +53,7 @@ export default function WaitingRoomPage() {
   // Restore player info from Supabase session on page load/refresh
   useEffect(() => {
     const restorePlayerInfo = async () => {
+      if (isLeavingRef.current) return
       try {
         // Try to get session from Supabase
         const sessionId = sessionManager.getSessionIdFromStorage()
@@ -65,6 +67,7 @@ export default function WaitingRoomPage() {
               avatar: sessionData.user_data.avatar,
               playerId: sessionData.user_data.id,
             }
+            if (isLeavingRef.current) return
             setPlayerInfo(playerData)
             playerInfoRef.current = playerData
             return
@@ -85,6 +88,7 @@ export default function WaitingRoomPage() {
                   avatar: player.avatar,
                   playerId: player.id,
                 }
+                if (isLeavingRef.current) return
                 setPlayerInfo(playerData)
                 playerInfoRef.current = playerData
                 return
@@ -95,29 +99,18 @@ export default function WaitingRoomPage() {
           }
         }
 
-        // Try to get player info from room data (as fallback)
-        if (room && room.players && room.players.length > 0) {
-          const firstPlayer = room.players[0]
-          const playerData = {
-            nickname: firstPlayer.nickname,
-            avatar: firstPlayer.avatar,
-            playerId: firstPlayer.id,
-          }
-          setPlayerInfo(playerData)
-          playerInfoRef.current = playerData
-          return
-        }
-
         // If still no valid player info found, redirect to join page
+        if (isLeavingRef.current) return
         router.push(`/join?room=${roomCode}`)
       } catch (error) {
         console.error("[WaitingRoom] Error restoring player info:", error)
+        if (isLeavingRef.current) return
         router.push(`/join?room=${roomCode}`)
       }
     }
 
     restorePlayerInfo()
-  }, [roomCode, router, room])
+  }, [roomCode, router])
 
   // Listen for game start and countdown
   useEffect(() => {
@@ -321,6 +314,7 @@ export default function WaitingRoomPage() {
   }, [roomCode, playerInfo])
 
   const handleLeaveRoom = async () => {
+    isLeavingRef.current = true
     if (playerInfo) {
       try {
         await roomManager.leaveRoom(roomCode, playerInfo.playerId)
@@ -339,13 +333,10 @@ export default function WaitingRoomPage() {
       localStorage.removeItem("currentPlayer")
     }
 
-    router.push("/join")
+    router.push("/")
   }
 
   const handleCountdownComplete = () => {
-    // 🔑 FIX: After countdown, initialize quiz progress then go to memory-challenge.
-    // We init progress here so canAccessMemoryChallenge() lets us in without a redirect loop.
-    // Flow: countdown ends → memory game → quiz (3 soal) → memory game → quiz → ...
     console.log('[WaitingRoom] ✅ Countdown complete — initializing progress and going to memory challenge')
     initQuizProgressForSession(roomCode)
     router.push(`/player/${roomCode}/game/memory-challenge`)
@@ -519,7 +510,7 @@ export default function WaitingRoomPage() {
         <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
         <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
 
-        <PageCornerLogos />
+        <PageCornerLogos memoryQuizNoLink={true} />
 
         <div className={`relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 ${pageCornerLogoContentPadding}`}>
           {/* New Player Joined Animation */}

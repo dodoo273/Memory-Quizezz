@@ -72,7 +72,6 @@ function JoinPageContent() {
     }
   }, [searchParams, toast, t])
 
-  // Redirect to login if not authenticated
   useEffect(() => {
     if (!isInitialLoading && !isAuthenticated) {
       const roomFromUrl = searchParams.get("room")
@@ -236,7 +235,8 @@ function JoinPageContent() {
     if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
       const profileId = userProfile?.id;
       if (!profileId || !room.allowedUserIds.includes(profileId)) {
-        setRoomError(t('join.notRegistered') || "Access Denied: You are not registered in this competition. Only registered participants can join.");
+        const translation = t('join.notRegistered');
+        setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition. Only registered participants can join.");
         setIsJoining(false);
         setHasClickedJoin(false);
         setShowAutoJoinScreen(false);
