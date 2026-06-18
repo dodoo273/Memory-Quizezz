@@ -261,7 +261,7 @@ class SupabaseRoomManager {
           participants: [],
           responses: [],
           current_questions: sessionQuestions,
-          application: 'memoryquiz',
+          application: 'MemoryQuiz',
           game_end_mode: 'manual'
         })
         .select()

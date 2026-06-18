@@ -967,11 +967,11 @@ function ResultPageContent() {
       </div>
 
       {/* Fullscreen Button Component - Bottom Right */}
-      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden md:block" />
+      <FullscreenButton position="bottom-right" offsetX={16} offsetY={16} className="hidden lg:block" />
 
       {/* Mobile bottom center control bar */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="fixed bottom-4 left-1/2 z-[99999] -translate-x-1/2 flex items-center gap-3 rounded-lg bg-slate-950/80 border border-white/10 p-3 shadow-2xl backdrop-blur-lg md:hidden">
+        <div className="fixed bottom-4 left-1/2 z-[99999] -translate-x-1/2 flex items-center gap-3 rounded-lg bg-slate-950/80 border border-white/10 p-3 shadow-2xl backdrop-blur-lg lg:hidden">
           <button
             onClick={() => router.push("/")}
             className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
@@ -1000,25 +1000,6 @@ function ResultPageContent() {
             aria-label="Stats"
           >
             <BarChart3 className="h-4 w-4 text-white" />
-          </button>
-
-          <button
-            onClick={toggleFullscreen}
-            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
-            style={{
-              background: '#3b82f6',
-              border: '2px solid black',
-              borderRadius: '0px',
-              boxShadow: '3px 3px 0px black, inset -2px -2px 0px rgba(0,0,0,0.2)',
-              imageRendering: 'pixelated',
-            }}
-            aria-label="Toggle Fullscreen"
-          >
-            {isFullscreen ? (
-              <Minimize2 className="h-4 w-4 text-white" />
-            ) : (
-              <Maximize2 className="h-4 w-4 text-white" />
-            )}
           </button>
         </div>,
         document.body
