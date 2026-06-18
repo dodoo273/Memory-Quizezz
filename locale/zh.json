@@ -181,6 +181,7 @@
     "later": "稍后"
   },
   "join": {
-    "playingAs": "扮演"
+    "playingAs": "扮演",
+    "notRegistered": "拒绝访问：您未注册此竞赛。只有注册的参赛者才能加入。"
   }
 }

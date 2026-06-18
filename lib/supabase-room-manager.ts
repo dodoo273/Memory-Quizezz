@@ -440,31 +440,32 @@ class SupabaseRoomManager {
         })
       }
 
-      // 2. Process players from Supabase A (JSONB fallback)
-      const participantsA = Array.isArray(sessionDataA?.participants) ? sessionDataA.participants : []
-      participantsA.forEach((p: any) => {
-        const key = p.id
-        if (key && !playerMap.has(key)) {
-          console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
-          const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-          const questionsAnswered = answerCount > 0 ? answerCount : (p.questions_answered ?? p.current_question ?? 0)
+      // 2. Process players from Supabase A (JSONB fallback) - Only if Supabase B is NOT configured
+      if (!isPlayersSupabaseConfigured()) {
+        const participantsA = Array.isArray(sessionDataA?.participants) ? sessionDataA.participants : []
+        participantsA.forEach((p: any) => {
+          const key = p.id
+          if (key && !playerMap.has(key)) {
+            console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
+            const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
+            const questionsAnswered = answerCount > 0 ? answerCount : (p.questions_answered ?? p.current_question ?? 0)
 
-          playerMap.set(key, {
-            id: p.id || '',
-            user_id: p.user_id || null,
-            nickname: p.nickname || 'Guest',
-            avatar: p.avatar || '/ava1.webp',
-            joinedAt: p.joined_at || new Date().toISOString(),
-            isReady: true,
-            isHost: false,
-            quizScore: p.score || p.quiz_score || 0,
-            questionsAnswered,
-            memoryScore: p.memory_score || 0,
-            phase: p.phase || undefined
-          })
-        }
-      })
-
+            playerMap.set(key, {
+              id: p.id || '',
+              user_id: p.user_id || null,
+              nickname: p.nickname || 'Guest',
+              avatar: p.avatar || '/ava1.webp',
+              joinedAt: p.joined_at || new Date().toISOString(),
+              isReady: true,
+              isHost: false,
+              quizScore: p.score || p.quiz_score || 0,
+              questionsAnswered,
+              memoryScore: p.memory_score || 0,
+              phase: p.phase || undefined
+            })
+          }
+        })
+      }
 
       players = Array.from(playerMap.values())
 
