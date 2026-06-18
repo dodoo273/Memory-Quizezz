@@ -392,7 +392,7 @@ export default function LoginPage() {
                     <p className="text-white text-[10px] pixel-font">
                       {t('login.noAccount')}{" "}
                       <a
-                        href="https://gameforsmart.com/register"
+                        href="https://app.gameforsmart.com/register"
                         className="text-cyan-400 hover:text-cyan-300 font-bold hover:underline transition-colors"
                       >
                         {t('login.register')}
