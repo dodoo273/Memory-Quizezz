@@ -785,7 +785,7 @@ function ResultPageContent() {
 
       {/* ==================== FLOATING BUTTON LEFT SIDE (Back to Home) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="hidden md:flex md:fixed md:left-3 md:top-1/2 md:-translate-y-1/2 md:z-[99999] md:flex-col md:gap-3 sm:gap-4">
+        <div className="hidden lg:flex lg:fixed lg:left-3 lg:top-1/2 lg:-translate-y-1/2 lg:z-[99999] lg:flex-col lg:gap-3 sm:gap-4">
           <div className="relative group">
             <button
               onClick={() => router.push("/")}
@@ -817,7 +817,7 @@ function ResultPageContent() {
 
       {/* ==================== STATISTICS BUTTON (RIGHT SIDE) - TAMPIL DI SEMUA DEVICE ==================== */}
       {typeof window !== 'undefined' && createPortal(
-        <div className="hidden md:block md:fixed md:right-3 md:top-1/2 md:-translate-y-1/2 md:z-[99999]">
+        <div className="hidden lg:block lg:fixed lg:right-3 lg:top-1/2 lg:-translate-y-1/2 lg:z-[99999]">
           <div className="relative group">
             <button
               onClick={() => {
