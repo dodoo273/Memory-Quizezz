@@ -313,6 +313,27 @@ export default function WaitingRoomPage() {
     }
   }, [roomCode, playerInfo])
 
+  // Automatically leave room if the player closes the tab or navigates away while in waiting status
+  useEffect(() => {
+    const handleUnload = () => {
+      if (playerInfo && roomCode && !isLeavingRef.current && (!room || room.status === 'waiting')) {
+        // Fire-and-forget leaving room call
+        roomManager.leaveRoom(roomCode, playerInfo.playerId)
+        sessionManager.clearSession()
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem("currentPlayer")
+        }
+      }
+    }
+
+    window.addEventListener("beforeunload", handleUnload)
+    window.addEventListener("pagehide", handleUnload)
+    return () => {
+      window.removeEventListener("beforeunload", handleUnload)
+      window.removeEventListener("pagehide", handleUnload)
+    }
+  }, [roomCode, playerInfo, room?.status])
+
   const handleLeaveRoom = async () => {
     isLeavingRef.current = true
     if (playerInfo) {

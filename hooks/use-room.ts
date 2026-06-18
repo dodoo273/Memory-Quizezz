@@ -206,9 +206,18 @@ export function useRoom(roomCode: string | null) {
       }
     }, 2000)
 
+    // Listen to visibilitychange to fetch latest data on wake up/foreground
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        loadRoom()
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibilityChange)
+
     return () => {
       if (unsubscribe) unsubscribe()
       clearInterval(pollInterval)
+      document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
   }, [roomCode])
 

@@ -19,7 +19,7 @@ export function FullscreenButton({
     offsetX = 16,
     offsetY = 16,
     zIndex = 20,
-    className,
+    className = "hidden lg:block",
     style
 }: FullscreenButtonProps) {
     const [isFullscreen, setIsFullscreen] = useState(false)
