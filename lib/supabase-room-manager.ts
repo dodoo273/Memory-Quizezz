@@ -1329,6 +1329,15 @@ class SupabaseRoomManager {
           }
         }
       )
+      // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
+      // ⚠️ IMPORTANT: Must be registered BEFORE .subscribe() — Supabase forbids adding listeners after subscribe
+      .on('broadcast', { event: 'player-kicked' }, (payload) => {
+        console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
+        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
+          detail: { playerId: payload.payload.playerId }
+        })
+        window.dispatchEvent(kickEvent)
+      })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           this.connectionStatus = true
@@ -1339,14 +1348,6 @@ class SupabaseRoomManager {
           console.warn('[SupabaseRoomManager] ⚠️ Subscription closed:', roomCode)
           this.connectionStatus = false
         }
-      })
-      // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
-      .on('broadcast', { event: 'player-kicked' }, (payload) => {
-        console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
-        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
-          detail: { playerId: payload.payload.playerId }
-        })
-        window.dispatchEvent(kickEvent)
       })
 
     this.subscriptions.set(roomCode, roomSubscription)
