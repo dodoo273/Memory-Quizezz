@@ -368,13 +368,13 @@ function LobbyPageContent() {
 
       if (error) throw error
 
-      const userGroupsWithRole = groups.filter(group => {
+      const userGroupsWithRole = groups.filter((group: any) => {
         const members = group.members || []
         // Support dua format: user_id (lama) atau id (baru)
         return members.some((m: any) =>
           m.user_id === profile.id || m.id === profile.id
         )
-      }).map(group => {
+      }).map((group: any) => {
         const members = group.members || []
         // Support dua format untuk mencari user member
         const userMember = members.find((m: any) =>

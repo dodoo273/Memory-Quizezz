@@ -353,8 +353,7 @@ export function useServerSynchronizedCountdown(
             setIsConnected(true)
             calculateCountdownFromSession(session)
           }
-        },
-        'countdown-hook'
+        }
       )
       console.log('[ServerCountdown] 🚀 Subscribed to Realtime session updates')
     }
