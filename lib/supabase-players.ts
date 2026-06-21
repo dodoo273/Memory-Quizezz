@@ -842,13 +842,19 @@ export const sessionsApi = {
 
     /**
      * Subscribe to session changes
+     * ⚠️ CRITICAL: Each call uses a UNIQUE channel name to prevent collisions.
+     * Multiple components (useRoom + CountdownTimer) may subscribe to the same gamePin
+     * simultaneously. Supabase reuses channel objects by name, so calling .on() on an
+     * already-subscribed channel throws: "cannot add postgres_changes callbacks after subscribe()"
      */
     subscribeToSession(
         gamePin: string,
         callback: (session: GameSessionB | null) => void
     ): () => void {
+        // Use unique channel name to prevent collision with other subscribers
+        const channelName = `session-${gamePin}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
         const channel = supabasePlayers
-            .channel(`session-${gamePin}`)
+            .channel(channelName)
             .on(
                 'postgres_changes',
                 {
