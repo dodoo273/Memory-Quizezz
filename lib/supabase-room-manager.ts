@@ -1382,7 +1382,8 @@ class SupabaseRoomManager {
           } catch (err) {
             console.error('[SupabaseRoomManager] Error on session update:', err)
           }
-        }
+        },
+        'room-manager'
       )
     }
 

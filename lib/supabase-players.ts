@@ -845,10 +845,17 @@ export const sessionsApi = {
      */
     subscribeToSession(
         gamePin: string,
-        callback: (session: GameSessionB | null) => void
+        callback: (session: GameSessionB | null) => void,
+        channelSuffix?: string
     ): () => void {
+        // Each caller MUST use a unique channel name.
+        // Supabase throws "cannot add postgres_changes callbacks after subscribe()"
+        // when two callers reuse the exact same channel name.
+        const channelName = channelSuffix
+            ? `session-${gamePin}-${channelSuffix}`
+            : `session-${gamePin}-${Math.random().toString(36).slice(2, 8)}`
         const channel = supabasePlayers
-            .channel(`session-${gamePin}`)
+            .channel(channelName)
             .on(
                 'postgres_changes',
                 {
