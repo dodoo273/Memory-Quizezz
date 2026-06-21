@@ -1198,18 +1198,22 @@ class SupabaseRoomManager {
       const removed = await this.leaveRoom(roomCode, playerId)
 
       // 2. 🚀 PROFESSIONAL BROADCAST: Send an active kick signal via Supabase Realtime
-      // This is the mindset professionals use for instant cross-device updates
-      const channel = supabase.channel(`room-${roomCode}`)
-      await channel.subscribe(async (status) => {
+      // ⚠️ CRITICAL: Must use a UNIQUE channel name - never reuse 'room-${roomCode}' which is
+      // already subscribed in subscribe(). Supabase returns the same channel object for the same
+      // name and calling .subscribe() on an already-subscribed channel throws the error:
+      // "cannot add postgres_changes callbacks after subscribe()"
+      const kickChannelName = `room-kick-${roomCode}-${Date.now()}`
+      const kickChannel = supabase.channel(kickChannelName)
+      await kickChannel.subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
-          await channel.send({
+          await kickChannel.send({
             type: 'broadcast',
             event: 'player-kicked',
             payload: { playerId }
           })
           console.log(`[SupabaseRoomManager] 📡 Kick signal broadcasted for ${playerId}`)
-          // Clean up the temporary channel
-          await supabase.removeChannel(channel)
+          // Clean up the temporary channel after sending
+          setTimeout(() => supabase.removeChannel(kickChannel), 500)
         }
       })
 
