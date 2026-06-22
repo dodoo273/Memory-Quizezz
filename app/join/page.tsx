@@ -39,6 +39,8 @@ function JoinPageContent() {
 
   const displayName = getDisplayName(userProfile ?? undefined)
 
+  const [showAccessDeniedAlert, setShowAccessDeniedAlert] = useState(false)
+
   const [roomCode, setRoomCode] = useState("")
   const [selectedAvatar, setSelectedAvatar] = useState("")
   const [userChangedAvatar, setUserChangedAvatar] = useState(false)
@@ -230,7 +232,7 @@ function JoinPageContent() {
     if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
       const profileId = userProfile?.id;
       if (!profileId || !room.allowedUserIds.includes(profileId)) {
-        setRoomError(t('join.notRegistered') || "Access Denied: You are not registered in this competition. Only registered participants can join.");
+        setShowAccessDeniedAlert(true);
         setIsJoining(false);
         setHasClickedJoin(false);
         setShowAutoJoinScreen(false);
@@ -562,6 +564,34 @@ function JoinPageContent() {
           </div>
         </div>
       </div>
+
+      {showAccessDeniedAlert && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs animate-fade-in">
+          <div className="relative w-full max-w-sm bg-neutral-900 border-4 border-black text-center p-6 shadow-[8px_8px_0px_#000]">
+            {/* Top red line decorative pixel */}
+            <div className="h-1 bg-red-600 w-full mb-4 shadow-[0_0_8px_#dc2626]" />
+            
+            <h2 className="text-xl font-bold text-red-500 pixel-font mb-4 uppercase tracking-wider" style={{ textShadow: '2px 2px 0px #000' }}>
+              {t('join.accessDenied') || 'ACCESS DENIED'}
+            </h2>
+            
+            <p className="text-white pixel-font-sm text-xs leading-relaxed mb-6" style={{ textShadow: '1px 1px 0px #000' }}>
+              {t('join.notRegistered') || 'You are not registered in this competition. Only registered participants can join.'}
+            </p>
+            
+            <button
+              onClick={() => {
+                setShowAccessDeniedAlert(false);
+                router.replace('/');
+              }}
+              className="w-full py-2 bg-red-600 hover:bg-red-700 active:translate-y-1 active:shadow-[2px_2px_0px_#000] text-white border-2 border-black font-bold pixel-font text-sm transition-all duration-100 cursor-pointer"
+              style={{ boxShadow: '4px 4px 0px #000' }}
+            >
+              {t('join.accessDenied') === 'Akses Ditolak' ? 'KEMBALI KE BERANDA' : 'RETURN TO HOME'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {showScanner && (
         <QRScanner

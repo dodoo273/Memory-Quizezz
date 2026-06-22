@@ -308,7 +308,9 @@
     "hostLeft": "Host telah meninggalkan ruang. Silakan gabung ke ruang lain.",
     "roomCodeEmpty": "Kode ruang harus diisi",
     "nameError": "Tidak dapat mengambil nama Anda. Silakan logout dan login kembali.",
-    "preparingJoinPage": "MENYIAPKAN HALAMAN GABUNG"
+    "preparingJoinPage": "MENYIAPKAN HALAMAN GABUNG",
+    "accessDenied": "Akses Ditolak",
+    "notRegistered": "Anda tidak terdaftar dalam kompetisi ini. Hanya peserta terdaftar yang bisa masuk."
   },
   "groups": {
     "inviteGroups": "UNDANG GRUP",

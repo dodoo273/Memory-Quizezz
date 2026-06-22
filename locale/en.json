@@ -355,7 +355,9 @@
     "hostLeft": "The host has left the room. Please join another room.",
     "roomCodeEmpty": "Room code is required",
     "nameError": "Unable to get your name. Please try logging out and back in.",
-    "preparingJoinPage": "PREPARING JOIN PAGE"
+    "preparingJoinPage": "PREPARING JOIN PAGE",
+    "accessDenied": "Access Denied",
+    "notRegistered": "You are not registered in this competition. Only registered participants can join."
   },
   "leaderboard": {
     "pageTitle": "Leaderboard",
