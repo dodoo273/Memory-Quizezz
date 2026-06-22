@@ -279,8 +279,8 @@
   "memoryChallenge": {
     "unlocked": "TERBUKA!",
     "returningToQuiz": "Kembali ke kuis...",
-    "validatingAccess": "Mempersiapkan tantangan memori...",
-    "checkingMemory": "Memeriksa akses permainan memori",
+    "validatingAccess": "Mempersiapkan permainan...",
+    "checkingMemory": "Memeriksa akses pemain",
     "accessDenied": "AKSES DITOLAK",
     "leaveGameWarning": "Anda harus menyelesaikan permainan memori sebelum meninggalkan halaman ini!"
   },
