@@ -310,7 +310,8 @@
     "roomCodeEmpty": "Kode ruang harus diisi",
     "nameError": "Tidak dapat mengambil nama Anda. Silakan logout dan login kembali.",
     "preparingJoinPage": "MENYIAPKAN HALAMAN GABUNG",
-    "notRegistered": "Akses Ditolak: Anda tidak terdaftar dalam kompetisi ini. Hanya peserta terdaftar yang dapat bergabung."
+    "accessDenied": "Akses Ditolak",
+    "notRegistered": "Anda tidak terdaftar dalam kompetisi ini. Hanya peserta terdaftar yang bisa masuk."
   },
   "groups": {
     "inviteGroups": "UNDANG GRUP",
