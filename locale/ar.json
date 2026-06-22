@@ -286,8 +286,8 @@
     "memoryChallenge": {
         "unlocked": "تم فتحه!",
         "returningToQuiz": "العودة إلى الكويز...",
-        "validatingAccess": "جارٍ إعداد تحدي الذاكرة...",
-        "checkingMemory": "جارٍ التحقق من تقدم الذاكرة...",
+        "validatingAccess": "جارٍ تحضير اللعبة...",
+        "checkingMemory": "جارٍ التحقق من وصول اللاعب",
         "accessDenied": "تم رفض الوصول",
         "leaveGameWarning": "يجب عليك إكمال لعبة الذاكرة قبل مغادرة هذه الصفحة!"
     },

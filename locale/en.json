@@ -292,8 +292,8 @@
   "memoryChallenge": {
     "unlocked": "UNLOCKED!",
     "returningToQuiz": "Returning to quiz...",
-    "validatingAccess": "Preparing the memory challenge...",
-    "checkingMemory": "Checking memory game access",
+    "validatingAccess": "Preparing the game...",
+    "checkingMemory": "Checking player access",
     "accessDenied": "ACCESS DENIED",
     "leaveGameWarning": "You must complete the memory game before leaving!"
   },
