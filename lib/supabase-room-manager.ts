@@ -298,10 +298,9 @@ class SupabaseRoomManager {
 
   private _convertParticipantToPlayer(p: GameParticipant, hostId?: string): Player {
     const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-    // Prefer explicit answers array length when available. Do not treat
-    // `current_question` as an authoritative answered count because some
-    // clients send it as the index of the current (not-yet-answered) question.
-    const questionsAnswered = answerCount > 0 ? answerCount : (p.current_question ?? 0)
+    // Prefer explicit answers array length when available, but fallback to current_question
+    // to prevent stuck progress due to race conditions or slow/delayed answer array updates.
+    const questionsAnswered = Math.max(answerCount, p.current_question ?? 0)
 
     const isHost = !!hostId && (p.user_id === hostId || p.id === hostId)
 
@@ -340,9 +339,7 @@ class SupabaseRoomManager {
       const participants = Array.isArray(sessionData.participants) ? sessionData.participants : []
       players = participants.map((p: any) => {
         const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-        const questionsAnswered = answerCount > 0
-          ? answerCount
-          : (p.questions_answered ?? p.current_question ?? 0)
+        const questionsAnswered = Math.max(answerCount, p.questions_answered ?? p.current_question ?? 0)
 
         return {
           id: p.id || '',
@@ -448,7 +445,7 @@ class SupabaseRoomManager {
           if (key && !playerMap.has(key)) {
             console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
             const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-            const questionsAnswered = answerCount > 0 ? answerCount : (p.questions_answered ?? p.current_question ?? 0)
+            const questionsAnswered = Math.max(answerCount, p.questions_answered ?? p.current_question ?? 0)
 
             playerMap.set(key, {
               id: p.id || '',
