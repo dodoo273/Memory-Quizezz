@@ -42,7 +42,7 @@ export default function HomePage() {
   const router = useRouter()
   const dragCardRef = useRef<HTMLDivElement | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
-  const { user, profile, loading, isRestoringSession } = useAuth()
+  const { user, profile, loading } = useAuth()
   const { t, i18n } = useTranslation()
   const pathname = usePathname()
   const { canInstall, hasInstallEvent, showPrompt, triggerInstall, dismissPrompt } = usePwaInstall()
