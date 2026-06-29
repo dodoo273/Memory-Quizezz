@@ -269,7 +269,7 @@ export default function SelectQuizContent({
       } catch (err) { console.error("Error fetching user profile:", err) }
     }
     fetchUserProfileAndFavorites()
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       fetchUserProfileAndFavorites(session?.user?.id ?? null)
     })
     return () => { isMounted = false; subscription.unsubscribe() }
@@ -445,7 +445,7 @@ export default function SelectQuizContent({
                         .sort((a, b) => {
                           if (a.value === "all") return -1;
                           if (b.value === "all") return 1;
-                          return t(a.labelKey).localeCompare(t(b.labelKey));
+                          return String(t(a.labelKey)).localeCompare(String(t(b.labelKey)));
                         })
                         .map((cat) => (
                         <button
