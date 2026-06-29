@@ -441,7 +441,13 @@ export default function SelectQuizContent({
                   </Button>
                   {isSelectAllExpanded && (
                     <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
-                      {categories.map((cat) => (
+                      {[...categories]
+                        .sort((a, b) => {
+                          if (a.value === "all") return -1;
+                          if (b.value === "all") return 1;
+                          return t(a.labelKey).localeCompare(t(b.labelKey));
+                        })
+                        .map((cat) => (
                         <button
                           key={cat.value}
                           type="button"
