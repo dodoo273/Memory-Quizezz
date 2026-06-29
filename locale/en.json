@@ -292,8 +292,8 @@
   "memoryChallenge": {
     "unlocked": "UNLOCKED!",
     "returningToQuiz": "Returning to quiz...",
-    "validatingAccess": "Preparing the memory challenge...",
-    "checkingMemory": "Checking memory game access",
+    "validatingAccess": "Preparing the game...",
+    "checkingMemory": "Checking player access",
     "accessDenied": "ACCESS DENIED",
     "leaveGameWarning": "You must complete the memory game before leaving!"
   },
@@ -357,7 +357,8 @@
     "roomCodeEmpty": "Room code is required",
     "nameError": "Unable to get your name. Please try logging out and back in.",
     "preparingJoinPage": "PREPARING JOIN PAGE",
-    "notRegistered": "Access Denied: You are not registered in this competition. Only registered participants can join."
+    "accessDenied": "Access Denied",
+    "notRegistered": "You are not registered in this competition. Only registered participants can join."
   },
   "leaderboard": {
     "pageTitle": "Leaderboard",

@@ -298,10 +298,9 @@ class SupabaseRoomManager {
 
   private _convertParticipantToPlayer(p: GameParticipant, hostId?: string): Player {
     const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-    // Prefer explicit answers array length when available. Do not treat
-    // `current_question` as an authoritative answered count because some
-    // clients send it as the index of the current (not-yet-answered) question.
-    const questionsAnswered = answerCount > 0 ? answerCount : (p.current_question ?? 0)
+    // Prefer explicit answers array length when available, but fallback to current_question
+    // to prevent stuck progress due to race conditions or slow/delayed answer array updates.
+    const questionsAnswered = Math.max(answerCount, p.current_question ?? 0)
 
     const isHost = !!hostId && (p.user_id === hostId || p.id === hostId)
 
@@ -340,9 +339,7 @@ class SupabaseRoomManager {
       const participants = Array.isArray(sessionData.participants) ? sessionData.participants : []
       players = participants.map((p: any) => {
         const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-        const questionsAnswered = answerCount > 0
-          ? answerCount
-          : (p.questions_answered ?? p.current_question ?? 0)
+        const questionsAnswered = Math.max(answerCount, p.questions_answered ?? p.current_question ?? 0)
 
         return {
           id: p.id || '',
@@ -448,7 +445,7 @@ class SupabaseRoomManager {
           if (key && !playerMap.has(key)) {
             console.log(`[SupabaseRoomManager] Fallback: adding player ${p.nickname} from JSONB`)
             const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-            const questionsAnswered = answerCount > 0 ? answerCount : (p.questions_answered ?? p.current_question ?? 0)
+            const questionsAnswered = Math.max(answerCount, p.questions_answered ?? p.current_question ?? 0)
 
             playerMap.set(key, {
               id: p.id || '',
@@ -1198,18 +1195,22 @@ class SupabaseRoomManager {
       const removed = await this.leaveRoom(roomCode, playerId)
 
       // 2. 🚀 PROFESSIONAL BROADCAST: Send an active kick signal via Supabase Realtime
-      // This is the mindset professionals use for instant cross-device updates
-      const channel = supabase.channel(`room-${roomCode}`)
-      await channel.subscribe(async (status) => {
+      // ⚠️ CRITICAL: Must use a UNIQUE channel name - never reuse 'room-${roomCode}' which is
+      // already subscribed in subscribe(). Supabase returns the same channel object for the same
+      // name and calling .subscribe() on an already-subscribed channel throws the error:
+      // "cannot add postgres_changes callbacks after subscribe()"
+      const kickChannelName = `room-kick-${roomCode}-${Date.now()}`
+      const kickChannel = supabase.channel(kickChannelName)
+      await kickChannel.subscribe(async (status) => {
         if (status === 'SUBSCRIBED') {
-          await channel.send({
+          await kickChannel.send({
             type: 'broadcast',
             event: 'player-kicked',
             payload: { playerId }
           })
           console.log(`[SupabaseRoomManager] 📡 Kick signal broadcasted for ${playerId}`)
-          // Clean up the temporary channel
-          await supabase.removeChannel(channel)
+          // Clean up the temporary channel after sending
+          setTimeout(() => supabase.removeChannel(kickChannel), 500)
         }
       })
 
@@ -1329,6 +1330,15 @@ class SupabaseRoomManager {
           }
         }
       )
+      // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
+      // ⚠️ IMPORTANT: Must be registered BEFORE .subscribe() — Supabase forbids adding listeners after subscribe
+      .on('broadcast', { event: 'player-kicked' }, (payload) => {
+        console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
+        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
+          detail: { playerId: payload.payload.playerId }
+        })
+        window.dispatchEvent(kickEvent)
+      })
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           this.connectionStatus = true
@@ -1339,14 +1349,6 @@ class SupabaseRoomManager {
           console.warn('[SupabaseRoomManager] ⚠️ Subscription closed:', roomCode)
           this.connectionStatus = false
         }
-      })
-      // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
-      .on('broadcast', { event: 'player-kicked' }, (payload) => {
-        console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
-        const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
-          detail: { playerId: payload.payload.playerId }
-        })
-        window.dispatchEvent(kickEvent)
       })
 
     this.subscriptions.set(roomCode, roomSubscription)

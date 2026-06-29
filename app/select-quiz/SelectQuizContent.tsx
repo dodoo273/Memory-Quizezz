@@ -586,9 +586,10 @@ function QuizDetailDialog({
   favoriteCount?: number;
   isLoading?: boolean;
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [showContent, setShowContent] = useState(false)
   const [isDescExpanded, setIsDescExpanded] = useState(false)
+  const isArabic = i18n.language === 'ar'
 
   const translateCategory = (category: string | undefined) => {
     return translateCategoryFn(category, t)
@@ -671,12 +672,16 @@ function QuizDetailDialog({
 
             {/* Badges top-left */}
             <div className="flex items-center flex-wrap gap-2 mb-4 pr-8 rtl:pr-0 rtl:pl-8">
-              <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black border-2 border-black text-white uppercase pixel-font-sm shadow-md ${getCategoryColor(quiz?.category || 'general')}`}>
-                {translateCategory(quiz?.category)}
+              <span className={`px-3 py-1 rounded-full text-[10px] sm:text-xs font-black border-2 border-black text-white uppercase pixel-font-sm shadow-md ${getCategoryColor(quiz?.category || 'general')} flex items-center justify-center`}>
+                <span className={isArabic ? 'relative -top-[1.5px]' : ''}>
+                  {translateCategory(quiz?.category)}
+                </span>
               </span>
               <span className="px-3 py-1 rounded-full text-[10px] sm:text-xs font-black bg-black/20 text-cyan-300 border-2 border-black flex items-center gap-1.5 shadow-md">
                 <Globe className="w-3.5 h-3.5 text-cyan-300" />
-                {language}
+                <span className={isArabic ? 'relative -top-[5px]' : ''}>
+                  {language}
+                </span>
               </span>
             </div>
 
@@ -684,18 +689,22 @@ function QuizDetailDialog({
             <div className="space-y-4">
               <div className="space-y-2">
                 <h3 className="text-white text-xl sm:text-2xl font-black pixel-font leading-tight wrap-break-word uppercase mt-3 drop-shadow-[0_2px_2px_rgba(0,0,0,0.6)]">
-                  {quiz?.title}
+                  <span className={isArabic ? 'relative -top-1 inline-block' : ''}>
+                    {quiz?.title}
+                  </span>
                 </h3>
                 <p className="text-white/50 text-xs sm:text-sm leading-relaxed font-semibold drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]">
-                  {displayedDescription}
-                  {shouldTruncate && (
-                    <button
-                      onClick={() => setIsDescExpanded(!isDescExpanded)}
-                      className="text-cyan-300 font-extrabold hover:text-cyan-200 transition-colors ml-1 inline-block focus:outline-none"
-                    >
-                      {isDescExpanded ? t('selectQuiz.dialog.showLess') : t('selectQuiz.dialog.showMore')}
-                    </button>
-                  )}
+                  <span className={isArabic ? 'relative -top-0.5 inline-block' : ''}>
+                    {displayedDescription}
+                    {shouldTruncate && (
+                      <button
+                        onClick={() => setIsDescExpanded(!isDescExpanded)}
+                        className="text-cyan-300 font-extrabold hover:text-cyan-200 transition-colors ml-1 inline-block focus:outline-none"
+                      >
+                        {isDescExpanded ? t('selectQuiz.dialog.showLess') : t('selectQuiz.dialog.showMore')}
+                      </button>
+                    )}
+                  </span>
                 </p>
               </div>
 
@@ -703,24 +712,24 @@ function QuizDetailDialog({
               <div className="grid grid-cols-3 gap-2 py-4 border-2 border-black bg-black/20 rounded-xl my-4 text-center shadow-[4px_4px_0px_rgba(0,0,0,0.4)]">
                 <div className="flex flex-col items-center justify-center">
                   <BookOpen className="w-5 h-5 text-cyan-300 mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
-                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{totalQuestions}</span>
-                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                  <span className={`text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)] ${isArabic ? 'relative -top-1' : ''}`}>{totalQuestions}</span>
+                  <span className={`text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none ${isArabic ? 'relative -top-0.5' : ''}`}>
                     {t('selectQuiz.dialog.questions')}
                   </span>
                 </div>
 
                 <div className="flex flex-col items-center justify-center border-l-2 border-black border-r-2">
                   <Gamepad2 className="w-5 h-5 text-green-300 mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
-                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{timesPlayed}x</span>
-                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                  <span className={`text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)] ${isArabic ? 'relative -top-1' : ''}`}>{timesPlayed}x</span>
+                  <span className={`text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none ${isArabic ? 'relative -top-0.5' : ''}`}>
                     {t('selectQuiz.dialog.played')}
                   </span>
                 </div>
 
                 <div className="flex flex-col items-center justify-center">
                   <Heart className="w-5 h-5 text-pink-400 fill-current mb-1 drop-shadow-[0_1.5px_0_rgba(0,0,0,0.5)]" />
-                  <span className="text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)]">{favoriteCount}</span>
-                  <span className="text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none">
+                  <span className={`text-white text-base sm:text-lg font-bold pixel-font leading-none drop-shadow-[0_1.5px_0_rgba(0,0,0,0.6)] ${isArabic ? 'relative -top-1' : ''}`}>{favoriteCount}</span>
+                  <span className={`text-white/80 text-[7px] sm:text-[8px] font-bold tracking-wider mt-1 uppercase leading-none ${isArabic ? 'relative -top-0.5' : ''}`}>
                     {t('selectQuiz.dialog.favorites')}
                   </span>
                 </div>
@@ -733,8 +742,8 @@ function QuizDetailDialog({
                 onClick={onStart}
                 className={`w-full ${getCategoryColor(quiz?.category || 'general')} hover:brightness-110 border-4 border-black rounded-xl text-white font-extrabold text-sm sm:text-base py-5 sm:py-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150`}
               >
-                <span className="pixel-font font-black uppercase tracking-wider">
-                  {t('common.startQuiz')} →
+                <span className={`pixel-font font-black uppercase tracking-wider ${isArabic ? 'relative -top-0.5' : ''}`}>
+                  {t('common.startQuiz')} {isArabic ? '←' : '→'}
                 </span>
               </Button>
             </div>

@@ -903,61 +903,69 @@ function ResultPageContent() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 -mt-10">
 
             {/* Card 4: Rank */}
-            <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-purple-400/60">
-              <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
-                  <Medal className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
+            <div className="bg-gradient-to-br from-purple-500/20 to-pink-600/20 backdrop-blur-sm border border-purple-400/30 rounded-lg pt-4 pb-5 px-3 sm:pt-5 sm:pb-6 sm:px-4 text-center transition-all hover:scale-105 hover:border-purple-400/60 flex flex-col justify-between items-center h-full min-h-[140px] sm:min-h-[160px]">
+              <div className="flex flex-col items-center w-full">
+                <div className="flex items-center justify-center mb-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-purple-500/30 rounded-full flex items-center justify-center">
+                    <Medal className="w-4 h-4 sm:w-5 sm:h-5 text-purple-300" />
+                  </div>
+                </div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
+                  {room?.status === "finished" ? `#${playerRanking.rank}` : "?"}
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-purple-300">
-                {room?.status === "finished" ? `#${playerRanking.rank}` : "?"}
-              </div>
-              <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-1 tracking-wider">
+              <p className="text-[10px] sm:text-xs text-purple-200/80 uppercase mt-2 tracking-wider w-full text-center">
                 {t('leaderboard.rank')}
               </p>
             </div>
 
             {/* Card 2: Score */}
-            <div className="bg-gradient-to-br from-yellow-500/20 to-amber-600/20 backdrop-blur-sm border border-yellow-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-yellow-400/60">
-              <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-yellow-500/30 rounded-full flex items-center justify-center">
-                  <Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300" />
+            <div className="bg-gradient-to-br from-yellow-500/20 to-amber-600/20 backdrop-blur-sm border border-yellow-400/30 rounded-lg pt-4 pb-5 px-3 sm:pt-5 sm:pb-6 sm:px-4 text-center transition-all hover:scale-105 hover:border-yellow-400/60 flex flex-col justify-between items-center h-full min-h-[140px] sm:min-h-[160px]">
+              <div className="flex flex-col items-center w-full">
+                <div className="flex items-center justify-center mb-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-yellow-500/30 rounded-full flex items-center justify-center">
+                    <Star className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-300" />
+                  </div>
+                </div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-yellow-300">
+                  {playerRanking.totalScore}
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-yellow-300">
-                {playerRanking.totalScore}
-              </div>
-              <p className="text-[10px] sm:text-xs text-yellow-200/80 uppercase mt-1 tracking-wider">
+              <p className="text-[10px] sm:text-xs text-yellow-200/80 uppercase mt-2 tracking-wider w-full text-center">
                 {t('leaderboard.score')}
               </p>
             </div>
 
             {/* Card 1: Correct Answers / Total Questions */}
-            <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60">
-              <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+            <div className="bg-gradient-to-br from-emerald-500/20 to-green-600/20 backdrop-blur-sm border border-emerald-400/30 rounded-lg pt-4 pb-5 px-3 sm:pt-5 sm:pb-6 sm:px-4 text-center transition-all hover:scale-105 hover:border-emerald-400/60 flex flex-col justify-between items-center h-full min-h-[140px] sm:min-h-[160px]">
+              <div className="flex flex-col items-center w-full">
+                <div className="flex items-center justify-center mb-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-emerald-500/30 rounded-full flex items-center justify-center">
+                    <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                  </div>
+                </div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
+                  {correctCount}/{totalQuestions}
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
-                {correctCount}/{totalQuestions}
-              </div>
-              <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-1 tracking-wider">
+              <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-2 tracking-wider w-full text-center">
                 {t('result.correctAnswers') || 'CORRECT'}
               </p>
             </div>
 
             {/* Card 3: Time Spent */}
-            <div className="bg-gradient-to-br from-cyan-500/20 to-blue-600/20 backdrop-blur-sm border border-cyan-400/30 rounded-lg p-3 sm:p-4 text-center transition-all hover:scale-105 hover:border-cyan-400/60">
-              <div className="flex items-center justify-center mb-2">
-                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-cyan-500/30 rounded-full flex items-center justify-center">
-                  <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-300" />
+            <div className="bg-gradient-to-br from-cyan-500/20 to-blue-600/20 backdrop-blur-sm border border-cyan-400/30 rounded-lg pt-4 pb-5 px-3 sm:pt-5 sm:pb-6 sm:px-4 text-center transition-all hover:scale-105 hover:border-cyan-400/60 flex flex-col justify-between items-center h-full min-h-[140px] sm:min-h-[160px]">
+              <div className="flex flex-col items-center w-full">
+                <div className="flex items-center justify-center mb-2">
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-cyan-500/30 rounded-full flex items-center justify-center">
+                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 text-cyan-300" />
+                  </div>
+                </div>
+                <div className="text-xl sm:text-2xl md:text-3xl font-bold text-cyan-300">
+                  {formattedTime}
                 </div>
               </div>
-              <div className="text-xl sm:text-2xl md:text-3xl font-bold text-cyan-300">
-                {formattedTime}
-              </div>
-              <p className="text-[10px] sm:text-xs text-cyan-200/80 uppercase mt-1 tracking-wider">
+              <p className="text-[10px] sm:text-xs text-cyan-200/80 uppercase mt-2 tracking-wider w-full text-center">
                 {t('result.timeSpent')}
               </p>
             </div>
