@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext, useEffect, useRef, useState } from "react"
+import type { AuthChangeEvent, Session } from "@supabase/supabase-js"
 import { supabase } from "@/lib/supabase"
 
 interface Profile {
@@ -12,6 +13,11 @@ interface Profile {
     avatar_url?: string
     auth_user_id: string
     role?: string
+    timezone?: string
+    gmt_offset?: number
+    country_id?: number | null
+    state_id?: number | null
+    city_id?: number | null
 }
 
 interface AuthContextType {
@@ -35,15 +41,75 @@ async function ensureProfileWithRetry(
         try {
             const { data: existing, error: selectError } = await supabase
                 .from("profiles")
-                .select("id, username, email, nickname, fullname, avatar_url, auth_user_id, favorite_quiz, role")
+                .select("id, username, email, nickname, fullname, avatar_url, auth_user_id, favorite_quiz, role, timezone, gmt_offset, country_id, state_id, city_id")
                 .eq("auth_user_id", currentUser.id)
                 .single()
 
             if (selectError && selectError.code !== "PGRST116") throw selectError
 
+            // Detect device timezone & offset
+            let deviceTimezone = "UTC";
+            try {
+                deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+            } catch (_) {}
+            const deviceGmtOffset = -(new Date().getTimezoneOffset() / 60);
+
             if (existing) {
+                if (!existing.timezone || existing.gmt_offset === null || existing.timezone !== deviceTimezone || existing.gmt_offset !== deviceGmtOffset) {
+                    console.log(`[Timezone Sync] Syncing timezone: ${deviceTimezone}, offset: ${deviceGmtOffset}...`);
+                    
+                    let matchedCountryId = existing.country_id || null;
+                    let stateId = existing.state_id || null;
+                    let cityId = existing.city_id || null;
+
+                    const { data: countryData } = await supabase
+                        .from('countries')
+                        .select('id')
+                        .contains('timezones', [{ zoneName: deviceTimezone }])
+                        .maybeSingle();
+
+                    if (countryData) {
+                        const newCountryId = countryData.id;
+                        if (existing.country_id && existing.country_id !== newCountryId) {
+                            stateId = null;
+                            cityId = null;
+                        }
+                        matchedCountryId = newCountryId;
+                    }
+
+                    const { error: updateErr } = await supabase
+                        .from("profiles")
+                        .update({ 
+                            timezone: deviceTimezone, 
+                            gmt_offset: deviceGmtOffset,
+                            country_id: matchedCountryId,
+                            state_id: stateId,
+                            city_id: cityId
+                        } as any)
+                        .eq("id", existing.id);
+                    
+                    if (!updateErr) {
+                        existing.timezone = deviceTimezone;
+                        existing.gmt_offset = deviceGmtOffset;
+                        existing.country_id = matchedCountryId;
+                        existing.state_id = stateId;
+                        existing.city_id = cityId;
+                    } else {
+                        console.error("[Timezone Sync] Failed to update timezone:", updateErr.message);
+                    }
+                }
                 onSuccess(existing)
                 return
+            }
+
+            let matchedCountryId = null;
+            const { data: countryData } = await supabase
+                .from("countries")
+                .select("id")
+                .contains("timezones", [{ zoneName: deviceTimezone }])
+                .maybeSingle();
+            if (countryData) {
+                matchedCountryId = countryData.id;
             }
 
             const profileData = {
@@ -53,6 +119,9 @@ async function ensureProfileWithRetry(
                 fullname: currentUser.user_metadata?.full_name || currentUser.user_metadata?.name || "",
                 avatar_url: currentUser.user_metadata?.avatar_url || currentUser.user_metadata?.picture || "",
                 updated_at: new Date().toISOString(),
+                timezone: deviceTimezone,
+                gmt_offset: deviceGmtOffset,
+                country_id: matchedCountryId
             }
 
             const { data, error: insertError } = await supabase
@@ -118,7 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     useEffect(() => {
         const { data: listener } = supabase.auth.onAuthStateChange(
-            async (event, session) => {
+            async (event: AuthChangeEvent, session: Session | null) => {
                 const currentUser = session?.user ?? null
 
                 // ✅ INITIAL_SESSION — handle pertama kali mount, hapus init()
