@@ -49,6 +49,17 @@ function QuizSettingsPageContent() {
     }
   }, [availableQuestionCount, questionCount])
 
+  // Set default time limit based on selected game mode (difficulty)
+  useEffect(() => {
+    if (gameMode === "easy") {
+      setTimeLimit("5")
+    } else if (gameMode === "medium") {
+      setTimeLimit("10")
+    } else if (gameMode === "hard") {
+      setTimeLimit("15")
+    }
+  }, [gameMode])
+
   const [showBackDialog, setShowBackDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
