@@ -461,7 +461,7 @@ export default function SelectQuizContent({
                         <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
                           {getCategoryIcon(categoryFilter)}
                         </span>
-                        <span className="truncate text-left text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
+                        <span className="truncate text-start text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
                           {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
                         </span>
                       </div>
@@ -487,7 +487,7 @@ export default function SelectQuizContent({
                               setCategoryFilter(cat.value)
                               setIsSelectAllExpanded(false)
                             }}
-                            className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                            className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
@@ -512,12 +512,12 @@ export default function SelectQuizContent({
                       <Globe className="h-5 w-5 text-teal-500" />
                     </Button>
                     {isLangExpanded && (
-                      <div className="absolute top-full right-0 z-50 mt-1 w-48 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-[#0B1121] shadow-lg">
+                      <div className="absolute top-full inset-inline-end-0 z-50 mt-1 w-48 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-[#0B1121] shadow-lg">
                         {/* All Languages option */}
                         <button
                           type="button"
                           onClick={() => { setLanguageFilter('all'); setIsLangExpanded(false) }}
-                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${languageFilter === 'all' ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
+                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${languageFilter === 'all' ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="w-7 flex justify-center">
@@ -535,11 +535,11 @@ export default function SelectQuizContent({
                               key={lang.key}
                               type="button"
                               onClick={() => { setLanguageFilter(lang.key); setIsLangExpanded(false) }}
-                              className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${isSelected ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
+                              className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${isSelected ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
                             >
                               <div className="flex min-w-0 items-center gap-3">
                                 <span className="w-7 text-center shrink-0 font-black">{lang.primaryCountry}</span>
-                                <span className="truncate uppercase">{lang.name}</span>
+                                <span className="truncate uppercase">{t('languages.' + lang.key)}</span>
                               </div>
                               {isSelected && <Check className="h-4 w-4 shrink-0 text-white" />}
                             </button>
