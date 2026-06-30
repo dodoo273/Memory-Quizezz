@@ -13,6 +13,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuizzes, useQuizzesPaginated, preloadCategoryImages } from "@/hooks/use-quiz"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
+import languagesData from "@/data/languages.json"
 import {
   Tooltip,
   TooltipContent,
@@ -134,7 +135,9 @@ export default function SelectQuizContent({
   const [searchInput, setSearchInput] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
+  const [languageFilter, setLanguageFilter] = useState("all")
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
+  const [isLangExpanded, setIsLangExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 12
   const [favoriteQuizIds, setFavoriteQuizIds] = useState<string[]>([])
@@ -147,6 +150,19 @@ export default function SelectQuizContent({
   // Dialog states
   const [selectedQuiz, setSelectedQuiz] = useState<any>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+
+  // List of available quiz languages from data file
+  const availableLanguages = useMemo(() => {
+    const usedLanguageCodes = ['ar', 'en', 'id']; // Only use these languages
+    return languagesData
+      .filter((lang: any) => usedLanguageCodes.includes(lang.iso_639_1))
+      .map((lang: any) => ({
+        key: lang.iso_639_1,
+        name: lang.name,
+        name_local: lang.name_local || lang.name,
+        primaryCountry: lang.primaryCountry
+      }))
+  }, [])
 
   // Fetch quizzes with server-side pagination support
   const {
@@ -302,22 +318,37 @@ export default function SelectQuizContent({
       if (categoryFilter !== "all") {
         matchesCategory = normalizeCategory(quiz.category) === normalizeCategory(categoryFilter)
       }
-      return matchesSearch && matchesCategory
+      let matchesLanguage = true
+      if (languageFilter !== "all") {
+        const quizLang = (quiz.language || "").toLowerCase()
+        const filterLang = languageFilter.toLowerCase()
+        matchesLanguage = quizLang === filterLang ||
+          quizLang.startsWith(filterLang) ||
+          filterLang.startsWith(quizLang)
+      }
+      return matchesSearch && matchesCategory && matchesLanguage
     })
-  }, [allQuizzes, myQuizzes, searchTerm, categoryFilter, activeTab, favoriteQuizIds])
+  }, [allQuizzes, myQuizzes, searchTerm, categoryFilter, languageFilter, activeTab, favoriteQuizIds])
 
   const isServerPaginated = activeTab === "quiz"
   const totalPages = isServerPaginated ? paginatedTotalPages : Math.ceil(filteredQuizzesForClientPagination.length / itemsPerPage)
 
   const currentQuizzes = useMemo(() => {
-    if (isServerPaginated) return displayPaginatedQuizzes
+    if (isServerPaginated) {
+      if (languageFilter === 'all') return displayPaginatedQuizzes
+      return displayPaginatedQuizzes.filter((quiz: any) => {
+        const quizLang = (quiz.language || '').toLowerCase()
+        const filterLang = languageFilter.toLowerCase()
+        return quizLang === filterLang || quizLang.startsWith(filterLang) || filterLang.startsWith(quizLang)
+      })
+    }
     const startIndex = (currentPage - 1) * itemsPerPage
     return filteredQuizzesForClientPagination.slice(startIndex, startIndex + itemsPerPage)
-  }, [isServerPaginated, displayPaginatedQuizzes, filteredQuizzesForClientPagination, currentPage])
+  }, [isServerPaginated, displayPaginatedQuizzes, filteredQuizzesForClientPagination, currentPage, languageFilter])
 
   const loading = isServerPaginated ? paginatedLoading : (activeTab === "my-quiz" ? loadingMyQuizzes : allQuizzesLoading)
 
-  useEffect(() => { setCurrentPage(1) }, [searchTerm, categoryFilter, activeTab])
+  useEffect(() => { setCurrentPage(1) }, [searchTerm, categoryFilter, languageFilter, activeTab])
 
   const generatePageNumbers = () => {
     const pages = []
@@ -404,7 +435,7 @@ export default function SelectQuizContent({
                 />
               </div>
 
-              {/* Search Input and Category Filter */}
+              {/* Search Input and Filters */}
               <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
                 {/* Search Input */}
                 <div className="relative flex-1">
@@ -418,56 +449,105 @@ export default function SelectQuizContent({
                   />
                 </div>
 
-                {/* Category Filter Dropdown */}
-                <div className="relative w-full sm:w-48 md:w-52 lg:w-56 shrink-0">
-                  <Button
-                    type="button"
-                    onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)}
-                    className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                        {getCategoryIcon(categoryFilter)}
-                      </span>
-                      <span className="truncate text-left text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
-                        {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
-                      </span>
-                    </div>
-                    {isSelectAllExpanded ? (
-                      <ChevronUp className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0" />
+                <div className="flex gap-2 sm:gap-3 w-full sm:w-auto shrink-0">
+                  {/* Category Filter Dropdown */}
+                  <div className="relative flex-1 sm:w-44 md:w-48 shrink-0">
+                    <Button
+                      type="button"
+                      onClick={() => { setIsSelectAllExpanded(!isSelectAllExpanded); setIsLangExpanded(false) }}
+                      className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                          {getCategoryIcon(categoryFilter)}
+                        </span>
+                        <span className="truncate text-left text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
+                          {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
+                        </span>
+                      </div>
+                      {isSelectAllExpanded ? (
+                        <ChevronUp className="h-4 w-4 shrink-0" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0" />
+                      )}
+                    </Button>
+                    {isSelectAllExpanded && (
+                      <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
+                        {[...categories]
+                          .sort((a, b) => {
+                            if (a.value === "all") return -1;
+                            if (b.value === "all") return 1;
+                            return String(t(a.labelKey)).localeCompare(String(t(b.labelKey)));
+                          })
+                          .map((cat) => (
+                          <button
+                            key={cat.value}
+                            type="button"
+                            onClick={() => {
+                              setCategoryFilter(cat.value)
+                              setIsSelectAllExpanded(false)
+                            }}
+                            className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                                {cat.icon}
+                              </span>
+                              <span className="truncate">{t(cat.labelKey)}</span>
+                            </div>
+                            {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                  </Button>
-                  {isSelectAllExpanded && (
-                    <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
-                      {[...categories]
-                        .sort((a, b) => {
-                          if (a.value === "all") return -1;
-                          if (b.value === "all") return 1;
-                          return String(t(a.labelKey)).localeCompare(String(t(b.labelKey)));
-                        })
-                        .map((cat) => (
+                  </div>
+
+                  {/* Language Filter Dropdown */}
+                  <div className="relative shrink-0">
+                    <Button
+                      type="button"
+                      onClick={() => { setIsLangExpanded(!isLangExpanded); setIsSelectAllExpanded(false) }}
+                      className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-none border-2 border-black bg-white p-0 text-black shadow-lg hover:bg-gray-100"
+                    >
+                      <Globe className="h-5 w-5 text-teal-500" />
+                    </Button>
+                    {isLangExpanded && (
+                      <div className="absolute top-full right-0 z-50 mt-1 w-48 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-[#0B1121] shadow-lg">
+                        {/* All Languages option */}
                         <button
-                          key={cat.value}
                           type="button"
-                          onClick={() => {
-                            setCategoryFilter(cat.value)
-                            setIsSelectAllExpanded(false)
-                          }}
-                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                          onClick={() => { setLanguageFilter('all'); setIsLangExpanded(false) }}
+                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${languageFilter === 'all' ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
                         >
-                          <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                              {cat.icon}
-                            </span>
-                            <span className="truncate">{t(cat.labelKey)}</span>
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="w-7 flex justify-center">
+                              <Globe className="h-4 w-4 shrink-0 text-gray-400" />
+                            </div>
+                            <span className="truncate">{t('selectQuiz.allLanguages')}</span>
                           </div>
-                          {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                          {languageFilter === 'all' && <Check className="h-4 w-4 shrink-0 text-white" />}
                         </button>
-                      ))}
-                    </div>
-                  )}
+                        {/* Language list */}
+                        {availableLanguages.map((lang) => {
+                          const isSelected = languageFilter === lang.key
+                          return (
+                            <button
+                              key={lang.key}
+                              type="button"
+                              onClick={() => { setLanguageFilter(lang.key); setIsLangExpanded(false) }}
+                              className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] font-bold pixel-font text-white transition-colors sm:text-[10px] ${isSelected ? 'bg-[#1a2f5c]' : 'hover:bg-[#1e293b]'}`}
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span className="w-7 text-center shrink-0 font-black">{lang.primaryCountry}</span>
+                                <span className="truncate uppercase">{lang.name}</span>
+                              </div>
+                              {isSelected && <Check className="h-4 w-4 shrink-0 text-white" />}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -510,7 +590,7 @@ export default function SelectQuizContent({
                     </h3>
                   </div>
                   <Button
-                    onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz") }}
+                    onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setLanguageFilter("all"); setActiveTab("quiz") }}
                     className="group/btn h-10 sm:h-12 px-6 sm:px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
                   >
                     <span className="flex items-center gap-2 pixel-font text-[8px] sm:text-[10px]">
