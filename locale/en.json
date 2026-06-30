@@ -27,6 +27,7 @@
     "searchPlaceholder": "Search quizzes",
     "categoriesLabel": "CATEGORIES",
     "allCategories": "ALL CATEGORIES",
+    "allLanguages": "ALL LANGUAGES",
     "categories": {
       "general": "GENERAL",
       "science": "SCIENCE",
