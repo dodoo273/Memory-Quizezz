@@ -332,7 +332,6 @@
     "member": "MEMBER",
     "members": "anggota",
     "noDescription": "Tidak ada deskripsi",
-    "inviteNote": "Hanya PEMILIK dan ADMIN yang dapat mengundang grup ke game ini",
     "memberCannotInvite": "Anda adalah anggota grup ini",
     "inviteMessage": "{{inviterName}} mengundang {{groupName}} untuk bergabung dengan permainan MemoryQuiz!"
   },

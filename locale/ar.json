@@ -339,7 +339,6 @@
         "member": "عضو",
         "members": "أعضاء",
         "noDescription": "لا يوجد وصف",
-        "inviteNote": "يمكن للمالك والمدير فقط دعوة المجموعات إلى هذه اللعبة",
         "memberCannotInvite": "أنت عضو في هذه المجموعة",
         "inviteMessage": "دعا {{inviterName}} {{groupName}} للانضمام إلى لعبة MemoryQuiz!"
     },

@@ -1617,12 +1617,8 @@ function LobbyPageContent() {
                     </div>
                   )
                 })
-              )}
-            </div>
+              )}            </div>
 
-            <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg shrink-0">
-              <p className="text-white/60 text-[8px] text-center pixel-font">{t('groups.inviteNote')}</p>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

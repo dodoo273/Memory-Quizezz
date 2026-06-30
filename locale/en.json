@@ -316,7 +316,6 @@
     "member": "MEMBER",
     "members": "members",
     "noDescription": "No description",
-    "inviteNote": "Only OWNER and ADMIN can invite groups to this game",
     "memberCannotInvite": "You are a member of this group. Only OWNER and ADMIN can invite groups.",
     "inviteMessage": "{{inviterName}} invited {{groupName}} to join MemoryQuiz game!"
   },
