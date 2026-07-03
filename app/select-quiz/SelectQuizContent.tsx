@@ -129,7 +129,7 @@ export default function SelectQuizContent({
   initialTotalPages = 1
 }: SelectQuizContentProps) {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
   const [searchInput, setSearchInput] = useState("")
@@ -163,6 +163,32 @@ export default function SelectQuizContent({
         primaryCountry: lang.primaryCountry
       }))
   }, [])
+
+  // ═══════════════════════════════════════════════════════════════════
+  // EFFECT: Auto-sinkronisasi filter bahasa dengan bahasa aktif aplikasi
+  // ═══════════════════════════════════════════════════════════════════
+  // Membaca i18n.language (yang disinkronkan via cookie 'i18next' bersama
+  // project app.gameforsmart.com) dan otomatis menerapkan filter bahasa kuis.
+  const prevAutoLangRef = useRef('')
+
+  useEffect(() => {
+    const activeLang = i18n.language?.split('-')[0]?.toLowerCase()
+    if (!activeLang || activeLang === prevAutoLangRef.current) return
+
+    // Cari kecocokan bahasa aktif di daftar bahasa kuis yang tersedia
+    const matchedLang = availableLanguages.find(
+      (l: any) => l.key.toLowerCase() === activeLang
+    )
+
+    if (matchedLang) {
+      setLanguageFilter(matchedLang.key)
+      prevAutoLangRef.current = activeLang
+    } else if (availableLanguages.length > 0) {
+      // Bahasa aktif tidak tersedia → tampilkan semua
+      setLanguageFilter('all')
+      prevAutoLangRef.current = activeLang
+    }
+  }, [i18n.language, availableLanguages])
 
   // Fetch quizzes with server-side pagination support
   const {
