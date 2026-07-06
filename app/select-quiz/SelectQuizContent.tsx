@@ -202,6 +202,7 @@ export default function SelectQuizContent({
     limit: itemsPerPage,
     category: categoryFilter !== 'all' ? categoryFilter : undefined,
     searchQuery: searchTerm || undefined,
+    language: languageFilter !== 'all' ? languageFilter : undefined,
     enabled: activeTab === "quiz"
   })
 
@@ -361,16 +362,11 @@ export default function SelectQuizContent({
 
   const currentQuizzes = useMemo(() => {
     if (isServerPaginated) {
-      if (languageFilter === 'all') return displayPaginatedQuizzes
-      return displayPaginatedQuizzes.filter((quiz: any) => {
-        const quizLang = (quiz.language || '').toLowerCase()
-        const filterLang = languageFilter.toLowerCase()
-        return quizLang === filterLang || quizLang.startsWith(filterLang) || filterLang.startsWith(quizLang)
-      })
+      return displayPaginatedQuizzes
     }
     const startIndex = (currentPage - 1) * itemsPerPage
     return filteredQuizzesForClientPagination.slice(startIndex, startIndex + itemsPerPage)
-  }, [isServerPaginated, displayPaginatedQuizzes, filteredQuizzesForClientPagination, currentPage, languageFilter])
+  }, [isServerPaginated, displayPaginatedQuizzes, filteredQuizzesForClientPagination, currentPage])
 
   const loading = isServerPaginated ? paginatedLoading : (activeTab === "my-quiz" ? loadingMyQuizzes : allQuizzesLoading)
 
