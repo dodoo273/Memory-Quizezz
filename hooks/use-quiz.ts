@@ -256,9 +256,10 @@ export function useQuizzesPaginated(options: {
   limit: number
   category?: string
   searchQuery?: string
+  language?: string
   enabled?: boolean // Optional flag to prevent fetching (useful for tabs)
 }) {
-  const { page, limit, category, searchQuery, enabled = true } = options
+  const { page, limit, category, searchQuery, language, enabled = true } = options
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
@@ -267,7 +268,7 @@ export function useQuizzesPaginated(options: {
   const isFetchingRef = useRef(false)
 
   // Create cache key based on parameters
-  const cacheKey = `${page}_${limit}_${category || 'all'}_${searchQuery || ''}`
+  const cacheKey = `${page}_${limit}_${category || 'all'}_${searchQuery || ''}_${language || 'all'}`
 
   const fetchQuizzes = async (isBackgroundRefresh = false) => {
     // Prevent duplicate fetches
@@ -285,7 +286,8 @@ export function useQuizzesPaginated(options: {
         page,
         limit,
         category: category || undefined,
-        searchQuery: searchQuery || undefined
+        searchQuery: searchQuery || undefined,
+        language: language || undefined
       })
 
       setQuizzes(result.quizzes)
@@ -323,7 +325,7 @@ export function useQuizzesPaginated(options: {
 
     // Always fetch fresh data (background or foreground)
     fetchQuizzes(!cached)
-  }, [page, limit, category, searchQuery, enabled, cacheKey])
+  }, [page, limit, category, searchQuery, language, enabled, cacheKey])
 
   return {
     quizzes,
