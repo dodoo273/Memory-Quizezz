@@ -39,6 +39,18 @@ import {
 } from "@/components/ui/carousel"
 
 export default function HomePage() {
+  useEffect(() => {
+    // Cek apakah URL saat ini mengandung access_token
+    if (window.location.hash.includes('access_token')) {
+      // Bersihkan URL bar secara instan tanpa reload halaman!
+      window.history.replaceState(
+        null, 
+        document.title, 
+        window.location.pathname + window.location.search
+      );
+    }
+  }, []);
+  
   const router = useRouter()
   const dragCardRef = useRef<HTMLDivElement | null>(null)
   const [isMenuOpen, setIsMenuOpen] = useState(false)

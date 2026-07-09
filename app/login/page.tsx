@@ -154,19 +154,14 @@ export default function LoginPage() {
     setIsGoogleLoading(true)
 
     try {
-      // Force production URL detection - more robust approach
+      // 1. Deteksi Environment Origin saat ini
       const currentOrigin = window.location.origin
-      const isLocalhost = currentOrigin.includes('localhost') || currentOrigin.includes('127.0.0.1')
 
-      // Use environment variable if available, otherwise use current origin
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || currentOrigin
-
-      // Check for redirect parameters
+      // 2. Cek parameter redirect dan room dari URL atau sessionStorage (Logika Asli Anda)
       const urlParams = new URLSearchParams(window.location.search)
       let redirectPath = urlParams.get('redirect')
       let roomCode = urlParams.get('room')
 
-      // Secondary check: look up in sessionStorage for cleaner URLs
       if (typeof window !== 'undefined') {
         const pending = sessionStorage.getItem('pendingRedirect')
         if (pending) {
@@ -186,27 +181,43 @@ export default function LoginPage() {
         }
       }
 
-      // Build redirect URL with parameters if they exist
-      let redirectUrl = `${siteUrl}/auth/callback`
-      if (redirectPath && roomCode) {
-        redirectUrl += `?redirect=${redirectPath}&room=${roomCode}`
+      // 3. Bangun path tujuan internal di dalam subdomain ini
+      let internalRedirectPath = '/'
+      if (redirectPath) {
+        internalRedirectPath = redirectPath
+        // Jika ada room code, lampirkan kembali ke path-nya
+        if (roomCode && !internalRedirectPath.includes('room=')) {
+          const joiner = internalRedirectPath.includes('?') ? '&' : '?'
+          internalRedirectPath = `${internalRedirectPath}${joiner}room=${roomCode}`
+        }
+      } else if (roomCode) {
+        // Fallback jika hanya ada room code tanpa redirect path khusus
+        internalRedirectPath = `/join?room=${roomCode}`
       }
 
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      // 4. Gabungkan origin subdomain saat ini dengan path internalnya
+      // Contoh: "https://spacequiz.gameforsmart.com/join?room=XYZ123"
+      const finalDestination = `${currentOrigin}${internalRedirectPath}`
+
+      // 5. Titipkan ke domain utama lewat query param 'origin'
+      const shareableCallbackUrl = `https://gameforsmart.com/auth/callback?origin=${encodeURIComponent(finalDestination)}`
+
+      // 6. Lempar ke Google lewat pintu utama resmi yang diizinkan Kong & GoTrue
+      const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
         options: {
-          redirectTo: redirectUrl
-        }
+          redirectTo: shareableCallbackUrl, // Menggunakan URL dinamis pembawa catatan origin
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'consent',
+          },
+        },
       })
 
-      if (error) {
-        console.error("Google login error:", error)
-        setErrors({ general: t('login.googleFailed') || "Failed to login with Google. Please try again." })
-      }
-    } catch (error) {
-      console.error("Google login error:", error)
-      setErrors({ general: t('login.googleFailed') || "Failed to login with Google. Please try again." })
-    } finally {
+      if (error) throw error
+    } catch (err: any) {
+      console.error('Google login failed:', err)
+      // Sesuaikan dengan state error Anda jika ada, misal: setError(err.message)
       setIsGoogleLoading(false)
     }
   }
