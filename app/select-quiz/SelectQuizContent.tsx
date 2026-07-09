@@ -139,7 +139,22 @@ export default function SelectQuizContent({
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
   const [isLangExpanded, setIsLangExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 12
+  const [itemsPerPage, setItemsPerPage] = useState(8)
+
+  useEffect(() => {
+    const updateItemsPerPage = () => {
+      const width = window.innerWidth
+      if (width >= 1280) setItemsPerPage(10) // xl: 5 cols × 2 rows
+      else if (width >= 1024) setItemsPerPage(8) // lg: 4 cols × 2 rows
+      else if (width >= 768) setItemsPerPage(9) // md: 3 cols × 3 rows
+      else if (width >= 640) setItemsPerPage(6) // sm: 2 cols × 3 rows
+      else setItemsPerPage(4) // mobile: 1 col × 4 rows
+    }
+    updateItemsPerPage()
+    window.addEventListener('resize', updateItemsPerPage)
+    return () => window.removeEventListener('resize', updateItemsPerPage)
+  }, [])
+
   const [favoriteQuizIds, setFavoriteQuizIds] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState<"quiz" | "my-quiz" | "favorite">("quiz")
   const [currentUserProfileId, setCurrentUserProfileId] = useState<string | null>(null)
@@ -586,8 +601,8 @@ export default function SelectQuizContent({
 
             {/* Quiz Grid or Empty State */}
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {[...Array(12)].map((_, i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+                {[...Array(itemsPerPage)].map((_, i) => (
                   <QuizCardSkeleton key={i} />
                 ))}
               </div>
@@ -634,7 +649,7 @@ export default function SelectQuizContent({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
                   {currentQuizzes.map((quiz) => (
                     <QuizCard
                       key={quiz.id}
@@ -890,7 +905,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative mx-auto w-full max-w-[220px] sm:max-w-[240px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
     >
       <div className="absolute inset-0">
         <CachedImage
@@ -912,19 +927,19 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
         </div>
       </div>
 
-      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 rtl:left-1.5 rtl:right-auto z-20 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
+      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 rtl:left-1.5 rtl:right-auto z-20 p-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
         <Heart
-          className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
+          className={`h-4 w-4 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
           fill={isFavorite ? "currentColor" : "none"}
           strokeWidth={2.5}
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 text-white">
+      <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-2.5 text-white">
         <TooltipProvider delayDuration={300}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <h3 className="text-sm sm:text-base font-bold leading-tight mb-2 group-hover:text-blue-300 transition-colors line-clamp-2 cursor-help">{quiz.title}</h3>
+              <h3 className="text-[11px] sm:text-xs font-bold leading-tight mb-2 group-hover:text-blue-300 transition-colors line-clamp-2 cursor-help">{quiz.title}</h3>
             </TooltipTrigger>
             <TooltipContent
               side="top"
@@ -936,12 +951,12 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
         </TooltipProvider>
 
         <div className="flex items-center justify-between gap-1 mt-1">
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 transition-colors bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
-            <HelpCircle className="h-2.5 w-2.5" />
+          <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 transition-colors bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <HelpCircle className="h-2 w-2" />
             <span>{quiz.questions?.length || 0}</span>
           </div>
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
-            <Play className="h-2.5 w-2.5 fill-current" />
+          <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <Play className="h-2 w-2 fill-current" />
             <span>{quiz.played || 0}</span>
           </div>
         </div>
@@ -960,14 +975,12 @@ function PaginationButton({ onClick, disabled, icon }: any) {
 
 function QuizCardSkeleton() {
   return (
-    <div className="bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-4 flex flex-col justify-end gap-3 animate-pulse">
-      {/* <div className="absolute top-2 left-2 w-20 h-5 bg-white/10 rounded-full"></div> */}
-      {/* <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/10"></div> */}
-      <div className="w-full h-6 bg-white/20 mb-2"></div>
-      <div className="w-2/3 h-6 bg-white/20 mb-4"></div>
-      <div className="flex gap-2">
-        <div className="w-20 h-4 bg-white/10"></div>
-        <div className="w-20 h-4 bg-white/10"></div>
+    <div className="mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-2.5 flex flex-col justify-end gap-2 animate-pulse">
+      <div className="w-full h-4 bg-white/20 mb-1"></div>
+      <div className="w-2/3 h-4 bg-white/20 mb-3"></div>
+      <div className="flex gap-1.5">
+        <div className="w-14 h-3 bg-white/10"></div>
+        <div className="w-14 h-3 bg-white/10"></div>
       </div>
     </div>
   )
