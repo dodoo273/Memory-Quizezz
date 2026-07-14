@@ -42,14 +42,26 @@ export function I18nInitializer({ children }: { children: React.ReactNode }) {
       document.cookie = 'i18next=; path=/; max-age=0'
     }
 
-    // Baca cookie i18next (dari app.gameforsmart.com via domain .gameforsmart.com)
+    // Prioritaskan manual override terlebih dahulu jika ada
+    const manualOverride = getSafeStorage('mq_language_override')
+    const supportedLangs = ['en', 'id', 'zh', 'ar']
+    
+    if (manualOverride && supportedLangs.includes(manualOverride)) {
+      if (i18n.language !== manualOverride) {
+        console.log('[MemoryQuiz] Prioritizing manual override on mount:', manualOverride)
+        i18n.changeLanguage(manualOverride)
+      }
+      return
+    }
+
+    // Jika tidak ada manual override, baca cookie i18next (dari app.gameforsmart.com via domain .gameforsmart.com)
     const cookies = document.cookie.split(';')
     const i18nextCookie = cookies.find(c => c.trim().startsWith('i18next='))
     const cookieLang = i18nextCookie?.split('=')[1]?.trim()
 
     // Jika cookie ada dan berbeda dari bahasa saat ini, terapkan
     if (cookieLang && cookieLang !== i18n.language &&
-        ['en', 'id', 'zh', 'ar'].includes(cookieLang)) {
+        supportedLangs.includes(cookieLang)) {
       i18n.changeLanguage(cookieLang)
     }
   }, [i18n])
