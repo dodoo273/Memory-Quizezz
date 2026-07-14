@@ -1,289 +1,581 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { supabasePlayers, participantsApi, sessionsApi } from "@/lib/supabase-players";
+import { memo, useEffect, useMemo, useRef } from "react";
+import { supabasePlayers } from "@/lib/supabase-players";
+import { syncServerTime, getServerNow } from "@/lib/server-time";
+
+function generateXID(): string {
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+    const prefix = "01m";
+    let result = prefix;
+    for (let i = 0; i < 20 - prefix.length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return result;
+}
 
 // ========== BOT BRAIN (IQ-based intelligence) ==========
 class BotBrain {
     iq: number;
 
-    constructor() {
-        // Bell curve distribution: mean=100, stddev=15, range 70-130
-        const u1 = Math.random();
-        const u2 = Math.random();
-        const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
-        this.iq = Math.max(70, Math.min(130, Math.round(100 + z * 15)));
+    constructor(seed?: number) {
+        if (seed !== undefined) {
+            const x = (seed * 9301 + 49297) % 233280;
+            const u1 = Math.max(0.0001, x / 233280);
+            const u2 = Math.max(0.0001, ((x * 1337 + 7) % 233280) / 233280);
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            this.iq = Math.max(70, Math.min(130, Math.round(100 + z * 15)));
+        } else {
+            const u1 = Math.max(0.0001, Math.random());
+            const u2 = Math.max(0.0001, Math.random());
+            const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            this.iq = Math.max(70, Math.min(130, Math.round(100 + z * 15)));
+        }
     }
 
-    // Join delay: IQ 70 → 8-10s, IQ 130 → 1-3s
-    getJoinDelay(): number {
-        const factor = (130 - this.iq) / 60; // 0 for IQ 130, 1 for IQ 70
-        const min = 1000 + factor * 7000;    // 1s to 8s
-        const max = 3000 + factor * 7000;    // 3s to 10s
-        return min + Math.random() * (max - min);
+    getAnswerDelay(difficulty: string): number {
+        const diff = (difficulty || "easy").toLowerCase();
+        let baseSec = 6;
+        if (diff === "hard") baseSec = 20;
+        else if (diff === "medium" || diff === "normal") baseSec = 12;
+
+        const iqFactor = (this.iq - 100) / 60; // range from -0.5 (IQ 70) to 0.5 (IQ 130)
+        const iqModifier = 1 - (iqFactor * 0.4); // IQ 130 -> 0.8x (faster), IQ 70 -> 1.2x (slower)
+
+        const finalDelayMs = (baseSec * iqModifier * 1000) + (Math.random() * 2000);
+        return Math.max(1000, finalDelayMs);
     }
 
-    // Answer delay: IQ 70 → 8-15s, IQ 130 → 3-6s
-    getAnswerDelay(): number {
-        const factor = (130 - this.iq) / 60;
-        const min = 3000 + factor * 5000;    // 3s to 8s
-        const max = 6000 + factor * 9000;    // 6s to 15s
-        return min + Math.random() * (max - min);
-    }
-
-    // Accuracy: IQ 70 → 40%, IQ 130 → 95%
+    // IQ 70 -> 40%, IQ 100 -> 67.5%, IQ 130 -> 95%
     getAccuracy(): number {
         return 0.4 + ((this.iq - 70) / 60) * 0.55;
     }
+}
 
-    // Decide answer: correct with probability = accuracy, else random
-    chooseAnswer(correctIndex: number, totalOptions: number = 4): number {
-        if (Math.random() < this.getAccuracy()) {
-            return correctIndex;
-        }
-        // Pick random wrong answer
-        let wrong = Math.floor(Math.random() * totalOptions);
-        while (wrong === correctIndex && totalOptions > 1) {
-            wrong = Math.floor(Math.random() * totalOptions);
-        }
-        return wrong;
+// ========== HELPERS ==========
+// Simple delay — lighter than polling checkDelay (Axiom pattern).
+// Abort checks happen AFTER each delay returns, not inside.
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const seededRandom = (seed: string) => {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i++) {
+        const char = seed.charCodeAt(i);
+        hash = (hash << 5) - hash + char;
+        hash = hash & hash;
+    }
+    return () => {
+        hash = (hash * 1103515245 + 12345) & 0x7fffffff;
+        return hash / 0x7fffffff;
+    };
+};
+
+const seededShuffle = <T,>(array: T[], seed: string): T[] => {
+    const shuffled = [...array];
+    const random = seededRandom(seed);
+    for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+};
+
+// ========== DEBUG INSTRUMENTATION ==========
+const _qm = {
+    peakRunning: 0, peakDepth: 0,
+    waitCount: 0, waitSumMs: 0, waitMaxMs: 0,
+    execCount: 0, execSumMs: 0, execMaxMs: 0,
+    ops: {} as Record<string, { n: number; ws: number; wmax: number; es: number; emax: number }>,
+    gameActiveTime: null as number | null,
+    firstAnswerTime: null as number | null,
+    firstAnswerBotId: null as number | null,
+};
+let _mqTimer: ReturnType<typeof setInterval> | null = null;
+
+function _mqReport() {
+    const m = _qm;
+    const aw = m.waitCount > 0 ? (m.waitSumMs / m.waitCount).toFixed(0) : "–";
+    const ae = m.execCount > 0 ? (m.execSumMs / m.execCount).toFixed(0) : "–";
+    const ttfa = m.firstAnswerTime && m.gameActiveTime
+        ? `${((m.firstAnswerTime - m.gameActiveTime) / 1000).toFixed(2)}s (bot#${m.firstAnswerBotId})`
+        : "pending…";
+    console.log(
+        `%c[BotQueue] peakRunning=${m.peakRunning} peakDepth=${m.peakDepth} | ` +
+        `wait avg=${aw}ms max=${m.waitMaxMs.toFixed(0)}ms | ` +
+        `exec avg=${ae}ms max=${m.execMaxMs.toFixed(0)}ms | ` +
+        `TTFA=${ttfa}`,
+        "color:#00ffff;font-weight:bold;background:#0a001a;padding:2px 8px;border-radius:4px"
+    );
+    const rows = Object.entries(m.ops).map(([op, s]) => ({
+        operation: op, calls: s.n,
+        "avgWait(ms)": s.n > 0 ? +(s.ws / s.n).toFixed(1) : 0,
+        "maxWait(ms)": +s.wmax.toFixed(1),
+        "avgExec(ms)": s.n > 0 ? +(s.es / s.n).toFixed(1) : 0,
+        "maxExec(ms)": +s.emax.toFixed(1),
+    }));
+    if (rows.length > 0) console.table(rows);
+}
+
+function _mqStart() {
+    if (_mqTimer) return;
+    _mqTimer = setInterval(_mqReport, 5000);
+    if (typeof window !== "undefined") {
+        (window as any).__botMetrics = _qm;
+        (window as any).__stopBotMetrics = () => {
+            if (_mqTimer) { clearInterval(_mqTimer); _mqTimer = null; }
+            _mqReport();
+        };
     }
 }
 
-// ========== HELPER ==========
-const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+function _mqRecord(label: string, waitMs: number, execMs: number, running: number, depth: number) {
+    _mqStart();
+    if (running > _qm.peakRunning) _qm.peakRunning = running;
+    if (depth > _qm.peakDepth) _qm.peakDepth = depth;
+    _qm.waitCount++; _qm.waitSumMs += waitMs; if (waitMs > _qm.waitMaxMs) _qm.waitMaxMs = waitMs;
+    _qm.execCount++; _qm.execSumMs += execMs; if (execMs > _qm.execMaxMs) _qm.execMaxMs = execMs;
+    if (!_qm.ops[label]) _qm.ops[label] = { n: 0, ws: 0, wmax: 0, es: 0, emax: 0 };
+    const o = _qm.ops[label];
+    o.n++; o.ws += waitMs; if (waitMs > o.wmax) o.wmax = waitMs; o.es += execMs; if (execMs > o.emax) o.emax = execMs;
+    if (waitMs > 3000) {
+        console.warn(`%c[BotQueue] SLOW WAIT: "${label}" waited ${waitMs.toFixed(0)}ms (running=${running} queued=${depth})`, "color:#ff4444;font-weight:bold");
+    }
+}
 
-// ========== TYPES ==========
-export interface BotInstanceProps {
-    botId: number;
-    gamePin: string;
-    sessionId: string;
-    avatarOptions: string[];
-    nicknameGenerator: { generate: () => string };
-    onJoined: (nickname: string) => void;
-    onAnswered: (nickname: string, questionIndex: number, isCorrect: boolean) => void;
-    onCompleted: (nickname: string) => void;
-    onError: (nickname: string, error: string) => void;
-    stopSignal: React.MutableRefObject<boolean>;
-    gameStatus: React.MutableRefObject<string>;
+// ========== CONCURRENCY QUEUE ==========
+class ConcurrencyQueue {
+    private maxConcurrency: number;
+    private running = 0;
+    private queue: Array<{ resolve: () => void; reject: (e: Error) => void }> = [];
+    private aborted = false;
+
+    constructor(maxConcurrency = 40) {
+        this.maxConcurrency = maxConcurrency;
+    }
+
+    abortAll() {
+        this.aborted = true;
+        const pending = this.queue.splice(0);
+        for (const item of pending) item.reject(new Error("Stopped"));
+    }
+
+    reset() { this.aborted = false; }
+
+    async run<T>(task: () => Promise<T>, label = "unknown", isAborted?: () => boolean): Promise<T> {
+        if (this.aborted || isAborted?.()) throw new Error("Stopped");
+        const t0 = performance.now();
+        const depthOnEntry = this.queue.length;
+        if (this.running >= this.maxConcurrency) {
+            await new Promise<void>((resolve, reject) => { this.queue.push({ resolve, reject }); });
+        }
+        if (this.aborted || isAborted?.()) {
+            if (this.queue.length > 0) this.queue.shift()?.resolve();
+            throw new Error("Stopped");
+        }
+        const t1 = performance.now();
+        this.running++;
+        try {
+            const result = await task();
+            _mqRecord(label, t1 - t0, performance.now() - t1, this.running, depthOnEntry);
+            return result;
+        } finally {
+            this.running--;
+            if (this.queue.length > 0) this.queue.shift()?.resolve();
+        }
+    }
+}
+
+let globalQueue = new ConcurrencyQueue(40);
+export function abortGlobalQueue() {
+    globalQueue.abortAll();
+    globalQueue = new ConcurrencyQueue(40);
+}
+
+// ========== SAFE SUPABASE CALL WITH RETRY ==========
+async function safeSupabaseCall<T extends { data: any; error: any }>(
+    callFn: () => PromiseLike<T> | Promise<T>,
+    isAborted?: () => boolean,
+    retries = 4,
+    delayMs = 800,
+    label = "unknown"
+): Promise<T> {
+    try {
+        return await globalQueue.run(async () => {
+            if (isAborted?.()) return { data: null, error: { message: "Stopped" } } as unknown as T;
+            let lastError: any = null;
+            for (let attempt = 1; attempt <= retries; attempt++) {
+                if (isAborted?.()) return { data: null, error: { message: "Stopped" } } as unknown as T;
+                let timeoutId: ReturnType<typeof setTimeout> | undefined;
+                try {
+                    const timeoutPromise = new Promise<never>((_, reject) => {
+                        timeoutId = setTimeout(() => reject(new Error("Supabase call timed out after 30s")), 30000);
+                    });
+                    const res = await Promise.race([callFn(), timeoutPromise]);
+                    clearTimeout(timeoutId);
+                    if (!res.error) return res as T;
+                    lastError = res.error;
+                    const errMsg = res.error.message || "";
+                    const isNet = errMsg.includes("Failed to fetch") || errMsg.includes("network") ||
+                        errMsg.includes("timed out") || res.error.status === 429 ||
+                        (res.error.status >= 500 && res.error.status <= 599);
+                    if (!isNet || attempt === retries) return res as T;
+                } catch (err: any) {
+                    clearTimeout(timeoutId);
+                    lastError = err;
+                    const errMsg = err.message || "";
+                    const isNet = errMsg.includes("Failed to fetch") || errMsg.includes("network") || errMsg.includes("timed out");
+                    if (!isNet || attempt === retries) throw err;
+                }
+                await delay(delayMs * Math.pow(2, attempt - 1) + Math.random() * 400);
+            }
+            return { data: null, error: lastError || { message: "Max retries exceeded" } } as unknown as T;
+        }, label, isAborted);
+    } catch (err: any) {
+        if (err.message === "Stopped") return { data: null, error: { message: "Stopped" } } as unknown as T;
+        throw err;
+    }
 }
 
 // ========== BOT INSTANCE COMPONENT ==========
-export function BotInstance({
+export interface BotInstanceProps {
+    botId: number;
+    totalBots: number;
+    completedCountRef: React.MutableRefObject<number>;
+    errorCountRef: React.MutableRefObject<number>;
+    sessionId: string;
+    roomCode: string;
+    participantId: string;
+    nickname: string;
+    avatar: string;
+    avatarOptions: string[];
+    onAnswered: (nickname: string, questionIndex: number, isCorrect?: boolean, score?: number) => void;
+    onCompleted: (nickname: string) => void;
+    onError: (nickname: string, error: string, isFatal?: boolean) => void;
+    onJoined?: (nickname: string) => void;
+    onRegisterInsert?: (id: string) => void;
+    onUnregisterInsert?: (id: string) => void;
+    onStatus?: (nickname: string, status: string) => void;
+    stopSignal: React.MutableRefObject<boolean>;
+    gameStatus: React.MutableRefObject<string>;
+    originalQuestions: any[];
+    sessionStartedAt: React.MutableRefObject<number | null>;
+    sessionTotalTimeMinutes: number;
+    difficulty?: string;
+    botRunId: number;
+    activeRunIdRef: React.MutableRefObject<number>;
+    skipJoinInsert?: boolean;
+}
+
+/**
+ * MemoryGame BotInstance — Axiom architecture patterns:
+ * - Simple delay() instead of polling checkDelay() (10.000× lighter at 1000 bots)
+ * - startupStagger = botId * 25ms prevents thundering herd on game start
+ * - Questions from props (originalQuestions + seeded shuffle) — no per-bot DB fetch
+ * - skipFinallyUpdate + hasFatalError flags to prevent duplicate writes
+ * - Memory-Game schema: supabasePlayers, avatar, numeric answer index, individual join stagger
+ */
+export const BotInstance = memo(function BotInstance({
     botId,
-    gamePin,
+    totalBots,
     sessionId,
-    avatarOptions,
-    nicknameGenerator,
-    onJoined,
+    participantId,
+    nickname,
+    avatar,
     onAnswered,
     onCompleted,
     onError,
+    onJoined,
+    onRegisterInsert,
+    onUnregisterInsert,
     stopSignal,
     gameStatus,
+    originalQuestions,
+    sessionStartedAt,
+    sessionTotalTimeMinutes,
+    difficulty = "easy",
+    botRunId,
+    activeRunIdRef,
+    skipJoinInsert = false,
 }: BotInstanceProps) {
-    // Store all props in refs to avoid stale closure issues
-    const propsRef = useRef({
-        botId,
-        gamePin,
-        sessionId,
-        avatarOptions,
-        nicknameGenerator,
-        onJoined,
-        onAnswered,
-        onCompleted,
-        onError,
-        stopSignal,
-        gameStatus,
-    });
+    const brain = useMemo(() => new BotBrain(botId), [botId]);
+    const hasStarted = useRef(false);
 
-    // Update refs when props change
-    propsRef.current = {
-        botId,
-        gamePin,
-        sessionId,
-        avatarOptions,
-        nicknameGenerator,
-        onJoined,
-        onAnswered,
-        onCompleted,
-        onError,
-        stopSignal,
-        gameStatus,
-    };
-
-    // Bot state refs
-    const participantIdRef = useRef<string | null>(null);
-    const nicknameRef = useRef("");
-    const brainRef = useRef<BotBrain | null>(null);
+    const sessionTotalTimeMinutesRef = useRef(sessionTotalTimeMinutes);
+    useEffect(() => {
+        sessionTotalTimeMinutesRef.current = sessionTotalTimeMinutes;
+    }, [sessionTotalTimeMinutes]);
 
     useEffect(() => {
-        // Generate new brain and ID for each mount
-        participantIdRef.current = participantsApi.generatePlayerId();
-        brainRef.current = new BotBrain();
-
-        const brain = brainRef.current;
-        const participantId = participantIdRef.current;
-
-        console.log(`[Bot ${botId}] Mounted with IQ ${brain.iq}`);
+        if (hasStarted.current) return;
+        hasStarted.current = true;
 
         let mounted = true;
+        let completedNormally = false;
+        let hasFatalError = false;
+        let skipFinallyUpdate = false;
+
+        const isAborted = () =>
+            !mounted ||
+            stopSignal.current ||
+            activeRunIdRef.current !== botRunId ||
+            gameStatus.current === "finished";
 
         const runBot = async () => {
-            const props = propsRef.current;
-
             try {
-                // ========== PHASE 1: JOIN ==========
-                const joinDelay = brain.getJoinDelay();
-                console.log(`[Bot ${botId}] Waiting ${Math.round(joinDelay / 1000)}s to join...`);
+                syncServerTime().catch(() => {});
 
-                await delay(joinDelay);
+                // ── JOIN PHASE (individual stagger, Memory-Game pattern) ──
+                if (!skipJoinInsert) {
+                    const joinPhaseDurationMs = 15000;
+                    const joinStaggerMs = totalBots > 1 ? (botId / (totalBots - 1)) * joinPhaseDurationMs : 0;
+                    await delay(joinStaggerMs);
+                    if (isAborted()) return;
 
-                if (!mounted || props.stopSignal.current) {
-                    console.log(`[Bot ${botId}] Stopped before joining`);
-                    return;
+                    if (onRegisterInsert) onRegisterInsert(participantId);
+                    try {
+                        const { error: joinError } = await safeSupabaseCall(
+                            () => {
+                                if (isAborted()) return Promise.resolve({ data: null, error: { message: "Stopped" } } as any);
+                                return supabasePlayers.from("participants").insert({
+                                    id: participantId,
+                                    session_id: sessionId,
+                                    nickname,
+                                    avatar,
+                                    score: 0,
+                                    correct: 0,
+                                    current_question: 0,
+                                    duration: 0,
+                                    started_at: null,
+                                    finished_at: null,
+                                    answers: [],
+                                });
+                            },
+                            isAborted, 4, 800, "insert:join"
+                        );
+                        if (joinError) throw new Error(`Lobby join failed: ${joinError.message}`);
+                    } finally {
+                        if (onUnregisterInsert) onUnregisterInsert(participantId);
+                    }
+
+                    if (isAborted()) {
+                        void supabasePlayers.from("participants").delete().eq("id", participantId);
+                        return;
+                    }
+                    onJoined?.(nickname);
                 }
 
-                // Generate nickname and avatar
-                nicknameRef.current = props.nicknameGenerator.generate();
-                const avatar = props.avatarOptions[Math.floor(Math.random() * props.avatarOptions.length)];
-
-                console.log(`[Bot ${botId}] Joining as "${nicknameRef.current}"...`);
-
-                // Direct insert to Supabase B (faster than wrapper)
-                const { error: joinError } = await supabasePlayers
-                    .from("game_participants")
-                    .insert({
-                        id: participantId,
-                        session_id: props.sessionId,
-                        game_pin: props.gamePin,
-                        nickname: nicknameRef.current,
-                        avatar,
-                        is_host: false,
-                        score: 0,
-                        questions_answered: 0,
-                        started: null,
-                        ended: null,
-                    });
-
-                if (joinError) {
-                    console.error(`[Bot ${botId}] Join error:`, joinError);
-                    props.onError(nicknameRef.current || `Bot#${botId}`, joinError.message);
-                    return;
-                }
-
-                console.log(`[Bot ${botId}] Joined!`);
-                props.onJoined(nicknameRef.current);
-
-                // ========== PHASE 2: WAIT FOR GAME TO START ==========
-                while (props.gameStatus.current !== "active" && !props.stopSignal.current && mounted) {
+                // ── WAIT FOR HOST START ──
+                const lobbyStartTime = getServerNow();
+                while (gameStatus.current === "waiting" && !isAborted()) {
+                    if (getServerNow() - lobbyStartTime > 600000) throw new Error("Lobby wait timed out");
                     await delay(500);
                 }
 
-                if (!mounted || props.stopSignal.current) return;
-
-                // Wait a bit for questions to be loaded
-                await delay(2000);
-                if (!mounted || props.stopSignal.current) return;
-
-                // ========== PHASE 3: FETCH QUESTIONS (with retry) ==========
-                let questions: any[] = [];
-                let retries = 0;
-                const maxRetries = 5;
-
-                while (questions.length === 0 && retries < maxRetries && mounted && !props.stopSignal.current) {
-                    const session = await sessionsApi.getSession(props.gamePin);
-                    if (session?.current_questions?.length) {
-                        questions = session.current_questions;
-                    } else {
-                        retries++;
-                        console.log(`[Bot ${botId}] No questions yet, retry ${retries}/${maxRetries}`);
-                        await delay(1000);
-                    }
+                // ── WAIT THROUGH COUNTDOWN ──
+                const activeWaitStart = getServerNow();
+                while (gameStatus.current !== "active" && !isAborted()) {
+                    if (getServerNow() - activeWaitStart > 120000) throw new Error("Timeout waiting for active phase");
+                    await delay(500);
                 }
+                if (isAborted()) return;
 
-                if (questions.length === 0) {
-                    props.onError(nicknameRef.current, "No questions available after retries");
+                if (!_qm.gameActiveTime) _qm.gameActiveTime = performance.now();
+
+                // ── STARTUP STAGGER (Axiom pattern) ──
+                // Spreads 1000 bots over 25s so DB queue never overloads.
+                const startupStagger = botId * 25;
+                await delay(startupStagger);
+                if (isAborted()) return;
+
+                // Game start timestamp — from sessionStartedAt ref (actual DB started_at),
+                // so duration includes initial memory phase, not just answering time.
+                // Falls back to getServerNow() only if ref not yet populated.
+                const gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
+
+                // ── INITIAL MEMORY GAME PHASE (Memory-Game specific, difficulty-based) ──
+                const diff = (difficulty || "easy").toLowerCase();
+                let targetMemoryTime: number;
+                if (diff === "hard") {
+                    targetMemoryTime = 55000 + Math.random() * 15000; // 55-70s
+                } else if (diff === "medium" || diff === "normal") {
+                    targetMemoryTime = 35000 + Math.random() * 15000; // 35-50s
+                } else {
+                    targetMemoryTime = 20000 + Math.random() * 10000;  // 20-30s
+                }
+                // Subtract startup stagger so total pre-answer time stays realistic
+                const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
+                await delay(initialMemoryTime);
+                if (isAborted()) return;
+
+                // ── PREPARE QUESTIONS ──
+                if (!originalQuestions || !originalQuestions.length) {
+                    if (!isAborted()) { hasFatalError = true; onError(nickname, "No questions available", true); }
                     return;
                 }
-
+                const questions = seededShuffle(originalQuestions, participantId);
                 const totalQuestions = questions.length;
-                const scorePerQuestion = Math.max(1, Math.floor(100 / totalQuestions));
 
-                console.log(`[Bot ${botId}] Starting quiz: ${totalQuestions} questions`);
+                const origQuestionsMap = new Map<string, any>();
+                for (const q of originalQuestions) origQuestionsMap.set(String(q.id), q);
 
-                // ========== PHASE 4: ANSWER QUESTIONS ==========
-                let totalScore = 0;
+                const localAnswers: any[] = [];
                 let correctAnswers = 0;
 
+                // ── ANSWER LOOP ──
                 for (let qIndex = 0; qIndex < totalQuestions; qIndex++) {
-                    if (!mounted || props.stopSignal.current) break;
+                    if (isAborted()) break;
 
-                    // Wait before answering (IQ-based delay)
-                    await delay(brain.getAnswerDelay());
-                    if (!mounted || props.stopSignal.current) break;
+                    // Difficulty determines base speed; IQ adds small variance (+/- 20%)
+                    let answerDelay = brain.getAnswerDelay(diff);
+                    await delay(answerDelay);
+                    if (isAborted()) break;
 
                     const question = questions[qIndex];
-                    const correctIndex = parseInt(question.correct || "0", 10);
-                    const optionsCount = question.options?.length || 4;
-                    const chosenAnswer = brain.chooseAnswer(correctIndex, optionsCount);
-                    const isCorrect = chosenAnswer === correctIndex;
+                    const totalOptions = question.options?.length || 4;
+                    const questionId = String(question.id);
+                    const origQuestion = origQuestionsMap.get(questionId);
 
-                    if (isCorrect) {
-                        correctAnswers++;
-                        totalScore = Math.round((correctAnswers / totalQuestions) * 100);
+                    // MemoryGame: correct answer is numeric index stored in origQuestion.correct
+                    let chosenAnswerIndex = 0;
+                    const willAnswerCorrectly = Math.random() < brain.getAccuracy();
+                    if (origQuestion) {
+                        const correctIndex = typeof origQuestion.correct === "number"
+                            ? origQuestion.correct
+                            : parseInt(origQuestion.correct, 10);
+                        if (willAnswerCorrectly && !isNaN(correctIndex)) {
+                            chosenAnswerIndex = correctIndex;
+                        } else {
+                            const wrongOptions = Array.from({ length: totalOptions }, (_, idx) => idx)
+                                .filter((idx) => idx !== correctIndex);
+                            chosenAnswerIndex = wrongOptions.length > 0
+                                ? wrongOptions[Math.floor(Math.random() * wrongOptions.length)]
+                                : Math.floor(Math.random() * totalOptions);
+                        }
+                    } else {
+                        chosenAnswerIndex = Math.floor(Math.random() * totalOptions);
                     }
 
-                    // Build answer data
-                    const answerData = {
-                        question_id: String(question.id || qIndex + 1),
-                        answer_id: String(chosenAnswer),
-                        is_correct: isCorrect,
-                        points_earned: isCorrect ? scorePerQuestion : 0,
+                    const isCorrect = origQuestion
+                        ? chosenAnswerIndex === (typeof origQuestion.correct === "number"
+                            ? origQuestion.correct : parseInt(origQuestion.correct, 10))
+                        : false;
+
+                    if (isCorrect) correctAnswers++;
+                    const botScore = Math.round((correctAnswers / totalQuestions) * 100);
+                    const nextIndex = qIndex + 1;
+                    const isLastQuestion = qIndex === totalQuestions - 1;
+
+                    const newAnswer = {
+                        id: generateXID(),
+                        correct: isCorrect,
+                        answer_id: String(chosenAnswerIndex),
+                        timestamp: getServerNow(),
+                        question_id: questionId,
                     };
+                    localAnswers.push(newAnswer);
 
-                    try {
-                        // Add answer to participant's answers array
-                        await participantsApi.addAnswer(props.gamePin, participantId, answerData);
-                        if (!mounted || props.stopSignal.current) break;
+                    const updates: Record<string, any> = {
+                        answers: localAnswers,
+                        correct: correctAnswers,
+                        score: botScore,
+                        current_question: nextIndex,
+                    };
+                    if (nextIndex === 1) {
+                        updates.started_at = new Date(gameStartedAtMs).toISOString();
+                    }
+                    if (isLastQuestion) {
+                        const now = getServerNow();
+                        const elapsed = Math.floor((now - gameStartedAtMs) / 1000);
+                        const durationLimitSec = sessionTotalTimeMinutesRef.current
+                            ? sessionTotalTimeMinutesRef.current * 60 : 300;
+                        updates.finished_at = new Date(now).toISOString();
+                        updates.duration = Math.max(1, Math.min(elapsed, durationLimitSec));
+                    }
 
-                        // Update score
-                        await participantsApi.updateScore(
-                            props.gamePin,
-                            participantId,
-                            totalScore,
-                            qIndex + 1
-                        );
-                        if (!mounted || props.stopSignal.current) break;
-
-                        props.onAnswered(nicknameRef.current, qIndex + 1, isCorrect);
-
-                        // Check if completed
-                        if (qIndex === totalQuestions - 1) {
-                            console.log(`[Bot ${botId}] Completed! Score: ${totalScore}`);
-                            props.onCompleted(nicknameRef.current);
+                    // Submit with up to 3 retries
+                    let success = false;
+                    let lastQuestionError: any = null;
+                    for (let attempt = 1; attempt <= 3; attempt++) {
+                        if (isAborted()) break;
+                        try {
+                            if (!_qm.firstAnswerTime && qIndex === 0) {
+                                _qm.firstAnswerTime = performance.now();
+                                _qm.firstAnswerBotId = botId;
+                            }
+                            const { error: updateErr } = await safeSupabaseCall(
+                                () => {
+                                    if (isAborted()) return Promise.resolve({ data: null, error: { message: "Stopped" } } as any);
+                                    return supabasePlayers.from("participants").update(updates).eq("id", participantId);
+                                },
+                                isAborted, 4, 800, "patch:answer"
+                            );
+                            if (updateErr) throw new Error(updateErr.message);
+                            success = true;
+                            break;
+                        } catch (err: any) {
+                            lastQuestionError = err;
+                            if (attempt < 3) await delay(1000 * attempt + Math.random() * 500);
                         }
-                    } catch (err: any) {
-                        if (!props.stopSignal.current) {
-                            props.onError(nicknameRef.current, err.message || "Answer failed");
-                        }
+                    }
+
+                    if (!success && !isAborted()) {
+                        hasFatalError = true;
+                        onError(nickname, lastQuestionError?.message || "Answer failed after 3 retries", true);
+                        return;
+                    }
+                    if (isAborted()) break;
+
+                    onAnswered(nickname, nextIndex, isCorrect, botScore);
+
+                    if (isLastQuestion) {
+                        completedNormally = true;
+                        skipFinallyUpdate = true;
+                        onCompleted(nickname);
+                    }
+
+                    // ── MEMORY CHALLENGE every 3 questions (Memory-Game specific) ──
+                    if (success && !isLastQuestion && nextIndex % 3 === 0) {
+                        let challengeTime: number;
+                        if (diff === "hard") challengeTime = 45000 + Math.random() * 15000; // 45-60s
+                        else if (diff === "medium" || diff === "normal") challengeTime = 30000 + Math.random() * 10000; // 30-40s
+                        else challengeTime = 20000 + Math.random() * 8000; // 20-28s
+                        await delay(challengeTime);
+                        if (isAborted()) break;
                     }
                 }
             } catch (err: any) {
-                console.error(`[Bot ${botId}] Error:`, err);
-                propsRef.current.onError(nicknameRef.current || `Bot#${botId}`, err.message || "Unknown error");
+                if (!isAborted() && !err.message?.includes("Stopped")) {
+                    hasFatalError = true;
+                    onError(nickname || `Bot#${botId}`, err.message || "Unknown error", true);
+                }
+            } finally {
+                if (gameStatus.current === "finished") skipFinallyUpdate = true;
+
+                // Best-effort finish mark — only when NOT normally completed, NOT aborted, NOT already finished
+                if (mounted && activeRunIdRef.current === botRunId && !stopSignal.current &&
+                    gameStatus.current !== "finished" && !skipFinallyUpdate && !hasFatalError) {
+                    try {
+                        const now = getServerNow();
+                        const durationLimitSec = sessionTotalTimeMinutesRef.current
+                            ? sessionTotalTimeMinutesRef.current * 60 : 300;
+                        await safeSupabaseCall(
+                            () => supabasePlayers.from("participants").update({
+                                finished_at: new Date(now).toISOString(),
+                                duration: Math.max(1, Math.min(durationLimitSec, durationLimitSec)),
+                            }).eq("id", participantId),
+                            isAborted, 4, 800, "patch:finished_at_finally"
+                        );
+                    } catch (dbErr) {
+                        console.error("Failed to mark bot as finished on exit:", dbErr);
+                    }
+                }
             }
         };
 
         runBot();
-
-        return () => {
-            console.log(`[Bot ${botId}] Unmounting...`);
-            mounted = false;
-        };
+        return () => { mounted = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []); // Empty deps - runs once on mount
+    }, []);
 
-    // No UI rendered
     return null;
-}
+});

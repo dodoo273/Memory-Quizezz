@@ -388,7 +388,7 @@ export function useServerSynchronizedCountdown(
       }
       if (unsubscribeSession) {
         unsubscribeSession()
-        console.log('[ServerCountdown] 🔌 Unsubscribed from Realtime session updates')
+        console.log('[ServerCountdown] Unsubscribed from Realtime session updates')
       }
     }
   }, [roomCode, playerId, isConnected, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])

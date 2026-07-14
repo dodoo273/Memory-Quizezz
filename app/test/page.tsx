@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -8,7 +8,8 @@ import {
     supabasePlayers, participantsApi, sessionsApi, isPlayersSupabaseConfigured
 } from "@/lib/supabase-players";
 import { supabase } from "@/lib/supabase";
-import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, Terminal } from "lucide-react";
+import { syncServerTime, getServerNow } from "@/lib/server-time";
+import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle } from "lucide-react";
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos";
 import {
     Dialog,
@@ -20,6 +21,8 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { useAdminGuard } from "@/lib/admin-guard";
+import { BotInstance, abortGlobalQueue } from "@/components/test/BotInstance";
+import { useTranslation } from "react-i18next";
 
 // Avatar styles using DiceBear API (same as test-100-players.html)
 const AVATAR_STYLES = ['adventurer', 'avataaars', 'bottts', 'fun-emoji', 'lorelei', 'micah', 'pixel-art', 'thumbs'];
@@ -30,19 +33,61 @@ const generateAvatarUrl = (seed: string) => {
     return `https://api.dicebear.com/7.x/${style}/svg?seed=${seed}`;
 };
 
-// Random name generators (same as test-100-players.html)
-const adjectives = ['Happy', 'Swift', 'Brave', 'Clever', 'Mighty', 'Silent', 'Cosmic', 'Thunder', 'Shadow', 'Golden'];
-const nouns = ['Tiger', 'Dragon', 'Phoenix', 'Wolf', 'Eagle', 'Lion', 'Hawk', 'Bear', 'Shark', 'Falcon'];
+import indonesianNames from "@/data/indonesian-names.json";
 
-interface TestUser {
+const pickRandom = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+
+class UniqueNicknameGenerator {
+    private usedNames: Set<string> = new Set();
+    private firstNames: string[];
+    private middleNames: string[];
+    private lastNames: string[];
+
+    constructor() {
+        this.firstNames = indonesianNames.firstNames;
+        this.middleNames = indonesianNames.middleNames;
+        this.lastNames = indonesianNames.lastNames;
+    }
+
+    generate(botId: number): string {
+        const baseName = this.generateBase();
+        // suffix makes the final name unique even if base collides
+        const suffix = botId.toString(36).toUpperCase().padStart(2, "0");
+        const name = `${baseName} ${suffix}`;
+        return name;
+    }
+
+    private generateBase(): string {
+        for (let attempts = 0; attempts < 50; attempts++) {
+            // Bias toward 2-3 word names for variety
+            const wordCount = Math.floor(Math.random() * 3) + 1;
+            let nickname: string;
+            if (wordCount === 1 || !this.lastNames?.length) {
+                nickname = pickRandom(this.firstNames);
+            } else if (wordCount === 2 || !this.middleNames?.length) {
+                nickname = `${pickRandom(this.firstNames)} ${pickRandom(this.lastNames)}`;
+            } else {
+                nickname = `${pickRandom(this.firstNames)} ${pickRandom(this.middleNames)} ${pickRandom(this.lastNames)}`;
+            }
+            nickname = nickname.trim();
+            if (!this.usedNames.has(nickname)) {
+                this.usedNames.add(nickname);
+                return nickname;
+            }
+        }
+        // Absolute fallback — guaranteed unique
+        return `${pickRandom(this.firstNames)} ${pickRandom(this.lastNames)}${Math.floor(Math.random() * 9999)}`;
+    }
+
+    reset(): void {
+        this.usedNames.clear();
+    }
+}
+
+interface BotParticipant {
     id: string;
     nickname: string;
-    currentQuestion: number;
-    correctAnswers: number;
-    score: number;
-    completed: boolean;
-    startTime?: number;
-    duration?: number;
+    avatar: string;
 }
 
 interface SessionData {
@@ -54,43 +99,413 @@ interface SessionData {
         totalTimeLimit: number;
     };
     questions: any[];
+    difficulty?: string;
 }
 
 export default function StressTestPage() {
-    // Admin guard - only admins can access this page
     const { isAdmin, loading: adminLoading } = useAdminGuard();
+    const { t } = useTranslation();
 
     const [roomCode, setRoomCode] = useState("");
     const [userCount, setUserCount] = useState(100);
     const [isRunning, setIsRunning] = useState(false);
     const [session, setSession] = useState<SessionData | null>(null);
     const [logs, setLogs] = useState<string[]>([]);
+    const [errorLogs, setErrorLogs] = useState<string[]>([]);
+    const [logFilter, setLogFilter] = useState<'all' | 'errors'>('all');
+
+    const filteredLogs = useMemo(() => {
+        if (logFilter === 'all') return logs;
+        if (logFilter === 'errors') return errorLogs;
+        return logs;
+    }, [logs, errorLogs, logFilter]);
+
+    const [gameEnded, setGameEnded] = useState(false);
+    const [showCleanupDialog, setShowCleanupDialog] = useState(false);
+    const [isCleaningUp, setIsCleaningUp] = useState(false);
+
+    const [botParticipants, setBotParticipants] = useState<BotParticipant[]>([]);
+    const [originalQuestions, setOriginalQuestions] = useState<any[]>([]);
 
     const [joinedCount, setJoinedCount] = useState(0);
     const [answeringCount, setAnsweringCount] = useState(0);
     const [completedCount, setCompletedCount] = useState(0);
     const [errorCount, setErrorCount] = useState(0);
-    const [gameEnded, setGameEnded] = useState(false);
-    const [showCleanupDialog, setShowCleanupDialog] = useState(false);
-    const [isCleaningUp, setIsCleaningUp] = useState(false);
 
-    // Answer interval settings (in seconds)
-    const [answerIntervalMin, setAnswerIntervalMin] = useState(3);
-    const [answerIntervalMax, setAnswerIntervalMax] = useState(10);
+    // Keep session.id even after stop, so CLEANUP can still delete participants
+    const lastSessionIdRef = useRef<string | null>(null);
 
     const stopRef = useRef(false);
-    const usersRef = useRef<TestUser[]>([]);
     const sessionChannelRef = useRef<any>(null);
-    const firstBotFinishedRef = useRef(false);
+    const channelCounterRef = useRef(0);
+    const nicknameGeneratorRef = useRef(new UniqueNicknameGenerator());
+    const isStartingRef = useRef(false);
+
+    const completedCountRef = useRef(0);
+    const errorCountRef = useRef(0);
+    const joinedCountRef = useRef(0);
+    const answeringCountRef = useRef(0);
+    const statsDirtyRef = useRef(false);
+    const totalBotsRef = useRef(0);
+    const sessionStartedAtRef = useRef<number | null>(null);
+    const allBotsDoneRef = useRef(false);
+    const gameStatusRef = useRef<string>("waiting");
+    const sessionRef = useRef<SessionData | null>(null);
+    const runIdRef = useRef<number>(0);
+    const [currentRunId, setCurrentRunId] = useState<number>(0);
+
+    const activeInsertsRef = useRef<Set<string>>(new Set());
+
+    const handleRegisterInsert = useCallback((id: string) => {
+        activeInsertsRef.current.add(id);
+    }, []);
+
+    const handleUnregisterInsert = useCallback((id: string) => {
+        activeInsertsRef.current.delete(id);
+    }, []);
+
+    // Logs (batched to reduce re-renders during high-concurrency tests)
+    const pendingLogsRef = useRef<string[]>([]);
+    const pendingErrorLogsRef = useRef<string[]>([]);
 
     const addLog = useCallback((message: string) => {
         const timestamp = new Date().toLocaleTimeString();
-        setLogs(prev => [`[${timestamp}] ${message}`, ...prev.slice(0, 199)]);
+        const fullMsg = `[${timestamp}] ${message}`;
+        pendingLogsRef.current.unshift(fullMsg);
+        
+        const isActualError = (
+            message.includes("❌") || 
+            message.includes("⚠️") || 
+            message.includes("[Error]") || 
+            message.includes("[Failure]")
+        ) && !message.includes("❌ [Q");
+
+        if (isActualError) {
+            pendingErrorLogsRef.current.unshift(fullMsg);
+        }
     }, []);
 
-    // Random delay between min and max milliseconds
-    const randomDelayRange = (minMs: number, maxMs: number) =>
-        new Promise(resolve => setTimeout(resolve, minMs + Math.random() * (maxMs - minMs)));
+    useEffect(() => {
+        const flushInterval = setInterval(() => {
+            if (pendingLogsRef.current.length > 0) {
+                const batch = pendingLogsRef.current;
+                pendingLogsRef.current = [];
+                setLogs((prev) => [...batch, ...prev].slice(0, 1000));
+            }
+            if (pendingErrorLogsRef.current.length > 0) {
+                const batch = pendingErrorLogsRef.current;
+                pendingErrorLogsRef.current = [];
+                setErrorLogs((prev) => [...batch, ...prev].slice(0, 1000));
+            }
+            if (statsDirtyRef.current) {
+                statsDirtyRef.current = false;
+                setJoinedCount(joinedCountRef.current);
+                setAnsweringCount(answeringCountRef.current);
+                setCompletedCount(completedCountRef.current);
+                setErrorCount(errorCountRef.current);
+            }
+        }, 300);
+        return () => clearInterval(flushInterval);
+    }, []);
+
+    const isLoadedRef = useRef(false);
+
+    // Load from localStorage on mount (client-side only)
+    useEffect(() => {
+        let savedRoomCode = "";
+        let savedUserCount = 100;
+        let savedLogs: string[] = [];
+        let savedErrorLogs: string[] = [];
+        let savedJoined = 0;
+        let savedAnswering = 0;
+        let savedCompleted = 0;
+        let savedError = 0;
+        let savedIsRunning = false;
+        let savedSession: SessionData | null = null;
+        let savedBotParticipants: BotParticipant[] = [];
+        let savedOriginalQuestions: any[] = [];
+        let savedGameEnded = false;
+
+        try {
+            savedRoomCode = localStorage.getItem("memoryquiz_test_roomCode") || "";
+            savedUserCount = Number(localStorage.getItem("memoryquiz_test_userCount")) || 100;
+            
+            const logsStr = localStorage.getItem("memoryquiz_test_logs");
+            if (logsStr && logsStr !== "undefined") savedLogs = JSON.parse(logsStr);
+            
+            const errLogsStr = localStorage.getItem("memoryquiz_test_errorLogs");
+            if (errLogsStr && errLogsStr !== "undefined") savedErrorLogs = JSON.parse(errLogsStr);
+            
+            savedJoined = Number(localStorage.getItem("memoryquiz_test_joinedCount")) || 0;
+            savedAnswering = Number(localStorage.getItem("memoryquiz_test_answeringCount")) || 0;
+            savedCompleted = Number(localStorage.getItem("memoryquiz_test_completedCount")) || 0;
+            savedError = Number(localStorage.getItem("memoryquiz_test_errorCount")) || 0;
+            savedIsRunning = localStorage.getItem("memoryquiz_test_isRunning") === "true";
+            
+            const sessStr = localStorage.getItem("memoryquiz_test_session");
+            if (sessStr && sessStr !== "undefined") savedSession = JSON.parse(sessStr);
+            
+            const botsStr = localStorage.getItem("memoryquiz_test_botParticipants");
+            if (botsStr && botsStr !== "undefined") savedBotParticipants = JSON.parse(botsStr);
+            
+            const qStr = localStorage.getItem("memoryquiz_test_originalQuestions");
+            if (qStr && qStr !== "undefined") savedOriginalQuestions = JSON.parse(qStr);
+            
+            savedGameEnded = localStorage.getItem("memoryquiz_test_gameEnded") === "true";
+        } catch (e) {
+            console.error("Error loading state from localStorage:", e);
+        }
+
+        setRoomCode(savedRoomCode);
+        setUserCount(savedUserCount);
+        setLogs(savedLogs);
+        setErrorLogs(savedErrorLogs);
+        setJoinedCount(savedJoined);
+        setAnsweringCount(savedAnswering);
+        setCompletedCount(savedCompleted);
+        setErrorCount(savedError);
+        setIsRunning(savedIsRunning);
+        setSession(savedSession);
+        setBotParticipants(savedBotParticipants);
+        setOriginalQuestions(savedOriginalQuestions);
+        setGameEnded(savedGameEnded);
+
+        joinedCountRef.current = savedJoined;
+        answeringCountRef.current = savedAnswering;
+        completedCountRef.current = savedCompleted;
+        errorCountRef.current = savedError;
+        totalBotsRef.current = savedBotParticipants.length;
+        if (savedSession) {
+            gameStatusRef.current = savedSession.status;
+            sessionRef.current = savedSession;
+        }
+
+        isLoadedRef.current = true;
+    }, []);
+
+    // Save to localStorage on change (gated by isLoadedRef to prevent overwrite on initial mount)
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_roomCode", roomCode);
+    }, [roomCode]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_userCount", String(userCount));
+    }, [userCount]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_isRunning", String(isRunning));
+    }, [isRunning]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        if (session) {
+            localStorage.setItem("memoryquiz_test_session", JSON.stringify(session));
+        } else {
+            localStorage.removeItem("memoryquiz_test_session");
+        }
+    }, [session]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_logs", JSON.stringify(logs));
+    }, [logs]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_errorLogs", JSON.stringify(errorLogs));
+    }, [errorLogs]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_joinedCount", String(joinedCount));
+    }, [joinedCount]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_answeringCount", String(answeringCount));
+    }, [answeringCount]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_completedCount", String(completedCount));
+    }, [completedCount]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_errorCount", String(errorCount));
+    }, [errorCount]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_botParticipants", JSON.stringify(botParticipants));
+    }, [botParticipants]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_originalQuestions", JSON.stringify(originalQuestions));
+    }, [originalQuestions]);
+
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        localStorage.setItem("memoryquiz_test_gameEnded", String(gameEnded));
+    }, [gameEnded]);
+
+    // ── handleGameFinished (NitroQuiz pattern) ──────────────────────────────
+    // Single, atomic termination point. Sets both flags synchronously so no
+    // bot callback that fires in the same tick can still write to DB.
+    const handleGameFinished = useCallback((isTimeout: boolean, wasAllBotsDone: boolean) => {
+        if (gameStatusRef.current === "finished") return;
+        gameStatusRef.current = "finished";
+        stopRef.current = true;
+        setIsRunning(false);
+        isStartingRef.current = false;
+        abortGlobalQueue(); // drain all pending DB writes instantly
+
+        const endMsg = isTimeout
+            ? `⏰ ${t("test.logs.game_ended_timeout")}`
+            : wasAllBotsDone
+                ? `🏁 ${t("test.logs.all_completed")}`
+                : `🛑 ${t("test.logs.game_ended_host")}`;
+        addLog(endMsg);
+        setGameEnded(true);
+    }, [addLog, t]);
+
+    // Auto-mark session finished in DB when all bots complete
+    const autoFinishSession = useCallback(async () => {
+        if (!session?.id) return;
+        try {
+            await supabasePlayers
+                .from("sessions")
+                .update({ status: "finished", ended_at: new Date(getServerNow()).toISOString() })
+                .eq("id", session.id);
+        } catch (e) {
+            console.error("Auto finish session failed:", e);
+        }
+    }, [session?.id]);
+
+    // ── subscribeToSession (NitroQuiz pattern) ────────────────────────────────
+    // Direct supabase channel instead of sessionsApi abstraction:
+    // - Sets sessionStartedAtRef from DB started_at (not wall clock) for accuracy
+    // - Parses started_at/ended_at to detect timeout vs host-end
+    const subscribeToSession = useCallback((sessionId: string) => {
+        if (sessionChannelRef.current) {
+            try { supabasePlayers.removeChannel(sessionChannelRef.current); } catch {}
+            sessionChannelRef.current = null;
+        }
+
+        // Use unique channel name each time to prevent Supabase reusing a subscribed channel
+        channelCounterRef.current += 1;
+        const uniqueName = `test-session-${sessionId}-${channelCounterRef.current}`;
+        const channel = supabasePlayers
+            .channel(uniqueName)
+            .on(
+                "postgres_changes",
+                { event: "UPDATE", schema: "public", table: "sessions", filter: `id=eq.${sessionId}` },
+                (payload) => {
+                    const newStatus = payload.new?.status as string | undefined;
+                    if (!newStatus) return;
+
+                    if (newStatus === "active" && gameStatusRef.current !== "active") {
+                        gameStatusRef.current = "active";
+                        if (payload.new?.started_at && !sessionStartedAtRef.current) {
+                            sessionStartedAtRef.current = new Date(payload.new.started_at as string).getTime();
+                        } else if (!sessionStartedAtRef.current) {
+                            sessionStartedAtRef.current = getServerNow();
+                        }
+                        addLog(`🎮 ${t("test.logs.game_started")}`);
+                    } else if (newStatus === "finished" && gameStatusRef.current !== "finished") {
+                        const startedAtStr = payload.new?.started_at as string | null;
+                        const endedAtStr = payload.new?.ended_at as string | null;
+                        const timeLimitSec = sessionRef.current?.settings?.totalTimeLimit || 300;
+                        let isTimeout = false;
+                        if (startedAtStr && endedAtStr) {
+                            const totalDuration = (new Date(endedAtStr).getTime() - new Date(startedAtStr).getTime()) / 1000;
+                            isTimeout = totalDuration >= timeLimitSec - 5;
+                        } else {
+                            const startMs = sessionStartedAtRef.current;
+                            const elapsedSec = startMs ? (getServerNow() - startMs) / 1000 : 0;
+                            isTimeout = elapsedSec >= timeLimitSec - 5;
+                        }
+                        handleGameFinished(isTimeout, allBotsDoneRef.current);
+                    }
+                }
+            )
+            .on(
+                "postgres_changes",
+                { event: "DELETE", schema: "public", table: "sessions", filter: `id=eq.${sessionId}` },
+                () => {
+                    addLog(`🗑️ ${t("test.logs.session_deleted")}`);
+                    handleGameFinished(false, false);
+                }
+            )
+            .subscribe();
+
+        sessionChannelRef.current = channel;
+    }, [addLog, handleGameFinished, t]);
+
+    // Re-subscribe only on mount if session was restored from localStorage (isRunning=true but no channel)
+    useEffect(() => {
+        if (!isLoadedRef.current) return;
+        // Only re-subscribe on mount restore — do NOT put subscribeToSession in deps to avoid re-runs
+        if (isRunning && session?.id && !sessionChannelRef.current) {
+            subscribeToSession(session.id);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isRunning, session?.id]);
+
+    // Polling fallback — guards against Realtime websocket drops under high load
+    useEffect(() => {
+        if (!isRunning || !session?.id) return;
+
+        const interval = setInterval(async () => {
+            if (gameStatusRef.current === "finished") return;
+            try {
+                const { data } = await supabasePlayers
+                    .from("sessions")
+                    .select("status, started_at, ended_at, total_time_minutes")
+                    .eq("id", session.id)
+                    .maybeSingle();
+
+                if (!data) {
+                    handleGameFinished(false, false);
+                    return;
+                }
+
+                const newStatus = data.status as string;
+                if (newStatus === "active" && gameStatusRef.current !== "active") {
+                    gameStatusRef.current = "active";
+                    if (data.started_at && !sessionStartedAtRef.current) {
+                        sessionStartedAtRef.current = new Date(data.started_at as string).getTime();
+                    } else if (!sessionStartedAtRef.current) {
+                        sessionStartedAtRef.current = getServerNow();
+                    }
+                    addLog(`🎮 ${t("test.logs.game_started")}`);
+                } else if (newStatus === "finished" && gameStatusRef.current !== "finished") {
+                    const startedAtStr = data.started_at as string | null;
+                    const endedAtStr = data.ended_at as string | null;
+                    const timeLimitSec = (data.total_time_minutes as number ?? 5) * 60;
+                    let isTimeout = false;
+                    if (startedAtStr && endedAtStr) {
+                        const dur = (new Date(endedAtStr).getTime() - new Date(startedAtStr).getTime()) / 1000;
+                        isTimeout = dur >= timeLimitSec - 5;
+                    } else {
+                        const startMs = sessionStartedAtRef.current;
+                        isTimeout = startMs ? (getServerNow() - startMs) / 1000 >= timeLimitSec - 5 : false;
+                    }
+                    handleGameFinished(isTimeout, allBotsDoneRef.current);
+                }
+            } catch (err) {
+                console.error("Polling fallback error:", err);
+            }
+        }, 4000);
+
+        return () => clearInterval(interval);
+    }, [isRunning, session?.id, addLog, handleGameFinished, t]);
+
+
 
     // Fetch session - try Supabase B first, create from Supabase A if needed
     const fetchSession = async (code: string): Promise<SessionData | null> => {
@@ -99,11 +514,9 @@ export default function StressTestPage() {
             return null;
         }
 
-        // Try Supabase B first
         let sessionB = await sessionsApi.getSession(code);
 
         if (sessionB) {
-            // Don't log every time - only first time is logged by caller
             return {
                 id: sessionB.id,
                 game_pin: sessionB.game_pin,
@@ -112,11 +525,11 @@ export default function StressTestPage() {
                     questionCount: sessionB.question_limit || 10,
                     totalTimeLimit: sessionB.total_time_minutes ? sessionB.total_time_minutes * 60 : 5 * 60
                 },
-                questions: sessionB.current_questions || []
+                questions: sessionB.current_questions || [],
+                difficulty: sessionB.difficulty || 'easy'
             };
         }
 
-        // Not found in Supabase B - try to get from Supabase A and create in B
         addLog(`⚠️ Session not in Supabase B, checking Supabase A...`);
 
         const { data: sessionA, error } = await supabase
@@ -132,12 +545,10 @@ export default function StressTestPage() {
 
         addLog(`📋 Found session in Supabase A, creating in Supabase B...`);
 
-        // Calculate settings
         const questionCount = sessionA.question_limit === 'all'
             ? (sessionA.current_questions?.length || 0)
             : parseInt(sessionA.question_limit || '10');
 
-        // Create session in Supabase B
         const newSessionB = await sessionsApi.createSession({
             game_pin: sessionA.game_pin,
             host_id: sessionA.host_id,
@@ -146,7 +557,8 @@ export default function StressTestPage() {
                 questionCount,
                 totalTimeLimit: (sessionA.total_time_minutes || 5) * 60
             },
-            questions: sessionA.current_questions || []
+            questions: sessionA.current_questions || [],
+            difficulty: sessionA.quiz_detail?.gameMode || 'easy'
         });
 
         if (!newSessionB) {
@@ -154,7 +566,6 @@ export default function StressTestPage() {
             return null;
         }
 
-        // Update status if needed
         if (sessionA.status !== 'waiting') {
             await sessionsApi.updateStatus(sessionA.game_pin, sessionA.status as any);
         }
@@ -168,336 +579,174 @@ export default function StressTestPage() {
                 questionCount: newSessionB.question_limit || 10,
                 totalTimeLimit: newSessionB.total_time_minutes ? newSessionB.total_time_minutes * 60 : 5 * 60
             },
-            questions: newSessionB.current_questions || []
+            questions: newSessionB.current_questions || [],
+            difficulty: newSessionB.difficulty || 'easy'
         };
     };
 
-    // Subscribe to session changes (detect game end)
-    const subscribeToSession = (gamePin: string) => {
-        sessionChannelRef.current = sessionsApi.subscribeToSession(gamePin, (sessionUpdate) => {
-            if (!sessionUpdate) {
-                addLog("🗑️ Session deleted by host!");
-                setGameEnded(true);
-                stopRef.current = true;
-            } else if (sessionUpdate.status === "finished") {
-                addLog("🛑 Host ended the game!");
-                setGameEnded(true);
-                stopRef.current = true;
-            } else if (sessionUpdate.status === "active") {
-                addLog("🎮 Game started by host!");
+    // (handleGameFinished, autoFinishSession, subscribeToSession defined above)
+
+    // ── Bot callbacks (NitroQuiz pattern) ───────────────────────────────────
+    const handleBotJoined = useCallback((nickname: string) => {
+        if (stopRef.current) return;
+        joinedCountRef.current += 1;
+        statsDirtyRef.current = true;
+        addLog(`📥 ${t("test.logs.join")}: ${nickname}`);
+    }, [addLog, t]);
+
+    const handleBotAnswered = useCallback((nickname: string, questionIndex: number, isCorrect?: boolean, score?: number) => {
+        if (stopRef.current) return;
+        answeringCountRef.current += 1;
+        statsDirtyRef.current = true;
+        if (isCorrect || questionIndex % 5 === 0) {
+            const emoji = isCorrect ? "✅" : "❌";
+            addLog(`${emoji} [Q${questionIndex}] ${nickname} - ${score ?? 0}`);
+        }
+    }, [addLog]);
+
+    const handleBotCompleted = useCallback((nickname: string) => {
+        if (stopRef.current) return;
+        const next = completedCountRef.current + 1;
+        completedCountRef.current = next;
+        statsDirtyRef.current = true;
+        const total = totalBotsRef.current;
+        // Log every 10th completion or final one — avoids flooding 1000-bot logs
+        if (next % 10 === 0 || next === total) {
+            addLog(`🏁 ${t("test.logs.finished")}: ${nickname}`);
+        }
+        if (total > 0 && next + errorCountRef.current >= total) {
+            allBotsDoneRef.current = true;
+            if (gameStatusRef.current === "active") {
+                void autoFinishSession();
+                handleGameFinished(false, true);
             }
-        });
+        }
+    }, [addLog, autoFinishSession, handleGameFinished, t]);
+
+    const handleBotError = useCallback((nickname: string, error: string, isFatal?: boolean) => {
+        if (stopRef.current) return;
+        if (isFatal) {
+            const next = errorCountRef.current + 1;
+            errorCountRef.current = next;
+            statsDirtyRef.current = true;
+            const total = totalBotsRef.current;
+            if (total > 0 && completedCountRef.current + next >= total) {
+                allBotsDoneRef.current = true;
+                if (gameStatusRef.current === "active") {
+                    void autoFinishSession();
+                    handleGameFinished(false, true);
+                }
+            }
+        }
+        if (isFatal) {
+            addLog(`❌ [FATAL] ${nickname}: ${error}`);
+        } else {
+            addLog(`❌ ${nickname}: ${error}`);
+        }
+    }, [addLog, autoFinishSession, handleGameFinished]);
+
+    const handleBotStatus = useCallback((_nickname: string, _status: string) => {
+        // Neutralized to reduce log clutter during gameplay
+    }, []);
+
+    const safeDeleteParticipants = async (sessId: string): Promise<{ success: boolean; error: any }> => {
+        // Silent cleanup — no logs for normal startup purge
+        for (let attempt = 1; attempt <= 3; attempt++) {
+            const { error } = await supabasePlayers
+                .from("participants")
+                .delete()
+                .eq("session_id", sessId);
+            if (!error) return { success: true, error: null };
+            await new Promise((resolve) => setTimeout(resolve, 500 * attempt));
+        }
+        return { success: false, error: new Error("Failed to delete participants after 3 attempts") };
     };
 
-    // Phase 1: Join all users CONCURRENTLY with random delays (1-10s each)
-    const joinUsersConcurrently = async (gamePin: string) => {
-        addLog(`🚀 Joining ${userCount} users concurrently (1-10s delays)...`);
+    const batchJoinBots = async (
+        sessId: string,
+        count: number,
+    ): Promise<BotParticipant[] | null> => {
+        nicknameGeneratorRef.current.reset();
 
-        const joinPromises = Array.from({ length: userCount }, async (_, i) => {
-            // Tiap bot diberi jeda acak sangat cepat (50 - 1000ms) agar semua bot langsung masuk dengan cepat
-            await randomDelayRange(50, 1000);
+        const bots: BotParticipant[] = [];
+        const dbParticipants: Record<string, unknown>[] = [];
 
-            if (stopRef.current) return null;
-
-            const playerId = participantsApi.generatePlayerId();
-            // Generate random nickname like test-100-players.html
-            const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
-            const noun = nouns[Math.floor(Math.random() * nouns.length)];
-            const num = Math.floor(Math.random() * 1000);
-            const nickname = `${adj}${noun}${num}`;
-            const avatar = generateAvatarUrl(`bot-${playerId}`);
-
-            const result = await participantsApi.addParticipant(
-                gamePin,
-                playerId,
+        for (let i = 0; i < count; i++) {
+            const id = participantsApi.generatePlayerId();
+            const nickname = nicknameGeneratorRef.current.generate(i);
+            const avatar = generateAvatarUrl(`bot-${id}`);
+            bots.push({ id, nickname, avatar });
+            dbParticipants.push({
+                id,
+                session_id: sessId,
                 nickname,
                 avatar,
-                false // not host
-            );
-
-            if (!result) {
-                setErrorCount(prev => prev + 1);
-                addLog(`❌ ${nickname} failed to join`);
-                return null;
-            }
-
-            setJoinedCount(prev => prev + 1);
-            addLog(`✅ ${nickname} joined`);
-            return {
-                id: playerId,
-                nickname,
-                currentQuestion: 0,
-                correctAnswers: 0,
                 score: 0,
-                completed: false
-            } as TestUser;
-        });
-
-        const results = await Promise.all(joinPromises);
-        const users = results.filter(Boolean) as TestUser[];
-        usersRef.current = users;
-        addLog(`📊 Total joined: ${users.length} users`);
-    };
-
-    // Phase 2: Lobby - Wait for game to start (silent polling)
-    const waitForGameStart = async () => {
-        addLog("⏳ Waiting for host to start game...");
-
-        while (!stopRef.current) {
-            // Silent check - don't log every poll
-            const sess = await sessionsApi.getSession(roomCode);
-            if (sess?.status === "active") {
-                addLog("🎮 Game started! Bots will answer...");
-                break;
-            }
-            // Check every 3 seconds
-            await randomDelayRange(2500, 3500);
+                correct: 0,
+                current_question: 0,
+                duration: 0,
+                started_at: null,
+                finished_at: null,
+                answers: [],
+            });
         }
-    };
 
-    // Phase 3: Each bot answers independently with configurable intervals
-    const answerQuestionsIndependently = async (questions: any[]) => {
-        const totalQuestions = questions.length;
-        const scorePerQuestion = Math.max(1, Math.round(100 / totalQuestions));
+        const chunkSize = 100;
+        const successfullyJoinedBots: BotParticipant[] = [];
 
-        addLog(`📝 Starting quiz with ${totalQuestions} questions...`);
-        addLog(`🤖 Each bot thinks independently (${answerIntervalMin}-${answerIntervalMax}s per answer)...`);
+        try {
+            for (let i = 0; i < dbParticipants.length; i += chunkSize) {
+                if (stopRef.current) {
+                    addLog(`🛑 ${t("test.logs.simulation_stopped")}`);
+                    return successfullyJoinedBots.length > 0 ? successfullyJoinedBots : null;
+                }
+                const chunk = dbParticipants.slice(i, i + chunkSize);
+                const chunkBots = bots.slice(i, i + chunkSize);
+                
+                let success = false;
+                let lastError = null;
+                for (let attempt = 1; attempt <= 3; attempt++) {
+                    if (stopRef.current) break;
+                    
+                    const { error } = await supabasePlayers.from("participants").upsert(chunk);
 
-        // Each bot runs independently
-        const botPromises = usersRef.current.map(async (user) => {
-            let localCorrectAnswers = 0;
-            let localScore = 0;
-            user.startTime = Date.now();
-
-            for (let qIndex = 0; qIndex < totalQuestions; qIndex++) {
-                if (stopRef.current || user.completed) break;
-
-                // Random thinking time based on user settings
-                await randomDelayRange(answerIntervalMin * 1000, answerIntervalMax * 1000);
-                if (stopRef.current) break;
-
-                const question = questions[qIndex];
-
-                // Generate random answer (0-3 for 4 options, or based on options length)
-                const optionsCount = question.options?.length || 4;
-                const randomAnswer = Math.floor(Math.random() * optionsCount);
-
-                // Determine if correct (50% chance for simulation)
-                const isCorrect = Math.random() > 0.5;
-                const pointsEarned = isCorrect ? scorePerQuestion : 0;
-
-                if (isCorrect) {
-                    localCorrectAnswers++;
-                    localScore = Math.round((localCorrectAnswers / totalQuestions) * 100);
+                    if (!error) {
+                        success = true;
+                        break;
+                    }
+                    lastError = error;
+                    await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
                 }
 
-                // Save answer to Supabase B
-                const answerData = {
-                    question_id: String(question.id || qIndex + 1),
-                    answer_id: String(randomAnswer),
-                    is_correct: isCorrect,
-                    points_earned: pointsEarned
-                };
-
-                // Check if game already ended before submitting
-                if (stopRef.current) break;
-
-                try {
-                    // Add answer to player's answers array
-                    await participantsApi.addAnswer(
-                        roomCode,
-                        user.id,
-                        answerData,
-                        localScore,
-                        qIndex + 1
-                    );
-
-                    // Check again after DB operation
-                    if (stopRef.current) break;
-
-                    // Update score (this updates questionsAnswered)
-                    await participantsApi.updateScore(
-                        roomCode,
-                        user.id,
-                        localScore,
-                        qIndex + 1
-                    );
-
-                    // Check again - game might have ended
-                    if (stopRef.current) break;
-
-                    user.currentQuestion = qIndex + 1;
-                    user.correctAnswers = localCorrectAnswers;
-                    user.score = localScore;
-
-                    // Only log every 5 answers or correct answers to reduce noise
-                    if (isCorrect || (qIndex + 1) % 5 === 0 || qIndex === totalQuestions - 1) {
-                        addLog(`${user.nickname}: Q${qIndex + 1}/${totalQuestions}${isCorrect ? ' ✓' : ''} (${localScore}pts)`);
-                    }
-                    setAnsweringCount(prev => Math.max(prev, qIndex + 1));
-
-                    if (qIndex === totalQuestions - 1) {
-                        user.completed = true;
-                        user.duration = Math.floor((Date.now() - (user.startTime || Date.now())) / 1000);
-                        
-                        setCompletedCount(prev => {
-                            const newCompletedCount = prev + 1;
-                            const totalUsers = usersRef.current.length;
-
-                            if (newCompletedCount === totalUsers && !stopRef.current) {
-                                addLog(`🏁 All bots completed! Syncing data before ending game...`);
-
-                                void (async () => {
-                                    try {
-                                        // 🚀 SYNC TO SUPABASE A: Forward final scores AND responses to main database
-                                        addLog(`📤 Syncing to main database...`);
-                                        const allParticipants = await participantsApi.getParticipants(roomCode);
-
-                                        // Get current session from Supabase A
-                                        const { data: sessionA } = await supabase
-                                            .from("game_sessions")
-                                            .select("participants, responses")
-                                            .eq("game_pin", roomCode)
-                                            .single();
-
-                                        // Merge bot scores into participants JSONB
-                                        const existingParticipants = Array.isArray(sessionA?.participants)
-                                            ? [...sessionA.participants]
-                                            : [];
-
-                                        // Existing responses (keep real user responses)
-                                        const existingResponses = Array.isArray(sessionA?.responses)
-                                            ? [...sessionA.responses]
-                                            : [];
-
-                                        // Update or add bot participants AND build responses
-                                        for (const bot of allParticipants) {
-                                            // Participant data
-                                            const existingIndex = existingParticipants.findIndex(
-                                                (p: any) => p.id === bot.id || p.nickname === bot.nickname
-                                            );
-                                            
-                                            const localUser = usersRef.current.find(u => u.id === bot.id);
-                                            
-                                            // Calculate duration once
-                                            let calculatedDuration = bot.duration || (bot.started_at ? Math.floor((Date.now() - new Date(bot.started_at).getTime()) / 1000) : 0);
-                                            
-                                            // Fallback to local tracking to ensure it never stays 0 if they played
-                                            if ((!calculatedDuration || calculatedDuration <= 0) && localUser) {
-                                                if (localUser.duration) {
-                                                    calculatedDuration = localUser.duration;
-                                                } else if (localUser.startTime) {
-                                                    calculatedDuration = Math.floor((Date.now() - localUser.startTime) / 1000);
-                                                }
-                                            }
-
-                                            const botData = {
-                                                id: bot.id,
-                                                nickname: bot.nickname,
-                                                avatar: '/avatars/default.webp',
-                                                is_host: false,
-                                                is_ready: true,
-                                                score: bot.score,
-                                                questions_answered: bot.current_question,
-                                                joined_at: bot.joined_at,
-                                                duration: calculatedDuration
-                                            };
-                                            if (existingIndex >= 0) {
-                                                existingParticipants[existingIndex] = botData;
-                                            } else {
-                                                existingParticipants.push(botData);
-                                            }
-
-                                            // Response data (answers)
-                                            const answers = Array.isArray(bot.answers) ? bot.answers : [];
-                                            const correctCount = answers.filter((a: any) => a.is_correct).length;
-                                            const responseData = {
-                                                id: bot.id,
-                                                participant: bot.id,
-                                                nickname: bot.nickname,
-                                                score: bot.score,
-                                                answers: answers,
-                                                correct: correctCount,
-                                                accuracy: answers.length > 0
-                                                    ? ((correctCount / answers.length) * 100).toFixed(2)
-                                                    : "0.00",
-                                                duration: calculatedDuration,
-                                                completion: true,
-                                                total_question: answers.length
-                                            };
-
-                                            // Update or add response
-                                            const responseIndex = existingResponses.findIndex(
-                                                (r: any) => r.id === bot.id || r.participant === bot.id
-                                            );
-                                            if (responseIndex >= 0) {
-                                                existingResponses[responseIndex] = responseData;
-                                            } else {
-                                                existingResponses.push(responseData);
-                                            }
-
-                                            // 🚀 SYNC BACK TO SUPABASE B: Ensure duration is saved in realtime DB
-                                            if (calculatedDuration > 0) {
-                                                await participantsApi.markFinished(
-                                                    roomCode,
-                                                    bot.id,
-                                                    bot.score,
-                                                    bot.current_question,
-                                                    correctCount,
-                                                    calculatedDuration
-                                                ).catch(err => console.error("[Test] Error marking bot finished in Supabase B:", err));
-                                            }
-                                        }
-
-                                        // Update Supabase A with participants AND responses
-                                        const { error: syncError } = await supabase
-                                            .from("game_sessions")
-                                            .update({
-                                                participants: existingParticipants,
-                                                responses: existingResponses,
-                                                status: 'finished'
-                                            })
-                                            .eq("game_pin", roomCode);
-
-                                        if (syncError) {
-                                            addLog(`⚠️ Sync warning: ${syncError.message}`);
-                                        } else {
-                                            addLog(`✅ ${allParticipants.length} participants + responses synced`);
-                                        }
-
-                                        // 🚀 NOW TRIGGER GAME END: After all data is safely written
-                                        await sessionsApi.updateStatus(roomCode, 'finished');
-                                        addLog(`🛑 Game ended & broadcast sent`);
-
-                                        setGameEnded(true);
-                                    } catch (err) {
-                                        console.error('Error ending game:', err);
-                                        addLog(`❌ Error: ${err}`);
-                                    }
-                                })();
-                            }
-                            return newCompletedCount;
-                        });
-                    }
-                } catch (err) {
-                    if (!stopRef.current) {
-                        setErrorCount(prev => prev + 1);
-                        console.error(`Error for ${user.nickname}:`, err);
-                    }
+                if (!success) {
+                    throw new Error(lastError?.message || "Failed to batch insert bots");
                 }
+
+                successfullyJoinedBots.push(...chunkBots);
+
+                // Log each bot individually as joined
+                for (const bot of chunkBots) {
+                    addLog(`📥 ${t("test.logs.join")}: ${bot.nickname}`);
+                }
+
+                await new Promise((resolve) => setTimeout(resolve, 100));
             }
-        });
 
-        await Promise.all(botPromises);
-        if (!firstBotFinishedRef.current) {
-            addLog(`🎉 All bots completed!`);
+            // Set joined count ONCE after all chunks — prevents inflation from stale bots calling onJoined
+            joinedCountRef.current = successfullyJoinedBots.length;
+            statsDirtyRef.current = true;
+            return successfullyJoinedBots;
+        } catch (err: any) {
+            addLog(`❌ Batch join failed: ${err.message || err}`);
+            return null;
         }
     };
 
     // Main test runner
     const startTest = async () => {
+        if (isStartingRef.current || isRunning) return;
         if (!roomCode.trim()) {
-            addLog("❌ Enter room code");
+            addLog(`❌ ${t("test.logs.enter_pin")}`);
             return;
         }
 
@@ -506,99 +755,173 @@ export default function StressTestPage() {
             return;
         }
 
-        setIsRunning(true);
-        setGameEnded(false);
-        stopRef.current = false;
+        isStartingRef.current = true;
+        stopRef.current = true; // Signal old bots to abort immediately
+        abortGlobalQueue(); // ← Instantly drain all pending DB writes from the previous run
+        runIdRef.current += 1;
+        const newRunId = runIdRef.current;
+        setCurrentRunId(newRunId);
+
+        // Sync server time before starting so all timing is server-accurate
+        await syncServerTime().catch(() => {});
+
+        // 1. Immediately reset states to unmount old bots
+        setBotParticipants([]);
+        setSession(null);
+        sessionRef.current = null;
+        gameStatusRef.current = "waiting"; // ← CRITICAL: reset so new bots don't exit lobby loop immediately
+        lastSessionIdRef.current = null;
+        setIsRunning(false);
+
         setLogs([]);
+        setErrorLogs([]);
         setJoinedCount(0);
         setAnsweringCount(0);
         setCompletedCount(0);
         setErrorCount(0);
-        usersRef.current = [];
 
-        addLog(`🧪 Starting stress test: ${roomCode}`);
+        completedCountRef.current = 0;
+        errorCountRef.current = 0;
+        joinedCountRef.current = 0;
+        answeringCountRef.current = 0;
+        statsDirtyRef.current = true;
+        totalBotsRef.current = 0;
+        sessionStartedAtRef.current = null;
+        allBotsDoneRef.current = false;
+        setGameEnded(false);
+
+        // Force-clear any lingering activeInserts without blocking
+        activeInsertsRef.current.clear();
+
+        // Remove old session channel correctly
+        if (sessionChannelRef.current) {
+            try {
+                await supabasePlayers.removeChannel(sessionChannelRef.current);
+            } catch (err) {}
+            sessionChannelRef.current = null;
+        }
+
+        addLog(`🧪 ${t("test.logs.starting_sim", { code: roomCode })}`);
 
         const sess = await fetchSession(roomCode);
         if (!sess) {
-            setIsRunning(false);
+            isStartingRef.current = false;
             return;
         }
-        setSession(sess);
-        subscribeToSession(sess.game_pin);
+
+        if (!sess.questions || sess.questions.length === 0) {
+            addLog(`❌ ${t("test.logs.questions_empty")}`);
+            isStartingRef.current = false;
+            return;
+        }
+
+        setOriginalQuestions(sess.questions);
+        subscribeToSession(sess.id); // ← use session UUID, not game_pin — filter is id=eq.{uuid}
         addLog(`✅ Session found: ${sess.status}`);
 
-        await joinUsersConcurrently(sess.game_pin);
-        if (stopRef.current) { setIsRunning(false); return; }
-
-        if (sess.status === "waiting") {
-            await waitForGameStart();
+        // Single cleanup attempt — simplified, no retry loop
+        const { success: cleanupSuccess, error: cleanupErr } = await safeDeleteParticipants(sess.id);
+        if (!cleanupSuccess) {
+            addLog(`⚠️ Cleanup had issues (${cleanupErr?.message || cleanupErr}), proceeding anyway.`);
         }
-        if (stopRef.current) { setIsRunning(false); return; }
 
-        // Refetch session to get latest questions
-        const updatedSess = await fetchSession(roomCode);
-        if (!updatedSess?.questions?.length) {
-            addLog("❌ No questions found");
-            setIsRunning(false);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+
+        // Enable new run
+        stopRef.current = false;
+        gameStatusRef.current = sess.status;
+
+        const joinedBots = await batchJoinBots(sess.id, userCount);
+        if (stopRef.current) {
+            addLog("🛑 Start aborted: Stop was requested during bot joining.");
+            isStartingRef.current = false;
+            return;
+        }
+        if (!joinedBots || joinedBots.length === 0) {
+            isStartingRef.current = false;
             return;
         }
 
-        await answerQuestionsIndependently(updatedSess.questions);
+        setBotParticipants(joinedBots);
+        totalBotsRef.current = joinedBots.length;
+        lastSessionIdRef.current = sess.id; // Persist for post-stop CLEANUP
+        setSession(sess);
+        sessionRef.current = sess;
+        if (sess.status === "active") {
+            // Use server-synced time so elapsed duration calculations are accurate
+            sessionStartedAtRef.current = getServerNow();
+        }
+        setIsRunning(true);
 
-        setIsRunning(false);
-        if (!stopRef.current) addLog("🎉 Test completed successfully!");
+        isStartingRef.current = false;
     };
 
     const stopTest = () => {
         stopRef.current = true;
-        addLog("⛔ Test stopped");
+        abortGlobalQueue(); // ← Instantly drain all pending DB writes — stops all bot activity NOW
+        runIdRef.current += 1;
+        setCurrentRunId(0);
+        gameStatusRef.current = "finished";
+        if (sessionChannelRef.current) {
+            try {
+                sessionChannelRef.current();
+            } catch (err) {}
+            sessionChannelRef.current = null;
+        }
+        addLog(`⛔ ${t("test.logs.simulation_stopped")}`);
+        setIsRunning(false);
+        isStartingRef.current = false;
+        // Don't null out session here — keep it so CLEANUP button can still delete participants
+        // setSession(null) intentionally omitted
+        sessionRef.current = null;
     };
 
+    useEffect(() => {
+        return () => {
+            if (sessionChannelRef.current) {
+                try {
+                    sessionChannelRef.current();
+                } catch (err) {}
+                sessionChannelRef.current = null;
+            }
+        };
+    }, []);
+
     const cleanupUsers = async () => {
-        if (!session?.game_pin) return;
+        const sessionId = session?.id || lastSessionIdRef.current;
+        if (!sessionId) {
+            addLog("❌ No session to clean up");
+            setShowCleanupDialog(false);
+            return;
+        }
         setIsCleaningUp(true);
-        addLog("🧹 Cleaning up bots...");
+        addLog(`🧹 ${t("test.logs.purging_records")}`);
 
-        // Delete non-host participants from Supabase B
-        // This removes all bots created by stress test (they are not hosts)
-        const botIds = usersRef.current.map(u => u.id);
+        const { error } = await supabasePlayers
+            .from("participants")
+            .delete()
+            .eq("session_id", sessionId);
 
-        if (botIds.length > 0) {
-            // Try to delete by IDs first (more precise)
-            const { error } = await supabasePlayers
-                .from("game_participants")
-                .delete()
-                .eq("game_pin", session.game_pin)
-                .in("id", botIds);
-
-            if (error) {
-                addLog(`❌ Cleanup error: ${error.message}`);
-            } else {
-                addLog(`✅ Cleaned up ${botIds.length} bots`);
-            }
+        if (error) {
+            addLog(`❌ ${t("test.logs.purge_failed", { error: error.message })}`);
         } else {
-            // Fallback: delete all non-host participants
-            const { error } = await supabasePlayers
-                .from("game_participants")
-                .delete()
-                .eq("game_pin", session.game_pin)
-                .eq("is_host", false);
-
-            if (error) {
-                addLog(`❌ Cleanup error: ${error.message}`);
-            } else {
-                addLog("✅ Cleanup complete");
-            }
+            addLog(`✅ ${t("test.logs.purged_all")}`);
         }
 
-        usersRef.current = [];
-        setJoinedCount(0);
-        setCompletedCount(0);
+        joinedCountRef.current = 0;
+        answeringCountRef.current = 0;
+        completedCountRef.current = 0;
+        errorCountRef.current = 0;
+        statsDirtyRef.current = true;
+        allBotsDoneRef.current = false;
+        setBotParticipants([]);
+        setSession(null);
+        sessionRef.current = null;
+        lastSessionIdRef.current = null;
         setIsCleaningUp(false);
         setShowCleanupDialog(false);
     };
 
-    // Show loading state while checking admin status
     if (adminLoading) {
         return (
             <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -613,7 +936,6 @@ export default function StressTestPage() {
         );
     }
 
-    // If not admin, useAdminGuard will redirect - this is just a fallback
     if (!isAdmin) {
         return (
             <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
@@ -647,13 +969,11 @@ export default function StressTestPage() {
             <div className={`relative z-10 min-h-screen overflow-y-auto ${pageCornerLogoContentPadding}`}>
                 <div className="max-w-4xl mx-auto px-4 py-6 space-y-5">
 
-                    
-
                     {/* Control Panel */}
                     <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div>
-                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">Room Code</label>
+                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">{t("test.room_pin")}</label>
                                 <Input
                                     value={roomCode}
                                     onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
@@ -664,44 +984,19 @@ export default function StressTestPage() {
                             </div>
                             <div>
                                 <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
-                                    Bots: <span className="text-cyan-400">{userCount}</span>
+                                    {t("test.bots_count")}: <span className="text-cyan-400">{userCount}</span>
                                 </label>
                                 <Slider
                                     value={[userCount]}
                                     onValueChange={([v]) => setUserCount(v)}
-                                    min={50} max={500} step={50}
+                                    min={50} max={1000} step={50}
                                     disabled={isRunning}
                                     className="mt-3"
                                 />
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-4 mb-5">
-                            <div>
-                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
-                                    Min Interval: <span className="text-purple-400">{answerIntervalMin}s</span>
-                                </label>
-                                <Slider
-                                    value={[answerIntervalMin]}
-                                    onValueChange={([v]) => { setAnswerIntervalMin(v); if (v > answerIntervalMax) setAnswerIntervalMax(v); }}
-                                    min={1} max={30} step={1}
-                                    disabled={isRunning}
-                                    className="mt-3"
-                                />
-                            </div>
-                            <div>
-                                <label className="text-xs text-slate-300 font-bold pixel-font uppercase tracking-widest block mb-1.5">
-                                    Max Interval: <span className="text-purple-400">{answerIntervalMax}s</span>
-                                </label>
-                                <Slider
-                                    value={[answerIntervalMax]}
-                                    onValueChange={([v]) => { setAnswerIntervalMax(v); if (v < answerIntervalMin) setAnswerIntervalMin(v); }}
-                                    min={1} max={60} step={1}
-                                    disabled={isRunning}
-                                    className="mt-3"
-                                />
-                            </div>
-                        </div>
+
 
                         <div className="flex gap-3">
                             {!isRunning ? (
@@ -709,22 +1004,22 @@ export default function StressTestPage() {
                                     onClick={startTest}
                                     className="flex-1 bg-gradient-to-br from-cyan-500 to-blue-600 border border-cyan-400/50 rounded-lg shadow-[0_0_15px_rgba(34,211,238,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(34,211,238,0.5)] transform hover:-translate-y-0.5 transition-all px-4 py-3 flex items-center justify-center gap-2 pixel-font tracking-widest text-sm sm:text-base"
                                 >
-                                    <Play className="w-5 h-5 fill-white" /> START TEST
+                                    <Play className="w-5 h-5 fill-white" /> {t("test.start_sim")}
                                 </button>
                             ) : (
                                 <button
                                     onClick={stopTest}
                                     className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border border-red-400/50 rounded-lg shadow-[0_0_15px_rgba(239,68,68,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(239,68,68,0.5)] transform hover:-translate-y-0.5 transition-all px-4 py-3 flex items-center justify-center gap-2 animate-pulse pixel-font tracking-widest text-sm sm:text-base"
                                 >
-                                    <StopCircle className="w-5 h-5" /> STOP
+                                    <StopCircle className="w-5 h-5" /> {t("test.stop_sim")}
                                 </button>
                             )}
-                            <button
+                             <button
                                 onClick={() => setShowCleanupDialog(true)}
-                                disabled={isRunning || !session}
+                                disabled={isRunning || isCleaningUp || (!session && !lastSessionIdRef.current)}
                                 className="bg-gradient-to-br from-purple-500 to-purple-700 border border-purple-400/50 rounded-lg shadow-[0_0_15px_rgba(168,85,247,0.3)] font-bold text-white hover:shadow-[0_0_25px_rgba(168,85,247,0.5)] transform hover:-translate-y-0.5 transition-all px-6 py-3 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-[0_0_15px_rgba(168,85,247,0.3)] pixel-font tracking-widest text-sm sm:text-base"
                             >
-                                <Trash2 className="w-5 h-5" /> CLEANUP
+                                <Trash2 className="w-5 h-5" /> {t("test.purge_records")}
                             </button>
                         </div>
                     </div>
@@ -732,10 +1027,10 @@ export default function StressTestPage() {
                     {/* Stats Grid */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         {[
-                            { count: joinedCount, label: 'JOINED', icon: <Users className="w-4 h-4" />, color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/50', iconColor: 'text-cyan-400' },
-                            { count: answeringCount, label: 'ANSWERING', icon: <Bot className="w-4 h-4" />, color: 'from-blue-500/20 to-purple-500/20 border-purple-400/50', iconColor: 'text-purple-400' },
-                            { count: completedCount, label: 'COMPLETED', icon: <CheckCircle2 className="w-4 h-4" />, color: 'from-emerald-600/20 to-green-600/20 border-emerald-400/50', iconColor: 'text-emerald-400' },
-                            { count: errorCount, label: 'ERRORS', icon: <AlertCircle className="w-4 h-4" />, color: 'from-red-600/20 to-red-800/20 border-red-400/50', iconColor: 'text-red-400' },
+                            { count: joinedCount, label: t("test.joined"), icon: <Users className="w-4 h-4" />, color: 'from-cyan-500/20 to-blue-500/20 border-cyan-400/50', iconColor: 'text-cyan-400' },
+                            { count: answeringCount, label: t("test.answers"), icon: <Bot className="w-4 h-4" />, color: 'from-blue-500/20 to-purple-500/20 border-purple-400/50', iconColor: 'text-purple-400' },
+                            { count: completedCount, label: t("test.completed"), icon: <CheckCircle2 className="w-4 h-4" />, color: 'from-emerald-600/20 to-green-600/20 border-emerald-400/50', iconColor: 'text-emerald-400' },
+                            { count: errorCount, label: t("test.errors"), icon: <AlertCircle className="w-4 h-4" />, color: 'from-red-600/20 to-red-800/20 border-red-400/50', iconColor: 'text-red-400' },
                         ].map(({ count, label, icon, color, iconColor }) => (
                             <div key={label} className={`bg-gradient-to-br ${color} border-2 rounded-lg p-3 sm:p-4 pixel-lobby-card text-center flex flex-col items-center justify-center`}>
                                 <div className={`flex items-center justify-center mb-1 ${iconColor}`}>{icon}</div>
@@ -747,15 +1042,41 @@ export default function StressTestPage() {
 
                     {/* Logs */}
                     <div className="bg-linear-to-br from-blue-500/20 to-purple-500/20 border-2 sm:border-4 border-white/30 rounded-lg p-4 sm:p-6 pixel-lobby-card">
-                        <div className="flex items-center gap-2 mb-3">
-                            <h2 className="text-sm font-bold text-purple-400 pixel-font uppercase tracking-widest">Logs</h2>
-                            {isRunning && <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse ml-auto"></div>}
+                        <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+                            <div className="flex items-center gap-2">
+                                {isRunning && <div className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse"></div>}
+                                <h2 className="text-sm font-bold text-purple-400 pixel-font uppercase tracking-widest">{t("test.telemetry_title")}</h2>
+                            </div>
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={() => setLogFilter('all')}
+                                    className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded pixel-font transition-all ${
+                                        logFilter === 'all'
+                                            ? 'bg-purple-600 text-white font-extrabold shadow-[0_0_10px_rgba(168,85,247,0.4)] border border-purple-500'
+                                            : 'bg-black/40 text-slate-400 border border-white/10 hover:bg-black/60 hover:text-white'
+                                    }`}
+                                >
+                                    {t("test.filter_all")}
+                                </button>
+                                <button
+                                    onClick={() => setLogFilter('errors')}
+                                    className={`px-3 py-1 text-[10px] font-bold uppercase tracking-wider rounded pixel-font transition-all ${
+                                        logFilter === 'errors'
+                                            ? 'bg-red-600 text-white font-extrabold shadow-[0_0_10px_rgba(239,68,68,0.4)] border border-red-500'
+                                            : 'bg-black/40 text-slate-400 border border-white/10 hover:bg-black/60 hover:text-white'
+                                    }`}
+                                >
+                                    {t("test.filter_errors")}
+                                </button>
+                            </div>
                         </div>
                         <div className="h-64 overflow-y-auto bg-black/50 rounded-lg p-3 font-mono text-xs space-y-0.5 border-2 border-white/10">
-                            {logs.length === 0 ? (
-                                <div className="text-slate-500 italic">Waiting for test to start...</div>
+                            {filteredLogs.length === 0 ? (
+                                <div className="text-slate-500 italic">
+                                    {logFilter === 'errors' ? t("test.logs.no_errors") : t("test.telemetry_idle")}
+                                </div>
                             ) : (
-                                logs.map((log, i) => (
+                                filteredLogs.map((log, i) => (
                                     <div key={i} className={`leading-relaxed ${
                                         log.includes("✓") || log.includes("✅") ? "text-green-400" :
                                         log.includes("❌") ? "text-red-400" :
@@ -775,16 +1096,53 @@ export default function StressTestPage() {
                 </div>
             </div>
 
+            {/* Render Bot Instances (Invisible) */}
+            {isRunning && session && botParticipants.length > 0 && (
+                <>
+                    {botParticipants.map((bot, i) => (
+                        <BotInstance
+                            key={`bot-${bot.id}`}
+                            botId={i}
+                            totalBots={botParticipants.length}
+                            completedCountRef={completedCountRef}
+                            errorCountRef={errorCountRef}
+                            sessionId={session.id}
+                            roomCode={roomCode}
+                            participantId={bot.id}
+                            nickname={bot.nickname}
+                            avatar={bot.avatar}
+                            avatarOptions={AVATAR_STYLES}
+                            onJoined={handleBotJoined}
+                            onAnswered={handleBotAnswered}
+                            onCompleted={handleBotCompleted}
+                            onError={handleBotError}
+                            onRegisterInsert={handleRegisterInsert}
+                            onUnregisterInsert={handleUnregisterInsert}
+                            onStatus={handleBotStatus}
+                            stopSignal={stopRef}
+                            gameStatus={gameStatusRef}
+                            originalQuestions={originalQuestions}
+                            sessionStartedAt={sessionStartedAtRef}
+                            sessionTotalTimeMinutes={session.settings?.totalTimeLimit ? session.settings.totalTimeLimit / 60 : 5}
+                            difficulty={session.difficulty || 'easy'}
+                            botRunId={currentRunId}
+                            activeRunIdRef={runIdRef}
+                            skipJoinInsert={true}
+                        />
+                    ))}
+                </>
+            )}
+
             {/* Cleanup Confirmation Dialog */}
             <Dialog open={showCleanupDialog} onOpenChange={setShowCleanupDialog}>
                 <DialogOverlay className="bg-black/70 backdrop-blur-sm fixed inset-0 z-50" />
-                <DialogContent className="bg-slate-900 border-2 sm:border-4 border-white/30 max-w-md">
+                <DialogContent showCloseButton={false} className="bg-slate-900 border-2 sm:border-4 border-white/30 max-w-md">
                     <DialogHeader>
                         <DialogTitle className="text-xl text-white font-bold pixel-font text-center">
-                            🗑️ CLEANUP BOTS
+                            🗑️ {t("test.dialog_title")}
                         </DialogTitle>
                         <DialogDescription className="text-center text-slate-300 text-sm mt-3">
-                            Are you sure you want to delete all bots from this session?
+                            {t("test.dialog_desc")}
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter className="flex gap-3 mt-6">
@@ -793,14 +1151,14 @@ export default function StressTestPage() {
                             disabled={isCleaningUp}
                             className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all disabled:opacity-50"
                         >
-                            CANCEL
+                            {t("test.cancel")}
                         </button>
                         <button
                             onClick={cleanupUsers}
                             disabled={isCleaningUp}
                             className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all disabled:opacity-50"
                         >
-                            {isCleaningUp ? "CLEANING..." : "DELETE ALL"}
+                            {isCleaningUp ? t("test.purging") : t("test.confirm_purge")}
                         </button>
                     </DialogFooter>
                 </DialogContent>
