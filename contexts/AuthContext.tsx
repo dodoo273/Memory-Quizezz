@@ -18,6 +18,7 @@ interface Profile {
     country_id?: number | null
     state_id?: number | null
     city_id?: number | null
+    language?: string
 }
 
 interface AuthContextType {
@@ -41,7 +42,7 @@ async function ensureProfileWithRetry(
         try {
             const { data: existing, error: selectError } = await supabase
                 .from("profiles")
-                .select("id, username, email, nickname, fullname, avatar_url, auth_user_id, favorite_quiz, role, timezone, gmt_offset, country_id, state_id, city_id")
+                .select("id, username, email, nickname, fullname, avatar_url, auth_user_id, favorite_quiz, role, timezone, gmt_offset, country_id, state_id, city_id, language")
                 .eq("auth_user_id", currentUser.id)
                 .single()
 
@@ -170,6 +171,10 @@ async function loadProfile(
             setProfile(profile)
             setIsProfileFetching(false)
             if (setLoading) setLoading(false)
+            // Emit language dari profile DB agar I18nInitializer bisa bootstrap cross-browser
+            if (profile.language && typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('profile_lang_ready', { detail: { lang: profile.language } }))
+            }
         },
         (fallbackProfile) => {
             setProfile(fallbackProfile)
