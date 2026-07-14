@@ -90,20 +90,20 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-        <I18nInitializer>
-          <RTLProvider>
-            <ServerTimeProvider>
-              <AuthProvider>
+        <AuthProvider>
+          <I18nInitializer>
+            <RTLProvider>
+              <ServerTimeProvider>
                 <AuthGuard>
                   <PageTransition>
                     {children}
                   </PageTransition>
                 </AuthGuard>
-              </AuthProvider>
-              <Analytics />
-            </ServerTimeProvider>
-          </RTLProvider>
-        </I18nInitializer>
+                <Analytics />
+              </ServerTimeProvider>
+            </RTLProvider>
+          </I18nInitializer>
+        </AuthProvider>
       </body>
     </html>
   )

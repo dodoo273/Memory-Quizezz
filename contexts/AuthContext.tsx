@@ -171,10 +171,6 @@ async function loadProfile(
             setProfile(profile)
             setIsProfileFetching(false)
             if (setLoading) setLoading(false)
-            // Emit language dari profile DB agar I18nInitializer bisa bootstrap cross-browser
-            if (profile.language && typeof window !== 'undefined') {
-                window.dispatchEvent(new CustomEvent('profile_lang_ready', { detail: { lang: profile.language } }))
-            }
         },
         (fallbackProfile) => {
             setProfile(fallbackProfile)
@@ -216,6 +212,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                     setUser(null)
                     setProfile(null)
                     setLoading(false)
+                    try {
+                        if (typeof window !== 'undefined') {
+                            localStorage.removeItem('mq_language_override')
+                        }
+                    } catch (e) {
+                        console.warn('[Storage] Failed to clear override key on logout:', e)
+                    }
                     return
                 }
 
