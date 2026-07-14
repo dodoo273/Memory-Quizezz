@@ -8,7 +8,9 @@
     "menu": {
         "language": "اللغة",
         "logout": "تسجيل الخروج",
-        "login": "تسجيل الدخول"
+        "login": "تسجيل الدخول",
+        "fullscreen": "ملء الشاشة",
+        "exitFullscreen": "الخروج من ملء الشاشة"
     },
     "languages": {
         "en": "إنجليزي",

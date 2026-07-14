@@ -58,6 +58,7 @@ export default function HomePage() {
   const [howToPlayOpen, setHowToPlayOpen] = useState(false)
   const [current, setCurrent] = useState(1)
   const [count, setCount] = useState(4)
+  const [isFullscreen, setIsFullscreen] = useState(false)
 
   const [api, setApi] = useState<CarouselApi>()
 
@@ -120,6 +121,54 @@ export default function HomePage() {
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [isMenuOpen])
+
+  // Fullscreen detection
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const active = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(active)
+    }
+    document.addEventListener('fullscreenchange', handleFullscreenChange)
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange)
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange)
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange)
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange)
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange)
+    }
+  }, [])
+
+  const toggleFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      const active = !!(
+        document.fullscreenElement ||
+        doc.webkitFullscreenElement ||
+        doc.mozFullScreenElement ||
+        doc.msFullscreenElement
+      )
+      if (!active) {
+        if (doc.requestFullscreen) await doc.requestFullscreen()
+        else if (doc.webkitRequestFullscreen) doc.webkitRequestFullscreen()
+        else if (doc.mozRequestFullScreen) doc.mozRequestFullScreen()
+        else if (doc.msRequestFullscreen) doc.msRequestFullscreen()
+      } else {
+        if (document.exitFullscreen) await document.exitFullscreen()
+        else if ((document as any).webkitExitFullscreen) (document as any).webkitExitFullscreen()
+        else if ((document as any).mozCancelFullScreen) (document as any).mozCancelFullScreen()
+        else if ((document as any).msExitFullscreen) (document as any).msExitFullscreen()
+      }
+    } catch (err) {
+      console.error('Fullscreen toggle error:', err)
+    }
+  }
 
 
 
@@ -258,6 +307,24 @@ export default function HomePage() {
                 >
                   <HelpCircle className="w-4 h-4 text-white" />
                   <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay')}</span>
+                </button>
+
+                {/* Fullscreen Toggle */}
+                <button
+                  onClick={() => {
+                    toggleFullscreen()
+                    setIsMenuOpen(false)
+                  }}
+                  className="w-full px-4 py-3 text-left hover:bg-purple-800/60 transition-colors duration-200 flex items-center gap-3"
+                >
+                  {isFullscreen ? (
+                    <Minimize2 className="w-4 h-4 text-white" />
+                  ) : (
+                    <Maximize2 className="w-4 h-4 text-white" />
+                  )}
+                  <span className="text-white font-bold text-[10px] pixel-font">
+                    {isFullscreen ? t('menu.exitFullscreen') : t('menu.fullscreen')}
+                  </span>
                 </button>
 
                 {/* Divider */}

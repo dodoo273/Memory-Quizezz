@@ -905,7 +905,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative mx-auto w-full sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto"
     >
       <div className="absolute inset-0">
         <CachedImage
@@ -975,7 +975,7 @@ function PaginationButton({ onClick, disabled, icon }: any) {
 
 function QuizCardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-2.5 flex flex-col justify-end gap-2 animate-pulse">
+    <div className="mx-auto w-full sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto p-2.5 flex flex-col justify-end gap-2 animate-pulse">
       <div className="w-full h-4 bg-white/20 mb-1"></div>
       <div className="w-2/3 h-4 bg-white/20 mb-3"></div>
       <div className="flex gap-1.5">
