@@ -28,6 +28,14 @@ export function LanguageSelector({ onClose }: LanguageSelectorProps) {
   const changeLanguage = (langCode: string) => {
     i18n.changeLanguage(langCode)
     setCurrentLanguage(langCode)
+    // Tandai sebagai pilihan manual agar cross-browser sync tidak override (dibungkus try-catch agar aman di Incognito)
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('mq_language_override', langCode)
+      }
+    } catch (e) {
+      console.warn('[Storage] Failed to save manual override:', e)
+    }
     setShowLanguages(false)
     if (onClose) {
       onClose()
