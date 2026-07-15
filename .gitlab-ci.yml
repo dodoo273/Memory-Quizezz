@@ -4,17 +4,17 @@ stages:
 deploy_proyek:
   stage: build_and_deploy
   tags:
-    - nodejs
+    - server4
   script:
     - echo "🚀 Deploy bersih sebagai user www..."
     - npm install 
     - npm run build
     
     # 1. Kirim file
-    - rsync -az --delete --exclude '.git' --exclude 'node_modules' -e "ssh -o StrictHostKeyChecking=no" ./ root@192.168.1.157:/www/wwwroot/Memory-Game/
+    - rsync -az --delete --exclude '.git' --exclude 'node_modules' -e "ssh -o StrictHostKeyChecking=no" ./ root@192.168.1.158:/www/wwwroot/Memory-Game/
     
     # 2. Perbaiki Permission & Restart via sudo -u www
-    - ssh -o StrictHostKeyChecking=no root@192.168.1.157 "
+    - ssh -o StrictHostKeyChecking=no root@192.168.1.158 "
         chown -R www:www /www/wwwroot/Memory-Game && 
         cd /www/wwwroot/Memory-Game && 
         sudo -u www npm install --production --no-audit && 
