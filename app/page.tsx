@@ -309,6 +309,9 @@ export default function HomePage() {
                   <span className="text-white font-bold text-[10px] pixel-font">{t('common.howToPlay')}</span>
                 </button>
 
+                {/* Divider */}
+                <div className="border-t border-purple-500/40 my-1"></div>
+
                 {/* Fullscreen Toggle */}
                 <button
                   onClick={() => {
