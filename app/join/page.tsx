@@ -21,6 +21,7 @@ import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page
 import { useTranslation } from "react-i18next"
 import PlayerName from '@/components/player-name'
 import getDisplayName from '@/lib/display-name'
+import { getRandomAvatar } from '@/lib/avatar-utils'
 
 function JoinPageContent() {
   const searchParams = useSearchParams()
@@ -168,7 +169,7 @@ function JoinPageContent() {
       setRoomCodeError("")
 
       // Auto-join with this room code!
-      const avatar = selectedAvatar || userProfile?.avatar_url || "/ava1.webp"
+      const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
       if (!selectedAvatar) {
         setSelectedAvatar(avatar)
       }
@@ -196,7 +197,7 @@ function JoinPageContent() {
       return
     }
 
-    const activeAvatar = avatarToUse || selectedAvatar || "/ava1.webp"
+    const activeAvatar = avatarToUse || selectedAvatar || getRandomAvatar()
 
     if (!activeCode) {
       setRoomCodeError(t('join.roomCodeEmpty'))
@@ -359,7 +360,7 @@ function JoinPageContent() {
       const cleanedCode = code.toUpperCase().trim()
 
       if (cleanedCode.length === 6) {
-        const avatar = selectedAvatar || userProfile?.avatar_url || "/ava1.webp"
+      const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
         if (!selectedAvatar) {
           setSelectedAvatar(avatar)
         }

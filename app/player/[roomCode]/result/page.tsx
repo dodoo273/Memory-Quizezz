@@ -14,6 +14,7 @@ import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import { PlayerName } from '@/components/player-name'
+import { getRandomAvatar } from '@/lib/avatar-utils'
 import {
   getTotalQuestions,
   sortPlayersForLeaderboard,
@@ -175,7 +176,7 @@ function ResultPageContent() {
               {
                 id: finishSnap.id,
                 nickname: finishSnap.nickname || player.nickname || 'Player',
-                avatar: finishSnap.avatar || player.avatar || '/ava1.webp',
+                avatar: finishSnap.avatar || player.avatar || getRandomAvatar(),
                 quizScore: finishSnap.quizScore ?? 0,
                 isHost: false,
                 timeSpent: 0,
@@ -230,7 +231,7 @@ function ResultPageContent() {
               {
                 id: player.id || `local-${player.nickname}`,
                 nickname: player.nickname || 'Player',
-                avatar: player.avatar || '/ava1.webp',
+                avatar: player.avatar || getRandomAvatar(),
                 quizScore: localProgress.quizScore || 0,
                 isHost: false,
                 timeSpent: localProgress.timeSpent || 0,
@@ -880,7 +881,7 @@ function ResultPageContent() {
                   alt={`${playerRanking.player.nickname}'s avatar`}
                   className="w-full h-full object-cover relative z-10"
                   onError={(e) => {
-                    e.currentTarget.src = "/ava1.webp"
+                    e.currentTarget.src = getRandomAvatar()
                   }}
                 />
               )}
