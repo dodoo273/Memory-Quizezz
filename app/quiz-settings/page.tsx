@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Settings, AlertTriangle } from "lucide-react"
@@ -62,6 +62,8 @@ function QuizSettingsPageContent() {
 
   const [showBackDialog, setShowBackDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const pendingNavigation = useRef<string | null>(null)
+  const isNavigating = useRef(false)
 
   useEffect(() => {
     const getHostId = async () => {
@@ -185,6 +187,7 @@ function QuizSettingsPageContent() {
       localStorage.removeItem("selectedQuizId")
       localStorage.removeItem("currentHost")
 
+      isNavigating.current = true
       router.push("/select-quiz")
     } catch (error) {
       console.error("[QuizSettings] Error deleting session:", error)
@@ -197,7 +200,34 @@ function QuizSettingsPageContent() {
 
   const cancelBack = () => {
     setShowBackDialog(false)
+    pendingNavigation.current = null
+    window.history.forward()
   }
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isNavigating.current) return
+      e.preventDefault()
+      e.returnValue = t('quizSettings.deleteSessionDesc')
+      return t('quizSettings.deleteSessionDesc')
+    }
+
+    const handlePopState = () => {
+      if (isNavigating.current) return
+      window.history.pushState(null, '', window.location.href)
+      setShowBackDialog(true)
+      pendingNavigation.current = "browser-back"
+    }
+
+    window.history.pushState(null, '', window.location.href)
+    window.addEventListener('popstate', handlePopState)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [t])
 
   const handleSettingsComplete = async () => {
     if (!selectedQuiz || isCreatingRoom || !hostId) {
@@ -277,6 +307,7 @@ function QuizSettingsPageContent() {
       )
 
       setTimeout(() => {
+        isNavigating.current = true
         router.push(`/lobby?roomCode=${room.code}`)
       }, 100)
 

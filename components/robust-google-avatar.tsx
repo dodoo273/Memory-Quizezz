@@ -1,6 +1,7 @@
 "use client"
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
+import { getRandomAvatar } from '@/lib/avatar-utils'
 
 interface RobustGoogleAvatarProps {
   avatarUrl: string
@@ -14,6 +15,7 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
   const [imageSrc, setImageSrc] = useState<string>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const fallbackAvatar = useMemo(() => getRandomAvatar(), [])
 
   useEffect(() => {
     if (!avatarUrl || !avatarUrl.trim()) {
@@ -141,14 +143,14 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
 
   if (error && !imageSrc) {
     return (
-      <div 
-        className={`${className} bg-blue-500 rounded-full border-2 border-white/50 flex items-center justify-center`} 
+      <img
+        src={fallbackAvatar}
+        alt={alt}
+        width={width}
+        height={height}
+        className={`${className} rounded-full border-2 border-white/50 object-cover`}
         style={className.includes('w-') || className.includes('h-') ? undefined : { width, height }}
-      >
-        <span className="text-white font-bold text-[10px] sm:text-[12px] pixel-font">
-          {alt.charAt(0).toUpperCase()}
-        </span>
-      </div>
+      />
     )
   }
 
