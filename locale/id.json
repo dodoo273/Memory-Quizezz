@@ -8,7 +8,9 @@
   "menu": {
     "language": "Bahasa",
     "logout": "Keluar",
-    "login": "Masuk"
+    "login": "Masuk",
+    "fullscreen": "Layar Penuh",
+    "exitFullscreen": "Keluar Layar Penuh"
   },
   "languages": {
     "en": "Inggris",

@@ -8,7 +8,9 @@
   "menu": {
     "language": "Language",
     "logout": "Logout",
-    "login": "Login"
+    "login": "Login",
+    "fullscreen": "Fullscreen",
+    "exitFullscreen": "Exit Fullscreen"
   },
   "languages": {
     "en": "English",
