@@ -158,8 +158,8 @@
         "createRoom": "إنشاء غرفة",
         "creating": "جاري الإنشاء...",
         "deleteSessionTitle": "مغادرة الإعدادات؟",
-        "deleteSessionDesc": "سيؤدي هذا إلى حذف هذه الجلسة بشكل دائم.",
-        "delete": "حذف"
+        "deleteSessionDesc": "الإعدادات التي اخترتها لن يتم حفظها",
+        "delete": "خروج"
     },
     "monitor": {
         "title": "اختبار الذاكرة",

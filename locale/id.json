@@ -105,7 +105,7 @@
       "title": "IKHTISAR GAME",
       "desc": "Memory Quiz adalah game kuis multiplayer di mana kamu bersaing dengan teman!",
       "flowTitle": "Alur Game:",
-      "step1": "Host buat room & bagikan kode/QR",
+      "step1": "Host buat ruangan & bagikan kode/QR",
       "step2": "Player bergabung menggunakan kode room",
       "step3": "Countdown 10 detik dimulai",
       "step4": "Kuis dimulai dengan timer",
@@ -155,11 +155,11 @@
     "medium": "SEDANG",
     "hard": "SULIT",
     "back": "KEMBALI",
-    "createRoom": "BUAT ROOM",
+    "createRoom": "BUAT RUANG",
     "creating": "MEMBUAT...",
-    "deleteSessionTitle": "TINGGALKAN PENGATURAN?",
-    "deleteSessionDesc": "Ini akan menghapus sesi ini secara permanen.",
-    "delete": "HAPUS"
+    "deleteSessionTitle": "KELUAR DARI PENGATURAN?",
+    "deleteSessionDesc": "pengaturan yang anda pilih tidak akan tersimpan",
+    "delete": "KELUAR"
   },
   "monitor": {
     "title": "KUIS MEMORI",
@@ -169,7 +169,7 @@
     "connectingGame": "Mohon tunggu sementara kami menghubungkan ke permainan",
     "players": "PEMAIN",
     "room": "Room:",
-    "endGame": "AKHIRI PERMAINAN",
+    "endGame": "AKHIRI",
     "timeUp": "WAKTU HABIS!",
     "timeAlmostUp": "WAKTU HAMPIR HABIS!",
     "gameWillEnd": "Game akan berakhir secara otomatis...",

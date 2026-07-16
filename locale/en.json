@@ -164,8 +164,8 @@
     "createRoom": "CREATE ROOM",
     "creating": "CREATING...",
     "deleteSessionTitle": "LEAVE SETTINGS?",
-    "deleteSessionDesc": "This will permanently delete this session.",
-    "delete": "DELETE"
+    "deleteSessionDesc": "The settings you selected will not be saved",
+    "delete": "LEAVE"
   },
   "monitor": {
     "title": "MEMORY QUIZ",
