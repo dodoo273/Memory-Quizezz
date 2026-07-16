@@ -525,6 +525,39 @@ function ResultPageContent() {
     }
   }
 
+  // Auto exit fullscreen when reaching result page (for mobile players)
+  useEffect(() => {
+    const exitFullscreenOnMobile = async () => {
+      try {
+        if (typeof window === 'undefined') return
+        const isMobile = window.innerWidth < 768
+        if (!isMobile) return
+
+        const isFullscreen = !!(
+          document.fullscreenElement ||
+          (document as any).webkitFullscreenElement ||
+          (document as any).mozFullScreenElement ||
+          (document as any).msFullscreenElement
+        )
+        if (!isFullscreen) return
+
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      } catch (err) {
+        console.warn('[Result] Failed to exit fullscreen:', err)
+      }
+    }
+
+    exitFullscreenOnMobile()
+  }, [])
+
   useEffect(() => {
     const handleFullscreenChange = () => {
       const isActive = !!(

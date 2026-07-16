@@ -87,15 +87,45 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
     }
   }, [room, loading])
 
-  const handleCountdownComplete = () => {
+  // Auto fullscreen for mobile players when game starts
+  const enterFullscreenForMobile = async () => {
+    try {
+      if (typeof window === 'undefined') return
+      const isMobile = window.innerWidth < 768
+      if (!isMobile) return
 
+      const doc = document.documentElement as any
+      const isAlreadyFullscreen = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      if (isAlreadyFullscreen) return
 
+      if (doc.requestFullscreen) {
+        await doc.requestFullscreen()
+      } else if (doc.webkitRequestFullscreen) {
+        doc.webkitRequestFullscreen()
+      } else if (doc.mozRequestFullScreen) {
+        doc.mozRequestFullScreen()
+      } else if (doc.msRequestFullscreen) {
+        doc.msRequestFullscreen()
+      }
+    } catch (err) {
+      console.warn('[Countdown] Failed to enter fullscreen:', err)
+    }
+  }
+
+  const handleCountdownComplete = async () => {
     // Clean up any event listeners that might trigger beforeunload
     window.removeEventListener('beforeunload', () => { })
 
+    // Enter fullscreen for mobile players before redirecting
+    await enterFullscreenForMobile()
+
     if (isHost) {
       // Host goes to monitor page - immediate redirect
-
       router.replace(`/host/${params.roomCode}/monitor`)
     } else {
       // Player: memory game dulu, baru kuis
