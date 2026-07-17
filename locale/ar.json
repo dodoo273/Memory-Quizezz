@@ -96,7 +96,8 @@
         "loadingQuestion": "جاري تحميل السؤال...",
         "preparingAnswerChoices": "تجهيز خيارات الإجابة",
         "quizCompleted": "اكتمل الاختبار!",
-        "quizNotFound": "لم يتم العثور على الاختبار"
+        "quizNotFound": "لم يتم العثور على الاختبار",
+        "skip": "تخطي"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -198,6 +199,9 @@
         "share": "مشاركة",
         "qrCode": "رمز QR",
         "startGame": "بدء",
+        "fullscreenTitle": "ملء الشاشة",
+        "fullscreenDesc": "اضغط للدخول إلى وضع ملء الشاشة",
+        "tapFullscreen": "اضغط لملء الشاشة",
         "exitRoom": "مغادرة",
         "playersWaiting": "لاعبين في الانتظار",
         "player": "لاعب",

@@ -96,7 +96,8 @@
     "loadingQuestion": "MEMUAT PERTANYAAN...",
     "preparingAnswerChoices": "Menyiapkan pilihan jawaban",
     "quizCompleted": "KUIS SELESAI!",
-    "quizNotFound": "Kuis Tidak Ditemukan"
+    "quizNotFound": "Kuis Tidak Ditemukan",
+    "skip": "LEWATI"
   },
   "howToPlay": {
     "title": "CARA BERMAIN",
@@ -199,6 +200,9 @@
     "share": "BAGIKAN",
     "qrCode": "KODE QR",
     "startGame": "MULAI",
+    "fullscreenTitle": "LAYAR PENUH",
+    "fullscreenDesc": "Ketuk untuk masuk mode layar penuh",
+    "tapFullscreen": "TAP UNTUK LAYAR PENUH",
     "exitRoom": "KELUAR",
     "playersWaiting": "PEMAIN MENUNGGU",
     "player": "PEMAIN",
