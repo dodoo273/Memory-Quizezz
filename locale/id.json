@@ -459,7 +459,7 @@
     "stop_sim": "BERHENTI",
     "purge_records": "BERSIHKAN",
     "joined": "BERGABUNG",
-    "answers": "JAWABAN",
+    "answers": "Dijawab",
     "completed": "SELESAI",
     "errors": "GAGAL",
     "telemetry_title": "LOG",
@@ -472,17 +472,16 @@
     "filter_all": "Semua",
     "filter_errors": "Gagal",
     "logs": {
-      "join": "Join",
-      "correct": "Benar",
-      "incorrect": "Salah",
-      "done": "Selesai",
+      "join": "Bergabung",
+      "completed": "Selesai",
       "error": "Error",
+      "failed": "Gagal",
+      "points": "poin",
       "no_errors": "Tidak ada error terdeteksi.",
-      "finished": "Selesai",
       "all_completed": "Semua bot selesai!",
       "score": "Skor",
       "purging_records": "Sedang membersihkan data simulasi bot...",
-      "room_not_found": "Room dengan PIN {{code}} tidak ditemukan.",
+      "room_not_found": "Room {{code}} tidak ditemukan.",
       "session_deleted": "Session dihapus oleh host.",
       "game_ended_host": "Permainan dihentikan oleh host.",
       "game_ended_timeout": "Waktu habis. Permainan berakhir.",
@@ -495,11 +494,11 @@
       "enter_pin": "Masukkan kode room",
       "starting_sim": "Mulai test di Room {{code}}...",
       "questions_empty": "Pertanyaan kosong.",
-      "done_excl": "Selesai!",
       "stopped_user": "Dihentikan oleh pengguna.",
-      "purged_all": "Berhasil membersihkan data simulasi bot.",
+      "purged_all": "Data simulasi bot dibersihkan.",
       "purge_failed": "Pembersihan gagal: {{error}}",
-      "sync_failed": "Sinkronisasi sesi gagal: {{error}}"
+      "sync_failed": "Sinkronisasi sesi gagal: {{error}}",
+      "session_already_finished": "Sesi permainan '{{code}}' sudah selesai."
     }
   }
 }

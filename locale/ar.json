@@ -465,7 +465,7 @@
         "stop_sim": "إيقاف",
         "purge_records": "تنظيف",
         "joined": "انضم",
-        "answers": "الإجابات",
+        "answers": "تمت الإجابة",
         "completed": "اكتمل",
         "errors": "الأخطاء",
         "telemetry_title": "السجلات",
@@ -478,13 +478,12 @@
         "filter_all": "الكل",
         "filter_errors": "الأخطاء",
         "logs": {
-            "join": "Join",
-            "correct": "صحيح",
-            "incorrect": "خاطئ",
-            "done": "مكتمل",
+            "join": "انضم",
+            "completed": "اكتمل",
             "error": "خطأ",
+            "failed": "فشل",
+            "points": "نقاط",
             "no_errors": "لم يتم اكتشاف أخطاء.",
-            "finished": "انتهى",
             "all_completed": "اكتملت جميع البوتات!",
             "score": "النقاط",
             "purging_records": "جاري تنظيف بيانات محاكاة البوتات...",
@@ -501,11 +500,11 @@
             "enter_pin": "أدخل رمز الغرفة",
             "starting_sim": "جاري بدء الاختبار في الغرفة {{code}}...",
             "questions_empty": "الأسئلة فارغة.",
-            "done_excl": "مكتمل!",
             "stopped_user": "تم الإيقاف بواسطة المستخدم.",
             "purged_all": "تم تنظيف بيانات البوتات بنجاح.",
             "purge_failed": "فشل التنظيف: {{error}}",
-            "sync_failed": "فشل مزامنة الجلسة: {{error}}"
+            "sync_failed": "فشل مزامنة الجلسة: {{error}}",
+            "session_already_finished": "جلسة اللعبة '{{code}}' مكتملة بالفعل."
         }
     }
 }
