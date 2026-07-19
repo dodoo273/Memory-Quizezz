@@ -194,7 +194,7 @@
     "stop_sim": "停止",
     "purge_records": "清理",
     "joined": "已加入",
-    "answers": "答题中",
+    "answers": "已回答",
     "completed": "已完成",
     "errors": "错误",
     "telemetry_title": "日志",
@@ -207,13 +207,12 @@
     "filter_all": "全部",
     "filter_errors": "错误",
     "logs": {
-      "join": "Join",
-      "correct": "正确",
-      "incorrect": "错误",
-      "done": "完成",
+      "join": "已加入",
+      "completed": "已完成",
       "error": "错误",
+      "failed": "失败",
+      "points": "分",
       "no_errors": "未检测到错误。",
-      "finished": "已完成",
       "all_completed": "所有机器人已完成！",
       "score": "分数",
       "purging_records": "正在清理机器人模拟数据...",
@@ -230,11 +229,11 @@
       "enter_pin": "输入房间代码",
       "starting_sim": "正在 Room {{code}} 启动测试...",
       "questions_empty": "问题为空。",
-      "done_excl": "完成！",
       "stopped_user": "用户停止了模拟。",
       "purged_all": "成功清理机器人模拟数据。",
       "purge_failed": "清理失败: {{error}}",
-      "sync_failed": "会话同步失败: {{error}}"
+      "sync_failed": "会话同步失败: {{error}}",
+      "session_already_finished": "游戏房间 '{{code}}' 已结束。"
     }
   }
 }

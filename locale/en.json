@@ -465,7 +465,7 @@
     "stop_sim": "STOP",
     "purge_records": "CLEANUP",
     "joined": "JOINED",
-    "answers": "ANSWERS",
+    "answers": "Answered",
     "completed": "COMPLETED",
     "errors": "ERRORS",
     "telemetry_title": "LOGS",
@@ -478,17 +478,16 @@
     "filter_all": "All",
     "filter_errors": "Error",
     "logs": {
-      "join": "Join",
-      "correct": "Correct",
-      "incorrect": "Incorrect",
-      "done": "Done",
+      "join": "Joined",
+      "completed": "Completed",
       "error": "Error",
+      "failed": "Failed",
+      "points": "points",
       "no_errors": "No errors detected.",
-      "finished": "Finish",
       "all_completed": "All bots completed!",
       "score": "Score",
       "purging_records": "Cleaning up bot simulation data...",
-      "room_not_found": "Room with PIN {{code}} not found.",
+      "room_not_found": "Room {{code}} not found.",
       "session_deleted": "Session deleted by host.",
       "game_ended_host": "Game ended by host.",
       "game_ended_timeout": "Time is up. Game ended.",
@@ -501,11 +500,11 @@
       "enter_pin": "Enter room code",
       "starting_sim": "Starting test in Room {{code}}...",
       "questions_empty": "Questions empty.",
-      "done_excl": "Done!",
       "stopped_user": "Stopped by user.",
-      "purged_all": "Successfully cleaned up bot simulation data.",
+      "purged_all": "Bot simulation data cleaned.",
       "purge_failed": "Cleanup failed: {{error}}",
-      "sync_failed": "Session sync failed: {{error}}"
+      "sync_failed": "Session sync failed: {{error}}",
+      "session_already_finished": "Game session '{{code}}' is already completed."
     }
   }
 }

@@ -1016,7 +1016,20 @@ class SupabaseRoomManager {
         updateData.ended_at = new Date(getServerNow()).toISOString()
       }
 
-      // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A
+      // 🚀 UPDATE STATUS/TIMESTAMPS IN SUPABASE A IMMEDIATELY to secure session state
+      console.log('[SupabaseRoomManager] Updating status/timestamps in Supabase A:', updateData)
+      const { error: statusError } = await supabase
+        .from('game_sessions')
+        .update(updateData)
+        .eq('game_pin', roomCode)
+
+      if (statusError) {
+        console.error('[SupabaseRoomManager] ❌ Failed to update status in Supabase A:', statusError)
+        return false
+      }
+      console.log('[SupabaseRoomManager] ✅ Status successfully updated in Supabase A')
+
+      // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A as a separate step
       if (status === 'finished' && isPlayersSupabaseConfigured()) {
         try {
           console.log('[SupabaseRoomManager] Game finished - syncing players to main database...')
@@ -1069,8 +1082,6 @@ class SupabaseRoomManager {
             })
 
             // 🆕 Build responses array with answers for history
-            // Untuk menghindari kasus "skipped" di GameForSmart,
-            // kita hanya masukkan answer yang punya question_id & answer_id.
             const responsesForJsonb = playersFromB
               .map((p, index) => {
                 const calculatedDuration = participantsForJsonb[index].duration
@@ -1087,7 +1098,7 @@ class SupabaseRoomManager {
                   : []
                 return {
                   id: p.id,
-                  user_id: p.user_id || null, // Include user_id from profiles table
+                  user_id: p.user_id || null,
                   participant: p.id,
                   nickname: p.nickname,
                   score: p.score || 0,
@@ -1102,12 +1113,21 @@ class SupabaseRoomManager {
                 }
               })
 
-            // Add to update data
-            updateData.participants = participantsForJsonb
-            updateData.responses = responsesForJsonb
+            console.log(`[SupabaseRoomManager] Syncing ${playersFromB.length} players and ${responsesForJsonb.length} responses to Supabase A...`)
+            
+            const { error: syncError } = await supabase
+              .from('game_sessions')
+              .update({
+                participants: participantsForJsonb,
+                responses: responsesForJsonb
+              })
+              .eq('game_pin', roomCode)
 
-            console.log(`[SupabaseRoomManager] ✅ Prepared ${playersFromB.length} players and ${responsesForJsonb.length} responses for sync`)
-            console.log('[SupabaseRoomManager] Responses data:', JSON.stringify(responsesForJsonb, null, 2))
+            if (syncError) {
+              console.error('[SupabaseRoomManager] ❌ Error updating players sync in Supabase A:', syncError)
+            } else {
+              console.log('[SupabaseRoomManager] ✅ Telemetry successfully synced to Supabase A')
+            }
           } else {
             console.warn('[SupabaseRoomManager] ⚠️ No players found in Supabase B for room:', roomCode)
           }
@@ -1116,29 +1136,6 @@ class SupabaseRoomManager {
         }
       }
 
-      // Update Supabase A (for historical data)
-      console.log('[SupabaseRoomManager] Updating Supabase A with data:', {
-        roomCode,
-        status: updateData.status,
-        hasParticipants: !!updateData.participants,
-        hasResponses: !!updateData.responses,
-        participantsCount: updateData.participants?.length,
-        responsesCount: updateData.responses?.length,
-        ended_at: updateData.ended_at
-      })
-
-      const { error, data } = await supabase
-        .from('game_sessions')
-        .update(updateData)
-        .eq('game_pin', roomCode)
-        .select()
-
-      if (error) {
-        console.error('[SupabaseRoomManager] ❌ Error updating Supabase A:', error)
-        return false
-      }
-
-      console.log('[SupabaseRoomManager] ✅ Supabase A updated successfully:', data)
       return true
     } catch (error) {
       console.error('[SupabaseRoomManager] Error updating game status:', error)

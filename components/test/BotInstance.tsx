@@ -57,24 +57,18 @@ class BotBrain {
 // Abort checks happen AFTER each delay returns, not inside.
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const seededRandom = (seed: string) => {
-    let hash = 0;
-    for (let i = 0; i < seed.length; i++) {
-        const char = seed.charCodeAt(i);
-        hash = (hash << 5) - hash + char;
-        hash = hash & hash;
+const seededShuffle = <T,>(array: T[], seedStr: string): T[] => {
+    let seed = 0;
+    for (let i = 0; i < seedStr.length; i++) {
+        seed = ((seed << 5) - seed) + seedStr.charCodeAt(i);
+        seed |= 0; // Convert to 32bit integer
     }
-    return () => {
-        hash = (hash * 1103515245 + 12345) & 0x7fffffff;
-        return hash / 0x7fffffff;
-    };
-};
 
-const seededShuffle = <T,>(array: T[], seed: string): T[] => {
     const shuffled = [...array];
-    const random = seededRandom(seed);
     for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
+        const x = Math.sin(seed + i) * 10000;
+        const r = x - Math.floor(x);
+        const j = Math.floor(r * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     return shuffled;
@@ -392,21 +386,6 @@ export const BotInstance = memo(function BotInstance({
                 // Falls back to getServerNow() only if ref not yet populated.
                 const gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
 
-                // ── INITIAL MEMORY GAME PHASE (Memory-Game specific, difficulty-based) ──
-                const diff = (difficulty || "easy").toLowerCase();
-                let targetMemoryTime: number;
-                if (diff === "hard") {
-                    targetMemoryTime = 55000 + Math.random() * 15000; // 55-70s
-                } else if (diff === "medium" || diff === "normal") {
-                    targetMemoryTime = 35000 + Math.random() * 15000; // 35-50s
-                } else {
-                    targetMemoryTime = 20000 + Math.random() * 10000;  // 20-30s
-                }
-                // Subtract startup stagger so total pre-answer time stays realistic
-                const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
-                await delay(initialMemoryTime);
-                if (isAborted()) return;
-
                 // ── PREPARE QUESTIONS ──
                 if (!originalQuestions || !originalQuestions.length) {
                     if (!isAborted()) { hasFatalError = true; onError(nickname, "No questions available", true); }
@@ -415,14 +394,63 @@ export const BotInstance = memo(function BotInstance({
                 const questions = seededShuffle(originalQuestions, participantId);
                 const totalQuestions = questions.length;
 
-                const origQuestionsMap = new Map<string, any>();
-                for (const q of originalQuestions) origQuestionsMap.set(String(q.id), q);
-
+                let startQIndex = 0;
                 const localAnswers: any[] = [];
                 let correctAnswers = 0;
 
+                // Fetch existing progress from Supabase B to support page refresh/tab recovery
+                try {
+                    const { data: dbBot, error: fetchError } = await safeSupabaseCall(
+                        () => supabasePlayers.from("participants")
+                            .select("current_question, answers, score, correct")
+                            .eq("id", participantId)
+                            .maybeSingle(),
+                        isAborted, 3, 500, "select:resume"
+                    );
+                    if (dbBot && !fetchError) {
+                        const dbQ = Number(dbBot.current_question || 0);
+                        if (dbQ > 0) {
+                            startQIndex = dbQ;
+                            correctAnswers = Number(dbBot.correct || 0);
+                            if (Array.isArray(dbBot.answers)) {
+                                localAnswers.push(...dbBot.answers);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn(`Failed to fetch resume state for bot ${nickname}:`, e);
+                }
+
+                if (startQIndex >= totalQuestions) {
+                    completedNormally = true;
+                    skipFinallyUpdate = true;
+                    return;
+                }
+
+                const diff = (difficulty || "easy").toLowerCase();
+
+                // ── INITIAL MEMORY GAME PHASE (Memory-Game specific, difficulty-based) ──
+                // Skip completely if resuming from question > 0
+                if (startQIndex === 0) {
+                    let targetMemoryTime: number;
+                    if (diff === "hard") {
+                        targetMemoryTime = 55000 + Math.random() * 15000; // 55-70s
+                    } else if (diff === "medium" || diff === "normal") {
+                        targetMemoryTime = 35000 + Math.random() * 15000; // 35-50s
+                    } else {
+                        targetMemoryTime = 20000 + Math.random() * 10000;  // 20-30s
+                    }
+                    // Subtract startup stagger so total pre-answer time stays realistic
+                    const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
+                    await delay(initialMemoryTime);
+                    if (isAborted()) return;
+                }
+
+                const origQuestionsMap = new Map<string, any>();
+                for (const q of originalQuestions) origQuestionsMap.set(String(q.id), q);
+
                 // ── ANSWER LOOP ──
-                for (let qIndex = 0; qIndex < totalQuestions; qIndex++) {
+                for (let qIndex = startQIndex; qIndex < totalQuestions; qIndex++) {
                     if (isAborted()) break;
 
                     // Difficulty determines base speed; IQ adds small variance (+/- 20%)

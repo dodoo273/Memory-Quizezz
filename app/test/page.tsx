@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -9,7 +9,7 @@ import {
 } from "@/lib/supabase-players";
 import { supabase } from "@/lib/supabase";
 import { syncServerTime, getServerNow } from "@/lib/server-time";
-import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle } from "lucide-react";
+import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, LogIn, Flag, MessageSquare, XCircle, AlertTriangle, Info } from "lucide-react";
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos";
 import {
     Dialog,
@@ -20,6 +20,7 @@ import {
     DialogOverlay,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { useAdminGuard } from "@/lib/admin-guard";
 import { BotInstance, abortGlobalQueue } from "@/components/test/BotInstance";
 import { useTranslation } from "react-i18next";
@@ -90,6 +91,42 @@ interface BotParticipant {
     avatar: string;
 }
 
+interface LogItem {
+    timestamp: string;
+    type: 'joined' | 'completed' | 'answered' | 'error' | 'failed' | 'info' | 'success' | 'warning';
+    botName?: string;
+    questionIndex?: number;
+    points?: number;
+    isCorrect?: boolean;
+    message?: string;
+}
+
+const parseOldStringLog = (str: string): LogItem => {
+    const match = str.match(/^\[([^\]]+)\]\s*(.*)$/);
+    const timestamp = match ? match[1] : new Date().toLocaleTimeString();
+    let message = match ? match[2] : str;
+    let type: LogItem['type'] = 'info';
+
+    if (message.includes("❌")) {
+        type = 'error';
+        message = message.replace(/❌\s*/, "");
+    } else if (message.includes("⚠️")) {
+        type = 'warning';
+        message = message.replace(/⚠️\s*/, "");
+    } else if (message.includes("✅") || message.includes("🏁") || message.includes("🎉")) {
+        type = 'success';
+        message = message.replace(/[✅🏁🎉]\s*/, "");
+    } else if (message.includes("🎮")) {
+        type = 'info';
+        message = message.replace(/🎮\s*/, "");
+    } else if (message.includes("📥")) {
+        type = 'joined';
+        message = message.replace(/📥\s*/, "");
+    }
+
+    return { timestamp, type, message };
+};
+
 interface SessionData {
     id: string;
     game_pin: string;
@@ -110,8 +147,8 @@ export default function StressTestPage() {
     const [userCount, setUserCount] = useState(100);
     const [isRunning, setIsRunning] = useState(false);
     const [session, setSession] = useState<SessionData | null>(null);
-    const [logs, setLogs] = useState<string[]>([]);
-    const [errorLogs, setErrorLogs] = useState<string[]>([]);
+    const [logs, setLogs] = useState<LogItem[]>([]);
+    const [errorLogs, setErrorLogs] = useState<LogItem[]>([]);
     const [logFilter, setLogFilter] = useState<'all' | 'errors'>('all');
 
     const filteredLogs = useMemo(() => {
@@ -165,23 +202,22 @@ export default function StressTestPage() {
     }, []);
 
     // Logs (batched to reduce re-renders during high-concurrency tests)
-    const pendingLogsRef = useRef<string[]>([]);
-    const pendingErrorLogsRef = useRef<string[]>([]);
+    const pendingLogsRef = useRef<LogItem[]>([]);
+    const pendingErrorLogsRef = useRef<LogItem[]>([]);
 
-    const addLog = useCallback((message: string) => {
+    const addLog = useCallback((param: string | Omit<LogItem, 'timestamp'>) => {
         const timestamp = new Date().toLocaleTimeString();
-        const fullMsg = `[${timestamp}] ${message}`;
-        pendingLogsRef.current.unshift(fullMsg);
+        let logItem: LogItem;
+        if (typeof param === 'string') {
+            logItem = parseOldStringLog(`[${timestamp}] ${param}`);
+        } else {
+            logItem = { ...param, timestamp };
+        }
+        pendingLogsRef.current.unshift(logItem);
         
-        const isActualError = (
-            message.includes("❌") || 
-            message.includes("⚠️") || 
-            message.includes("[Error]") || 
-            message.includes("[Failure]")
-        ) && !message.includes("❌ [Q");
-
+        const isActualError = logItem.type === 'error' || logItem.type === 'failed' || logItem.type === 'warning';
         if (isActualError) {
-            pendingErrorLogsRef.current.unshift(fullMsg);
+            pendingErrorLogsRef.current.unshift(logItem);
         }
     }, []);
 
@@ -208,14 +244,14 @@ export default function StressTestPage() {
         return () => clearInterval(flushInterval);
     }, []);
 
-    const isLoadedRef = useRef(false);
+    const [isLoaded, setIsLoaded] = useState(false);
 
     // Load from localStorage on mount (client-side only)
     useEffect(() => {
         let savedRoomCode = "";
         let savedUserCount = 100;
-        let savedLogs: string[] = [];
-        let savedErrorLogs: string[] = [];
+        let savedLogs: LogItem[] = [];
+        let savedErrorLogs: LogItem[] = [];
         let savedJoined = 0;
         let savedAnswering = 0;
         let savedCompleted = 0;
@@ -231,10 +267,26 @@ export default function StressTestPage() {
             savedUserCount = Number(localStorage.getItem("memoryquiz_test_userCount")) || 100;
             
             const logsStr = localStorage.getItem("memoryquiz_test_logs");
-            if (logsStr && logsStr !== "undefined") savedLogs = JSON.parse(logsStr);
+            if (logsStr && logsStr !== "undefined") {
+                const parsed = JSON.parse(logsStr);
+                savedLogs = parsed.map((item: any) => {
+                    if (typeof item === 'string') {
+                        return parseOldStringLog(item);
+                    }
+                    return item;
+                });
+            }
             
             const errLogsStr = localStorage.getItem("memoryquiz_test_errorLogs");
-            if (errLogsStr && errLogsStr !== "undefined") savedErrorLogs = JSON.parse(errLogsStr);
+            if (errLogsStr && errLogsStr !== "undefined") {
+                const parsed = JSON.parse(errLogsStr);
+                savedErrorLogs = parsed.map((item: any) => {
+                    if (typeof item === 'string') {
+                        return parseOldStringLog(item);
+                    }
+                    return item;
+                });
+            }
             
             savedJoined = Number(localStorage.getItem("memoryquiz_test_joinedCount")) || 0;
             savedAnswering = Number(localStorage.getItem("memoryquiz_test_answeringCount")) || 0;
@@ -280,78 +332,78 @@ export default function StressTestPage() {
             sessionRef.current = savedSession;
         }
 
-        isLoadedRef.current = true;
+        setIsLoaded(true);
     }, []);
 
-    // Save to localStorage on change (gated by isLoadedRef to prevent overwrite on initial mount)
+    // Save to localStorage on change (gated by isLoaded to prevent overwrite on initial mount)
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_roomCode", roomCode);
-    }, [roomCode]);
+    }, [roomCode, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_userCount", String(userCount));
-    }, [userCount]);
+    }, [userCount, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_isRunning", String(isRunning));
-    }, [isRunning]);
+    }, [isRunning, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         if (session) {
             localStorage.setItem("memoryquiz_test_session", JSON.stringify(session));
         } else {
             localStorage.removeItem("memoryquiz_test_session");
         }
-    }, [session]);
+    }, [session, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_logs", JSON.stringify(logs));
-    }, [logs]);
+    }, [logs, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_errorLogs", JSON.stringify(errorLogs));
-    }, [errorLogs]);
+    }, [errorLogs, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_joinedCount", String(joinedCount));
-    }, [joinedCount]);
+    }, [joinedCount, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_answeringCount", String(answeringCount));
-    }, [answeringCount]);
+    }, [answeringCount, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_completedCount", String(completedCount));
-    }, [completedCount]);
+    }, [completedCount, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_errorCount", String(errorCount));
-    }, [errorCount]);
+    }, [errorCount, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_botParticipants", JSON.stringify(botParticipants));
-    }, [botParticipants]);
+    }, [botParticipants, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_originalQuestions", JSON.stringify(originalQuestions));
-    }, [originalQuestions]);
+    }, [originalQuestions, isLoaded]);
 
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         localStorage.setItem("memoryquiz_test_gameEnded", String(gameEnded));
-    }, [gameEnded]);
+    }, [gameEnded, isLoaded]);
 
     // ── handleGameFinished (NitroQuiz pattern) ──────────────────────────────
     // Single, atomic termination point. Sets both flags synchronously so no
@@ -364,13 +416,14 @@ export default function StressTestPage() {
         isStartingRef.current = false;
         abortGlobalQueue(); // drain all pending DB writes instantly
 
-        const endMsg = isTimeout
-            ? `⏰ ${t("test.logs.game_ended_timeout")}`
+        const endLogItem: Omit<LogItem, 'timestamp'> = isTimeout
+            ? { type: 'warning', message: t("test.logs.game_ended_timeout") }
             : wasAllBotsDone
-                ? `🏁 ${t("test.logs.all_completed")}`
-                : `🛑 ${t("test.logs.game_ended_host")}`;
-        addLog(endMsg);
+                ? { type: 'success', message: t("test.logs.all_completed") }
+                : { type: 'info',    message: t("test.logs.game_ended_host") };
+        addLog(endLogItem);
         setGameEnded(true);
+        setSession(prev => prev ? { ...prev, status: "finished" } : null);
     }, [addLog, t]);
 
     // Auto-mark session finished in DB when all bots complete
@@ -385,8 +438,6 @@ export default function StressTestPage() {
             console.error("Auto finish session failed:", e);
         }
     }, [session?.id]);
-
-    // ── subscribeToSession (NitroQuiz pattern) ────────────────────────────────
     // Direct supabase channel instead of sessionsApi abstraction:
     // - Sets sessionStartedAtRef from DB started_at (not wall clock) for accuracy
     // - Parses started_at/ended_at to detect timeout vs host-end
@@ -405,6 +456,7 @@ export default function StressTestPage() {
                 "postgres_changes",
                 { event: "UPDATE", schema: "public", table: "sessions", filter: `id=eq.${sessionId}` },
                 (payload) => {
+                    if (gameStatusRef.current === "finished") return;
                     const newStatus = payload.new?.status as string | undefined;
                     if (!newStatus) return;
 
@@ -415,7 +467,7 @@ export default function StressTestPage() {
                         } else if (!sessionStartedAtRef.current) {
                             sessionStartedAtRef.current = getServerNow();
                         }
-                        addLog(`🎮 ${t("test.logs.game_started")}`);
+                        addLog({ type: 'info', message: t("test.logs.game_started") });
                     } else if (newStatus === "finished" && gameStatusRef.current !== "finished") {
                         const startedAtStr = payload.new?.started_at as string | null;
                         const endedAtStr = payload.new?.ended_at as string | null;
@@ -437,7 +489,8 @@ export default function StressTestPage() {
                 "postgres_changes",
                 { event: "DELETE", schema: "public", table: "sessions", filter: `id=eq.${sessionId}` },
                 () => {
-                    addLog(`🗑️ ${t("test.logs.session_deleted")}`);
+                    if (gameStatusRef.current === "finished") return;
+                    addLog({ type: 'warning', message: t("test.logs.session_deleted") });
                     handleGameFinished(false, false);
                 }
             )
@@ -448,13 +501,13 @@ export default function StressTestPage() {
 
     // Re-subscribe only on mount if session was restored from localStorage (isRunning=true but no channel)
     useEffect(() => {
-        if (!isLoadedRef.current) return;
+        if (!isLoaded) return;
         // Only re-subscribe on mount restore — do NOT put subscribeToSession in deps to avoid re-runs
         if (isRunning && session?.id && !sessionChannelRef.current) {
             subscribeToSession(session.id);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isRunning, session?.id]);
+    }, [isRunning, session?.id, isLoaded]);
 
     // Polling fallback — guards against Realtime websocket drops under high load
     useEffect(() => {
@@ -482,7 +535,7 @@ export default function StressTestPage() {
                     } else if (!sessionStartedAtRef.current) {
                         sessionStartedAtRef.current = getServerNow();
                     }
-                    addLog(`🎮 ${t("test.logs.game_started")}`);
+                    addLog({ type: 'info', message: t("test.logs.game_started") });
                 } else if (newStatus === "finished" && gameStatusRef.current !== "finished") {
                     const startedAtStr = data.started_at as string | null;
                     const endedAtStr = data.ended_at as string | null;
@@ -507,20 +560,38 @@ export default function StressTestPage() {
 
 
 
-    // Fetch session - try Supabase B first, create from Supabase A if needed
+    // Fetch session - ALWAYS check Supabase A (main DB) first as ground truth for status
     const fetchSession = async (code: string): Promise<SessionData | null> => {
         if (!isPlayersSupabaseConfigured()) {
-            addLog(`❌ Players Supabase not configured`);
+            addLog({ type: 'error', message: 'Players Supabase not configured' });
             return null;
         }
 
+        // 1. Get true status/settings from Supabase A
+        const { data: sessionA, error: errA } = await supabase
+            .from("game_sessions")
+            .select("id, game_pin, host_id, quiz_id, quiz_detail, status, total_time_minutes, question_limit, current_questions")
+            .eq("game_pin", code)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (errA || !sessionA) {
+            addLog({ type: 'error', message: `Session not found in main database (Supabase A): ${code}` });
+            return null;
+        }
+
+        addLog({ type: 'info', message: `Found session in Supabase A with status: ${sessionA.status}` });
+
+        // 2. Check Players DB (Supabase B)
         let sessionB = await sessionsApi.getSession(code);
 
         if (sessionB) {
+            // Keep status synchronized with the ground truth of Supabase A
             return {
                 id: sessionB.id,
                 game_pin: sessionB.game_pin,
-                status: sessionB.status,
+                status: sessionA.status as any, // Ground truth
                 settings: {
                     questionCount: sessionB.question_limit || 10,
                     totalTimeLimit: sessionB.total_time_minutes ? sessionB.total_time_minutes * 60 : 5 * 60
@@ -530,20 +601,7 @@ export default function StressTestPage() {
             };
         }
 
-        addLog(`⚠️ Session not in Supabase B, checking Supabase A...`);
-
-        const { data: sessionA, error } = await supabase
-            .from("game_sessions")
-            .select("id, game_pin, host_id, quiz_id, quiz_detail, status, total_time_minutes, question_limit, current_questions")
-            .eq("game_pin", code)
-            .single();
-
-        if (error || !sessionA) {
-            addLog(`❌ Session not found in any database: ${code}`);
-            return null;
-        }
-
-        addLog(`📋 Found session in Supabase A, creating in Supabase B...`);
+        addLog({ type: 'warning', message: 'Session not in Supabase B, syncing...' });
 
         const questionCount = sessionA.question_limit === 'all'
             ? (sessionA.current_questions?.length || 0)
@@ -562,7 +620,7 @@ export default function StressTestPage() {
         });
 
         if (!newSessionB) {
-            addLog(`❌ Failed to create session in Supabase B`);
+            addLog({ type: 'error', message: 'Failed to create session in Supabase B' });
             return null;
         }
 
@@ -570,11 +628,11 @@ export default function StressTestPage() {
             await sessionsApi.updateStatus(sessionA.game_pin, sessionA.status as any);
         }
 
-        addLog(`✅ Session synced to Supabase B`);
+        addLog({ type: 'success', message: 'Session synced to Supabase B' });
         return {
             id: newSessionB.id,
             game_pin: newSessionB.game_pin,
-            status: sessionA.status,
+            status: sessionA.status as any,
             settings: {
                 questionCount: newSessionB.question_limit || 10,
                 totalTimeLimit: newSessionB.total_time_minutes ? newSessionB.total_time_minutes * 60 : 5 * 60
@@ -591,16 +649,22 @@ export default function StressTestPage() {
         if (stopRef.current) return;
         joinedCountRef.current += 1;
         statsDirtyRef.current = true;
-        addLog(`📥 ${t("test.logs.join")}: ${nickname}`);
+        addLog({ type: 'joined', botName: nickname, message: t("test.logs.join") });
     }, [addLog, t]);
 
     const handleBotAnswered = useCallback((nickname: string, questionIndex: number, isCorrect?: boolean, score?: number) => {
         if (stopRef.current) return;
         answeringCountRef.current += 1;
         statsDirtyRef.current = true;
-        if (isCorrect || questionIndex % 5 === 0) {
-            const emoji = isCorrect ? "✅" : "❌";
-            addLog(`${emoji} [Q${questionIndex}] ${nickname} - ${score ?? 0}`);
+        // Log every answer — structured log keeps display compact
+        if (isCorrect !== undefined || questionIndex % 5 === 0) {
+            addLog({
+                type: 'answered',
+                botName: nickname,
+                questionIndex,
+                isCorrect: isCorrect ?? false,
+                points: score ?? 0,
+            });
         }
     }, [addLog]);
 
@@ -612,7 +676,7 @@ export default function StressTestPage() {
         const total = totalBotsRef.current;
         // Log every 10th completion or final one — avoids flooding 1000-bot logs
         if (next % 10 === 0 || next === total) {
-            addLog(`🏁 ${t("test.logs.finished")}: ${nickname}`);
+            addLog({ type: 'completed', botName: nickname, message: t("test.logs.completed") });
         }
         if (total > 0 && next + errorCountRef.current >= total) {
             allBotsDoneRef.current = true;
@@ -638,11 +702,8 @@ export default function StressTestPage() {
                 }
             }
         }
-        if (isFatal) {
-            addLog(`❌ [FATAL] ${nickname}: ${error}`);
-        } else {
-            addLog(`❌ ${nickname}: ${error}`);
-        }
+        // isFatal = system error, non-fatal = bot failed (question/answer issue)
+        addLog({ type: isFatal ? 'error' : 'failed', botName: nickname, message: error });
     }, [addLog, autoFinishSession, handleGameFinished]);
 
     const handleBotStatus = useCallback((_nickname: string, _status: string) => {
@@ -697,7 +758,7 @@ export default function StressTestPage() {
         try {
             for (let i = 0; i < dbParticipants.length; i += chunkSize) {
                 if (stopRef.current) {
-                    addLog(`🛑 ${t("test.logs.simulation_stopped")}`);
+                    addLog({ type: 'warning', message: t("test.logs.simulation_stopped") });
                     return successfullyJoinedBots.length > 0 ? successfullyJoinedBots : null;
                 }
                 const chunk = dbParticipants.slice(i, i + chunkSize);
@@ -726,7 +787,7 @@ export default function StressTestPage() {
 
                 // Log each bot individually as joined
                 for (const bot of chunkBots) {
-                    addLog(`📥 ${t("test.logs.join")}: ${bot.nickname}`);
+                    addLog({ type: 'joined', botName: bot.nickname, message: t("test.logs.join") });
                 }
 
                 await new Promise((resolve) => setTimeout(resolve, 100));
@@ -737,7 +798,7 @@ export default function StressTestPage() {
             statsDirtyRef.current = true;
             return successfullyJoinedBots;
         } catch (err: any) {
-            addLog(`❌ Batch join failed: ${err.message || err}`);
+            addLog({ type: 'error', message: `Batch join failed: ${err.message || err}` });
             return null;
         }
     };
@@ -746,12 +807,12 @@ export default function StressTestPage() {
     const startTest = async () => {
         if (isStartingRef.current || isRunning) return;
         if (!roomCode.trim()) {
-            addLog(`❌ ${t("test.logs.enter_pin")}`);
+            addLog({ type: 'error', message: t("test.logs.enter_pin") });
             return;
         }
 
         if (!isPlayersSupabaseConfigured()) {
-            addLog("❌ Players Supabase not configured");
+            addLog({ type: 'error', message: 'Players Supabase not configured' });
             return;
         }
 
@@ -801,7 +862,7 @@ export default function StressTestPage() {
             sessionChannelRef.current = null;
         }
 
-        addLog(`🧪 ${t("test.logs.starting_sim", { code: roomCode })}`);
+        addLog({ type: 'info', message: t("test.logs.starting_sim", { code: roomCode }) });
 
         const sess = await fetchSession(roomCode);
         if (!sess) {
@@ -809,20 +870,26 @@ export default function StressTestPage() {
             return;
         }
 
+        if (sess.status === "finished") {
+            addLog({ type: 'error', message: t("test.logs.session_already_finished", { code: roomCode }) });
+            isStartingRef.current = false;
+            return;
+        }
+
         if (!sess.questions || sess.questions.length === 0) {
-            addLog(`❌ ${t("test.logs.questions_empty")}`);
+            addLog({ type: 'error', message: t("test.logs.questions_empty") });
             isStartingRef.current = false;
             return;
         }
 
         setOriginalQuestions(sess.questions);
         subscribeToSession(sess.id); // ← use session UUID, not game_pin — filter is id=eq.{uuid}
-        addLog(`✅ Session found: ${sess.status}`);
+        addLog({ type: 'success', message: `Session found: ${sess.status}` });
 
         // Single cleanup attempt — simplified, no retry loop
         const { success: cleanupSuccess, error: cleanupErr } = await safeDeleteParticipants(sess.id);
         if (!cleanupSuccess) {
-            addLog(`⚠️ Cleanup had issues (${cleanupErr?.message || cleanupErr}), proceeding anyway.`);
+            addLog({ type: 'warning', message: `Cleanup had issues (${cleanupErr?.message || cleanupErr}), proceeding anyway.` });
         }
 
         await new Promise((resolve) => setTimeout(resolve, 300));
@@ -833,7 +900,7 @@ export default function StressTestPage() {
 
         const joinedBots = await batchJoinBots(sess.id, userCount);
         if (stopRef.current) {
-            addLog("🛑 Start aborted: Stop was requested during bot joining.");
+            addLog({ type: 'warning', message: 'Start aborted: Stop was requested during bot joining.' });
             isStartingRef.current = false;
             return;
         }
@@ -864,11 +931,11 @@ export default function StressTestPage() {
         gameStatusRef.current = "finished";
         if (sessionChannelRef.current) {
             try {
-                sessionChannelRef.current();
+                void supabasePlayers.removeChannel(sessionChannelRef.current);
             } catch (err) {}
             sessionChannelRef.current = null;
         }
-        addLog(`⛔ ${t("test.logs.simulation_stopped")}`);
+        addLog({ type: 'warning', message: t("test.logs.simulation_stopped") });
         setIsRunning(false);
         isStartingRef.current = false;
         // Don't null out session here — keep it so CLEANUP button can still delete participants
@@ -880,7 +947,7 @@ export default function StressTestPage() {
         return () => {
             if (sessionChannelRef.current) {
                 try {
-                    sessionChannelRef.current();
+                    void supabasePlayers.removeChannel(sessionChannelRef.current);
                 } catch (err) {}
                 sessionChannelRef.current = null;
             }
@@ -890,12 +957,12 @@ export default function StressTestPage() {
     const cleanupUsers = async () => {
         const sessionId = session?.id || lastSessionIdRef.current;
         if (!sessionId) {
-            addLog("❌ No session to clean up");
+            addLog({ type: 'error', message: 'No session to clean up' });
             setShowCleanupDialog(false);
             return;
         }
         setIsCleaningUp(true);
-        addLog(`🧹 ${t("test.logs.purging_records")}`);
+        addLog({ type: 'info', message: t("test.logs.purging_records") });
 
         const { error } = await supabasePlayers
             .from("participants")
@@ -903,9 +970,9 @@ export default function StressTestPage() {
             .eq("session_id", sessionId);
 
         if (error) {
-            addLog(`❌ ${t("test.logs.purge_failed", { error: error.message })}`);
+            addLog({ type: 'error', message: t("test.logs.purge_failed", { error: error.message }) });
         } else {
-            addLog(`✅ ${t("test.logs.purged_all")}`);
+            addLog({ type: 'success', message: t("test.logs.purged_all") });
         }
 
         joinedCountRef.current = 0;
@@ -1070,27 +1137,103 @@ export default function StressTestPage() {
                                 </button>
                             </div>
                         </div>
-                        <div className="h-64 overflow-y-auto bg-black/50 rounded-lg p-3 font-mono text-xs space-y-0.5 border-2 border-white/10">
-                            {filteredLogs.length === 0 ? (
-                                <div className="text-slate-500 italic">
-                                    {logFilter === 'errors' ? t("test.logs.no_errors") : t("test.telemetry_idle")}
-                                </div>
-                            ) : (
-                                filteredLogs.map((log, i) => (
-                                    <div key={i} className={`leading-relaxed ${
-                                        log.includes("✓") || log.includes("✅") ? "text-green-400" :
-                                        log.includes("❌") ? "text-red-400" :
-                                        log.includes("🏁") ? "text-yellow-400" :
-                                        log.includes("🎮") ? "text-purple-400" :
-                                        log.includes("🧠") ? "text-blue-400" :
-                                        log.includes("⚠️") ? "text-yellow-300" :
-                                        "text-slate-300"
-                                    }`}>
-                                        {log}
+                        <TooltipProvider delayDuration={150}>
+                            <div className="h-96 overflow-y-auto bg-black/50 rounded-lg border-2 border-white/10 divide-y divide-white/5">
+                                {filteredLogs.length === 0 ? (
+                                    <div className="text-slate-500 italic text-xs font-mono p-4">
+                                        {logFilter === 'errors' ? t("test.logs.no_errors") : t("test.telemetry_idle")}
                                     </div>
-                                ))
-                            )}
-                        </div>
+                                ) : (
+                                    filteredLogs.map((log, i) => {
+                                        // Icon & colour by type
+                                        const isCorrect = log.isCorrect ?? false;
+                                        const iconMap: Record<string, { icon: React.ReactNode; cls: string }> = {
+                                            joined:    { icon: <LogIn className="w-3.5 h-3.5 shrink-0 text-cyan-400" />, cls: 'text-cyan-400' },
+                                            answered:  { 
+                                                icon: isCorrect 
+                                                    ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-green-400" /> 
+                                                    : <XCircle className="w-3.5 h-3.5 shrink-0 text-orange-400" />, 
+                                                cls: isCorrect ? 'text-green-400' : 'text-orange-400' 
+                                            },
+                                            completed: { icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-emerald-400" />, cls: 'text-emerald-400' },
+                                            error:     { icon: <XCircle className="w-3.5 h-3.5 shrink-0 text-red-500" />, cls: 'text-red-500' },
+                                            failed:    { icon: <AlertCircle className="w-3.5 h-3.5 shrink-0 text-red-400" />, cls: 'text-red-400' },
+                                            success:   { icon: <CheckCircle2 className="w-3.5 h-3.5 shrink-0 text-green-400" />, cls: 'text-green-400' },
+                                            warning:   { icon: <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-yellow-300" />, cls: 'text-yellow-300' },
+                                            info:      { icon: <Info className="w-3.5 h-3.5 shrink-0 text-sky-400" />, cls: 'text-sky-400' },
+                                        };
+                                        const { icon, cls } = iconMap[log.type] ?? iconMap.info;
+                                        const MAX_NAME = 24;
+                                        const truncatedName = log.botName && log.botName.length > MAX_NAME
+                                            ? log.botName.slice(0, MAX_NAME) + '…'
+                                            : log.botName;
+
+                                        return (
+                                            <div 
+                                                key={i} 
+                                                className={`flex items-center w-full py-1.5 px-3 transition-colors hover:bg-white/[0.02] font-mono text-xs leading-normal ${
+                                                    log.type === 'answered' 
+                                                        ? (isCorrect ? 'text-green-400/90' : 'text-orange-400/90') 
+                                                        : cls
+                                                }`}
+                                            >
+                                                {/* Icon */}
+                                                <div className="mr-2.5 flex items-center justify-center shrink-0">
+                                                    {icon}
+                                                </div>
+
+                                                {/* Timestamp */}
+                                                <span className="text-slate-500 shrink-0 mr-3.5 font-normal">[{log.timestamp}]</span>
+
+                                                {/* Content section */}
+                                                {log.type === 'answered' && log.botName ? (
+                                                    <div className="flex items-center w-full min-w-0">
+                                                        {/* Question number and Bot name */}
+                                                        <span className="text-slate-400 shrink-0 mr-3.5">#{log.questionIndex}</span>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <span className="truncate max-w-[200px] cursor-help text-white font-medium hover:underline decoration-dotted">
+                                                                    {truncatedName}
+                                                                </span>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-xs z-[99999]">
+                                                                {log.botName}
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        
+                                                        {/* Points aligned on the right side */}
+                                                        <span className={`ml-auto font-bold shrink-0 ${isCorrect ? 'text-green-400' : 'text-orange-400'}`}>
+                                                            {log.points ?? 0} {t('test.logs.points')}
+                                                        </span>
+                                                    </div>
+                                                ) : log.botName ? (
+                                                    <div className="flex items-center w-full min-w-0">
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <span className="truncate max-w-[200px] cursor-help font-semibold text-white hover:underline decoration-dotted mr-2">
+                                                                    {truncatedName}
+                                                                </span>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent className="bg-slate-900 border border-slate-700 text-white text-xs z-[99999]">
+                                                                {log.botName}
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        {log.message && (
+                                                            <span className="text-slate-300 ml-auto font-semibold shrink-0">{log.message}</span>
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    // Plain system messages
+                                                    <span className="text-slate-200 font-medium truncate">
+                                                        {log.message}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        );
+                                    })
+                                )}
+                            </div>
+                        </TooltipProvider>
                     </div>
 
                 </div>
