@@ -53,28 +53,42 @@ class BotBrain {
 }
 
 // ========== HELPERS ==========
-// Simple delay — lighter than polling checkDelay (Axiom pattern).
-// Abort checks happen AFTER each delay returns, not inside.
-const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-const seededRandom = (seed: string) => {
-    let hash = 0;
-    for (let i = 0; i < seed.length; i++) {
-        const char = seed.charCodeAt(i);
-        hash = (hash << 5) - hash + char;
-        hash = hash & hash;
-    }
-    return () => {
-        hash = (hash * 1103515245 + 12345) & 0x7fffffff;
-        return hash / 0x7fffffff;
-    };
+// Interruptible delay: resolves early when isKilled() returns true.
+// This is critical for high-concurrency scenarios where bots may be sleeping
+// for 20-70 seconds during memory phases — plain setTimeout cannot be cancelled.
+const abortableDelay = (
+    ms: number,
+    isKilled: () => boolean
+): Promise<void> => {
+    return new Promise<void>((resolve) => {
+        const deadline = getServerNow() + ms;
+        const tick = () => {
+            if (isKilled() || getServerNow() >= deadline) {
+                resolve();
+            } else {
+                setTimeout(tick, Math.min(250, deadline - getServerNow()));
+            }
+        };
+        setTimeout(tick, Math.min(250, ms));
+    });
 };
 
-const seededShuffle = <T,>(array: T[], seed: string): T[] => {
+// Thin wrapper kept for backward compatibility with short delays
+// where the overhead of polling would dominate.
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+const seededShuffle = <T,>(array: T[], seedStr: string): T[] => {
+    let seed = 0;
+    for (let i = 0; i < seedStr.length; i++) {
+        seed = ((seed << 5) - seed) + seedStr.charCodeAt(i);
+        seed |= 0; // Convert to 32bit integer
+    }
+
     const shuffled = [...array];
-    const random = seededRandom(seed);
     for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
+        const x = Math.sin(seed + i) * 10000;
+        const r = x - Math.floor(x);
+        const j = Math.floor(r * (i + 1));
         [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
     return shuffled;
@@ -313,6 +327,9 @@ export const BotInstance = memo(function BotInstance({
         let completedNormally = false;
         let hasFatalError = false;
         let skipFinallyUpdate = false;
+        // Captured when game goes active — used for duration calc in finally block.
+        // Declared at outer scope so finally can always access it.
+        let gameStartedAtMs = 0;
 
         const isAborted = () =>
             !mounted ||
@@ -384,28 +401,14 @@ export const BotInstance = memo(function BotInstance({
                 // ── STARTUP STAGGER (Axiom pattern) ──
                 // Spreads 1000 bots over 25s so DB queue never overloads.
                 const startupStagger = botId * 25;
-                await delay(startupStagger);
+                await abortableDelay(startupStagger, isAborted);
                 if (isAborted()) return;
 
                 // Game start timestamp — from sessionStartedAt ref (actual DB started_at),
                 // so duration includes initial memory phase, not just answering time.
                 // Falls back to getServerNow() only if ref not yet populated.
-                const gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
-
-                // ── INITIAL MEMORY GAME PHASE (Memory-Game specific, difficulty-based) ──
-                const diff = (difficulty || "easy").toLowerCase();
-                let targetMemoryTime: number;
-                if (diff === "hard") {
-                    targetMemoryTime = 55000 + Math.random() * 15000; // 55-70s
-                } else if (diff === "medium" || diff === "normal") {
-                    targetMemoryTime = 35000 + Math.random() * 15000; // 35-50s
-                } else {
-                    targetMemoryTime = 20000 + Math.random() * 10000;  // 20-30s
-                }
-                // Subtract startup stagger so total pre-answer time stays realistic
-                const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
-                await delay(initialMemoryTime);
-                if (isAborted()) return;
+                // Also write to outer-scoped gameStartedAtMs so finally block can use it.
+                gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
 
                 // ── PREPARE QUESTIONS ──
                 if (!originalQuestions || !originalQuestions.length) {
@@ -415,19 +418,68 @@ export const BotInstance = memo(function BotInstance({
                 const questions = seededShuffle(originalQuestions, participantId);
                 const totalQuestions = questions.length;
 
-                const origQuestionsMap = new Map<string, any>();
-                for (const q of originalQuestions) origQuestionsMap.set(String(q.id), q);
-
+                let startQIndex = 0;
                 const localAnswers: any[] = [];
                 let correctAnswers = 0;
 
+                // Fetch existing progress from Supabase B to support page refresh/tab recovery
+                try {
+                    const { data: dbBot, error: fetchError } = await safeSupabaseCall(
+                        () => supabasePlayers.from("participants")
+                            .select("current_question, answers, score, correct")
+                            .eq("id", participantId)
+                            .maybeSingle(),
+                        isAborted, 3, 500, "select:resume"
+                    );
+                    if (dbBot && !fetchError) {
+                        const dbQ = Number(dbBot.current_question || 0);
+                        if (dbQ > 0) {
+                            startQIndex = dbQ;
+                            correctAnswers = Number(dbBot.correct || 0);
+                            if (Array.isArray(dbBot.answers)) {
+                                localAnswers.push(...dbBot.answers);
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn(`Failed to fetch resume state for bot ${nickname}:`, e);
+                }
+
+                if (startQIndex >= totalQuestions) {
+                    completedNormally = true;
+                    skipFinallyUpdate = true;
+                    return;
+                }
+
+                const diff = (difficulty || "easy").toLowerCase();
+
+                // ── INITIAL MEMORY GAME PHASE (Memory-Game specific, difficulty-based) ──
+                // Skip completely if resuming from question > 0
+                if (startQIndex === 0) {
+                    let targetMemoryTime: number;
+                    if (diff === "hard") {
+                        targetMemoryTime = 55000 + Math.random() * 15000; // 55-70s
+                    } else if (diff === "medium" || diff === "normal") {
+                        targetMemoryTime = 35000 + Math.random() * 15000; // 35-50s
+                    } else {
+                        targetMemoryTime = 20000 + Math.random() * 10000;  // 20-30s
+                    }
+                    // Subtract startup stagger so total pre-answer time stays realistic
+                    const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
+                    await abortableDelay(initialMemoryTime, isAborted);
+                    if (isAborted()) return;
+                }
+
+                const origQuestionsMap = new Map<string, any>();
+                for (const q of originalQuestions) origQuestionsMap.set(String(q.id), q);
+
                 // ── ANSWER LOOP ──
-                for (let qIndex = 0; qIndex < totalQuestions; qIndex++) {
+                for (let qIndex = startQIndex; qIndex < totalQuestions; qIndex++) {
                     if (isAborted()) break;
 
                     // Difficulty determines base speed; IQ adds small variance (+/- 20%)
                     let answerDelay = brain.getAnswerDelay(diff);
-                    await delay(answerDelay);
+                    await abortableDelay(answerDelay, isAborted);
                     if (isAborted()) break;
 
                     const question = questions[qIndex];
@@ -539,7 +591,7 @@ export const BotInstance = memo(function BotInstance({
                         if (diff === "hard") challengeTime = 45000 + Math.random() * 15000; // 45-60s
                         else if (diff === "medium" || diff === "normal") challengeTime = 30000 + Math.random() * 10000; // 30-40s
                         else challengeTime = 20000 + Math.random() * 8000; // 20-28s
-                        await delay(challengeTime);
+                        await abortableDelay(challengeTime, isAborted);
                         if (isAborted()) break;
                     }
                 }
@@ -549,22 +601,33 @@ export const BotInstance = memo(function BotInstance({
                     onError(nickname || `Bot#${botId}`, err.message || "Unknown error", true);
                 }
             } finally {
-                if (gameStatus.current === "finished") skipFinallyUpdate = true;
-
-                // Best-effort finish mark — only when NOT normally completed, NOT aborted, NOT already finished
-                if (mounted && activeRunIdRef.current === botRunId && !stopSignal.current &&
-                    gameStatus.current !== "finished" && !skipFinallyUpdate && !hasFatalError) {
+                // Write finished_at + duration to DB in all exit scenarios EXCEPT:
+                // 1. Bot completed normally (already written in the answer loop)
+                // 2. Bot had a fatal error (already marked)
+                // 3. A new run started (activeRunIdRef mismatch) — stale bot, skip
+                // NOTE: We intentionally write even when stopped/game-finished so the
+                // leaderboard shows a real duration instead of 00:00.
+                const isStaleRun = activeRunIdRef.current !== botRunId;
+                if (!isStaleRun && !completedNormally && !hasFatalError) {
                     try {
                         const now = getServerNow();
                         const durationLimitSec = sessionTotalTimeMinutesRef.current
                             ? sessionTotalTimeMinutesRef.current * 60 : 300;
-                        await safeSupabaseCall(
-                            () => supabasePlayers.from("participants").update({
-                                finished_at: new Date(now).toISOString(),
-                                duration: Math.max(1, Math.min(durationLimitSec, durationLimitSec)),
-                            }).eq("id", participantId),
-                            isAborted, 4, 800, "patch:finished_at_finally"
-                        );
+                        // gameStartedAtMs is 0 only if bot never reached the active phase
+                        // (aborted in lobby). In that case skip — no meaningful duration.
+                        if (gameStartedAtMs > 0) {
+                            const elapsed = Math.floor((now - gameStartedAtMs) / 1000);
+                            const duration = Math.max(1, Math.min(elapsed, durationLimitSec));
+                            await safeSupabaseCall(
+                                () => supabasePlayers.from("participants").update({
+                                    finished_at: new Date(now).toISOString(),
+                                    duration,
+                                }).eq("id", participantId),
+                                // Don't use isAborted here — we want this write to succeed
+                                // even after the game has officially ended.
+                                undefined, 3, 600, "patch:finished_at_finally"
+                            );
+                        }
                     } catch (dbErr) {
                         console.error("Failed to mark bot as finished on exit:", dbErr);
                     }

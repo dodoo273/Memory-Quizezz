@@ -135,11 +135,10 @@ export default function SelectQuizContent({
   const [searchInput, setSearchInput] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
-  const [languageFilter, setLanguageFilter] = useState("all")
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
   const [isLangExpanded, setIsLangExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(8)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   useEffect(() => {
     const updateItemsPerPage = () => {
@@ -180,38 +179,34 @@ export default function SelectQuizContent({
   }, [])
 
   // ═══════════════════════════════════════════════════════════════════
-  // EFFECT: Auto-sinkronisasi filter bahasa dengan bahasa aktif aplikasi
+  // FILTER BAHASA: Hitung nilai awal secara sinkron dari i18n.language
+  // agar useQuizzesPaginated mendapat filter yang benar sejak render pertama
   // ═══════════════════════════════════════════════════════════════════
-  // Membaca i18n.language (yang disinkronkan via cookie 'i18next' bersama
-  // project app.gameforsmart.com) dan otomatis menerapkan filter bahasa kuis.
-  const prevAutoLangRef = useRef('')
+  const resolveLanguageFilter = (lang: string | undefined): string => {
+    const activeLang = lang?.split('-')[0]?.toLowerCase()
+    if (!activeLang) return 'all'
+    const matched = availableLanguages.find((l: any) => l.key.toLowerCase() === activeLang)
+    return matched ? matched.key : 'all'
+  }
+
+  const [languageFilter, setLanguageFilter] = useState<string>(() => resolveLanguageFilter(i18n.language))
+
+  // Sinkronisasi filter bahasa saat i18n.language berubah (misal: user ganti bahasa)
+  const prevLangRef = useRef(i18n.language?.split('-')[0]?.toLowerCase() || '')
 
   useEffect(() => {
     const activeLang = i18n.language?.split('-')[0]?.toLowerCase()
-    if (!activeLang || activeLang === prevAutoLangRef.current) return
+    if (!activeLang || activeLang === prevLangRef.current) return
 
-    // Cari kecocokan bahasa aktif di daftar bahasa kuis yang tersedia
-    const matchedLang = availableLanguages.find(
-      (l: any) => l.key.toLowerCase() === activeLang
-    )
-
-    if (matchedLang) {
-      setLanguageFilter(matchedLang.key)
-      prevAutoLangRef.current = activeLang
-    } else if (availableLanguages.length > 0) {
-      // Bahasa aktif tidak tersedia → tampilkan semua
-      setLanguageFilter('all')
-      prevAutoLangRef.current = activeLang
-    }
+    prevLangRef.current = activeLang
+    setLanguageFilter(resolveLanguageFilter(i18n.language))
   }, [i18n.language, availableLanguages])
 
-  // Fetch quizzes with server-side pagination support
+  // Fetch quizzes dengan server-side pagination
   const {
     quizzes: paginatedQuizzes,
-    totalCount: paginatedTotalCount,
     totalPages: paginatedTotalPages,
     loading: paginatedLoading,
-    error: paginatedError
   } = useQuizzesPaginated({
     page: currentPage,
     limit: itemsPerPage,
@@ -221,12 +216,15 @@ export default function SelectQuizContent({
     enabled: activeTab === "quiz"
   })
 
-  // Use initial quizzes if it's the first load and we don't have fresh data yet
-  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && paginatedQuizzes.length === 0)
+  // Gunakan initialQuizzes hanya saat tidak ada filter aktif dan belum ada hasil paginated
+  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && languageFilter === "all" && paginatedQuizzes.length === 0)
     ? initialQuizzes
     : paginatedQuizzes
 
-  const { quizzes: allQuizzes, loading: allQuizzesLoading } = useQuizzes()
+  // Hanya fetch semua quiz saat tab "favorite" aktif untuk hemat bandwidth
+  const { quizzes: allQuizzes, loading: allQuizzesLoading } = useQuizzes({
+    enabled: activeTab === "favorite"
+  })
 
   const getCategoryBgImage = (category: string) => {
     const categoryLower = category?.toLowerCase() || 'general';
@@ -905,7 +903,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative mx-auto w-full sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto"
     >
       <div className="absolute inset-0">
         <CachedImage
@@ -975,7 +973,7 @@ function PaginationButton({ onClick, disabled, icon }: any) {
 
 function QuizCardSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[180px] sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-2.5 flex flex-col justify-end gap-2 animate-pulse">
+    <div className="mx-auto w-full sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto p-2.5 flex flex-col justify-end gap-2 animate-pulse">
       <div className="w-full h-4 bg-white/20 mb-1"></div>
       <div className="w-2/3 h-4 bg-white/20 mb-3"></div>
       <div className="flex gap-1.5">

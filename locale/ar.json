@@ -8,7 +8,9 @@
     "menu": {
         "language": "اللغة",
         "logout": "تسجيل الخروج",
-        "login": "تسجيل الدخول"
+        "login": "تسجيل الدخول",
+        "fullscreen": "ملء الشاشة",
+        "exitFullscreen": "الخروج من ملء الشاشة"
     },
     "languages": {
         "en": "إنجليزي",
@@ -94,7 +96,8 @@
         "loadingQuestion": "جاري تحميل السؤال...",
         "preparingAnswerChoices": "تجهيز خيارات الإجابة",
         "quizCompleted": "اكتمل الاختبار!",
-        "quizNotFound": "لم يتم العثور على الاختبار"
+        "quizNotFound": "لم يتم العثور على الاختبار",
+        "skip": "تخطي"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -153,11 +156,11 @@
         "medium": "متوسط",
         "hard": "صعب",
         "back": "رجوع",
-        "createRoom": "إنشاء غرفة",
+        "createRoom": "متابعة",
         "creating": "جاري الإنشاء...",
         "deleteSessionTitle": "مغادرة الإعدادات؟",
-        "deleteSessionDesc": "سيؤدي هذا إلى حذف هذه الجلسة بشكل دائم.",
-        "delete": "حذف"
+        "deleteSessionDesc": "الإعدادات التي اخترتها لن يتم حفظها",
+        "delete": "خروج"
     },
     "monitor": {
         "title": "اختبار الذاكرة",
@@ -196,6 +199,9 @@
         "share": "مشاركة",
         "qrCode": "رمز QR",
         "startGame": "بدء",
+        "fullscreenTitle": "ملء الشاشة",
+        "fullscreenDesc": "اضغط للدخول إلى وضع ملء الشاشة",
+        "tapFullscreen": "اضغط لملء الشاشة",
         "exitRoom": "مغادرة",
         "playersWaiting": "لاعبين في الانتظار",
         "player": "لاعب",
@@ -463,7 +469,7 @@
         "stop_sim": "إيقاف",
         "purge_records": "تنظيف",
         "joined": "انضم",
-        "answers": "الإجابات",
+        "answers": "تمت الإجابة",
         "completed": "اكتمل",
         "errors": "الأخطاء",
         "telemetry_title": "السجلات",
@@ -476,14 +482,13 @@
         "filter_all": "الكل",
         "filter_errors": "الأخطاء",
         "logs": {
-            "join": "Join",
-            "correct": "صحيح",
-            "incorrect": "خاطئ",
-            "done": "مكتمل",
+            "join": "انضم",
+            "completed": "اكتمل",
             "error": "خطأ",
+            "failed": "فشل",
+            "points": "نقاط",
             "no_errors": "لم يتم اكتشاف أخطاء.",
-            "finished": "انتهى",
-            "all_completed": "اكتملت جميع البوتات!",
+            "all_completed": "اكتملت جميع البوتات.",
             "score": "النقاط",
             "purging_records": "جاري تنظيف بيانات محاكاة البوتات...",
             "room_not_found": "الرمز {{code}} للغرفة غير موجود.",
@@ -499,11 +504,11 @@
             "enter_pin": "أدخل رمز الغرفة",
             "starting_sim": "جاري بدء الاختبار في الغرفة {{code}}...",
             "questions_empty": "الأسئلة فارغة.",
-            "done_excl": "مكتمل!",
             "stopped_user": "تم الإيقاف بواسطة المستخدم.",
             "purged_all": "تم تنظيف بيانات البوتات بنجاح.",
             "purge_failed": "فشل التنظيف: {{error}}",
-            "sync_failed": "فشل مزامنة الجلسة: {{error}}"
+            "sync_failed": "فشل مزامنة الجلسة: {{error}}",
+            "session_already_finished": "جلسة اللعبة '{{code}}' مكتملة بالفعل."
         }
     }
 }
