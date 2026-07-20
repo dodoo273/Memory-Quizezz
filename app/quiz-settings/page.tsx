@@ -12,7 +12,6 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { PageTitle } from '@/components/PageTitle'
 
@@ -361,7 +360,7 @@ function QuizSettingsPageContent() {
         <PixelBackgroundElements />
       </div>
 
-      <PageCornerLogos memoryQuizNoLink />
+      <PageCornerLogos onLogoClick={handleBackClick} />
 
       <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-1 ${pageCornerLogoContentPadding}`}>
         <div className="max-w-md mx-auto">
@@ -506,16 +505,8 @@ function QuizSettingsPageContent() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                  <BackButton
-                    onClick={handleBackClick}
-                    label={t("quizSettings.back")}
-                    variant="labeled"
-                    tone="danger"
-                    fullWidth
-                    className="flex-1"
-                  />
-                  <div className="flex-1 relative pixel-button-container">
+                <div className="flex flex-col gap-2 pt-2">
+                  <div className="relative pixel-button-container">
                     <div className="absolute inset-0 bg-gradient-to-br from-green-600 to-emerald-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                     <Button
                       onClick={handleSettingsComplete}

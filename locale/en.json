@@ -162,7 +162,7 @@
     "medium": "MEDIUM",
     "hard": "HARD",
     "back": "BACK",
-    "createRoom": "CREATE ROOM",
+    "createRoom": "CONTINUE",
     "creating": "CREATING...",
     "deleteSessionTitle": "LEAVE SETTINGS?",
     "deleteSessionDesc": "The settings you selected will not be saved",
