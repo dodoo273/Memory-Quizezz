@@ -95,9 +95,10 @@ function setCachedQuizzes(quizzes: Quiz[]): void {
 }
 
 // Hook for fetching all quizzes with caching (stale-while-revalidate)
-export function useQuizzes() {
+export function useQuizzes(options: { enabled?: boolean } = {}) {
+  const { enabled = true } = options
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
   const isFetchingRef = useRef(false)
 
@@ -185,6 +186,11 @@ export function useQuizzes() {
   }
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
+
     // 🚀 INSTANT: Try to load from cache first (stale-while-revalidate)
     const cachedQuizzes = getCachedQuizzes()
 
@@ -201,7 +207,7 @@ export function useQuizzes() {
       // No cache, fetch normally
       fetchQuizzes()
     }
-  }, [])
+  }, [enabled])
 
   return { quizzes, loading, error, refetch: fetchQuizzes }
 }
@@ -321,10 +327,16 @@ export function useQuizzesPaginated(options: {
       setTotalCount(cached.totalCount)
       setTotalPages(cached.totalPages)
       setLoading(false)
+      // Background refresh — don't show loading spinner
+      fetchQuizzes(true)
+    } else {
+      // No cache — clear stale data and show loading spinner
+      setQuizzes([])
+      setTotalCount(0)
+      setTotalPages(0)
+      setLoading(true)
+      fetchQuizzes(false)
     }
-
-    // Always fetch fresh data (background or foreground)
-    fetchQuizzes(!cached)
   }, [page, limit, category, searchQuery, language, enabled, cacheKey])
 
   return {
