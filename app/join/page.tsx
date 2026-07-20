@@ -563,7 +563,7 @@ function JoinPageContent() {
                       onClick={() => handleJoinRoom()}
                       disabled={isJoining || hasClickedJoin || !roomCode.trim()}
                     >
-                      {isJoining ? t('join.joining') : hasClickedJoin ? t('join.processing') : t('join.joinRoom')}
+                      {t('join.joinRoom')}
                     </Button>
                   </div>
                 </div>

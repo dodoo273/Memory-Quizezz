@@ -1156,9 +1156,9 @@ export default function StressTestPage() {
                         <button
                             onClick={cleanupUsers}
                             disabled={isCleaningUp}
-                            className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all disabled:opacity-50"
+                            className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all"
                         >
-                            {isCleaningUp ? t("test.purging") : t("test.confirm_purge")}
+                            {t("test.confirm_purge")}
                         </button>
                     </DialogFooter>
                 </DialogContent>
