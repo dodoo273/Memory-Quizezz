@@ -1030,8 +1030,12 @@ function ResultPageContent() {
           </button>
 
           <button
-            onClick={openPlayerStatistics}
-            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            onClick={() => {
+              if (room?.status !== 'finished') return
+              void openPlayerStatistics()
+            }}
+            disabled={room?.status !== 'finished'}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
               background: '#ec4899',
               border: '2px solid black',
