@@ -179,7 +179,7 @@
   },
   "pwa": {
     "installApp": "安装应用",
-    "installPrompt": "立即安装 MemoryQuiz！",
+    "installPrompt": "立即安装 MemoryQuiz.",
     "install": "安装",
     "later": "稍后"
   },

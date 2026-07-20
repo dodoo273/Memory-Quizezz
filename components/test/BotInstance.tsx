@@ -53,8 +53,28 @@ class BotBrain {
 }
 
 // ========== HELPERS ==========
-// Simple delay — lighter than polling checkDelay (Axiom pattern).
-// Abort checks happen AFTER each delay returns, not inside.
+// Interruptible delay: resolves early when isKilled() returns true.
+// This is critical for high-concurrency scenarios where bots may be sleeping
+// for 20-70 seconds during memory phases — plain setTimeout cannot be cancelled.
+const abortableDelay = (
+    ms: number,
+    isKilled: () => boolean
+): Promise<void> => {
+    return new Promise<void>((resolve) => {
+        const deadline = getServerNow() + ms;
+        const tick = () => {
+            if (isKilled() || getServerNow() >= deadline) {
+                resolve();
+            } else {
+                setTimeout(tick, Math.min(250, deadline - getServerNow()));
+            }
+        };
+        setTimeout(tick, Math.min(250, ms));
+    });
+};
+
+// Thin wrapper kept for backward compatibility with short delays
+// where the overhead of polling would dominate.
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const seededShuffle = <T,>(array: T[], seedStr: string): T[] => {
@@ -307,6 +327,9 @@ export const BotInstance = memo(function BotInstance({
         let completedNormally = false;
         let hasFatalError = false;
         let skipFinallyUpdate = false;
+        // Captured when game goes active — used for duration calc in finally block.
+        // Declared at outer scope so finally can always access it.
+        let gameStartedAtMs = 0;
 
         const isAborted = () =>
             !mounted ||
@@ -378,13 +401,14 @@ export const BotInstance = memo(function BotInstance({
                 // ── STARTUP STAGGER (Axiom pattern) ──
                 // Spreads 1000 bots over 25s so DB queue never overloads.
                 const startupStagger = botId * 25;
-                await delay(startupStagger);
+                await abortableDelay(startupStagger, isAborted);
                 if (isAborted()) return;
 
                 // Game start timestamp — from sessionStartedAt ref (actual DB started_at),
                 // so duration includes initial memory phase, not just answering time.
                 // Falls back to getServerNow() only if ref not yet populated.
-                const gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
+                // Also write to outer-scoped gameStartedAtMs so finally block can use it.
+                gameStartedAtMs = sessionStartedAt.current ?? getServerNow();
 
                 // ── PREPARE QUESTIONS ──
                 if (!originalQuestions || !originalQuestions.length) {
@@ -442,7 +466,7 @@ export const BotInstance = memo(function BotInstance({
                     }
                     // Subtract startup stagger so total pre-answer time stays realistic
                     const initialMemoryTime = Math.max(1000, targetMemoryTime - startupStagger);
-                    await delay(initialMemoryTime);
+                    await abortableDelay(initialMemoryTime, isAborted);
                     if (isAborted()) return;
                 }
 
@@ -455,7 +479,7 @@ export const BotInstance = memo(function BotInstance({
 
                     // Difficulty determines base speed; IQ adds small variance (+/- 20%)
                     let answerDelay = brain.getAnswerDelay(diff);
-                    await delay(answerDelay);
+                    await abortableDelay(answerDelay, isAborted);
                     if (isAborted()) break;
 
                     const question = questions[qIndex];
@@ -567,7 +591,7 @@ export const BotInstance = memo(function BotInstance({
                         if (diff === "hard") challengeTime = 45000 + Math.random() * 15000; // 45-60s
                         else if (diff === "medium" || diff === "normal") challengeTime = 30000 + Math.random() * 10000; // 30-40s
                         else challengeTime = 20000 + Math.random() * 8000; // 20-28s
-                        await delay(challengeTime);
+                        await abortableDelay(challengeTime, isAborted);
                         if (isAborted()) break;
                     }
                 }
@@ -577,22 +601,33 @@ export const BotInstance = memo(function BotInstance({
                     onError(nickname || `Bot#${botId}`, err.message || "Unknown error", true);
                 }
             } finally {
-                if (gameStatus.current === "finished") skipFinallyUpdate = true;
-
-                // Best-effort finish mark — only when NOT normally completed, NOT aborted, NOT already finished
-                if (mounted && activeRunIdRef.current === botRunId && !stopSignal.current &&
-                    gameStatus.current !== "finished" && !skipFinallyUpdate && !hasFatalError) {
+                // Write finished_at + duration to DB in all exit scenarios EXCEPT:
+                // 1. Bot completed normally (already written in the answer loop)
+                // 2. Bot had a fatal error (already marked)
+                // 3. A new run started (activeRunIdRef mismatch) — stale bot, skip
+                // NOTE: We intentionally write even when stopped/game-finished so the
+                // leaderboard shows a real duration instead of 00:00.
+                const isStaleRun = activeRunIdRef.current !== botRunId;
+                if (!isStaleRun && !completedNormally && !hasFatalError) {
                     try {
                         const now = getServerNow();
                         const durationLimitSec = sessionTotalTimeMinutesRef.current
                             ? sessionTotalTimeMinutesRef.current * 60 : 300;
-                        await safeSupabaseCall(
-                            () => supabasePlayers.from("participants").update({
-                                finished_at: new Date(now).toISOString(),
-                                duration: Math.max(1, Math.min(durationLimitSec, durationLimitSec)),
-                            }).eq("id", participantId),
-                            isAborted, 4, 800, "patch:finished_at_finally"
-                        );
+                        // gameStartedAtMs is 0 only if bot never reached the active phase
+                        // (aborted in lobby). In that case skip — no meaningful duration.
+                        if (gameStartedAtMs > 0) {
+                            const elapsed = Math.floor((now - gameStartedAtMs) / 1000);
+                            const duration = Math.max(1, Math.min(elapsed, durationLimitSec));
+                            await safeSupabaseCall(
+                                () => supabasePlayers.from("participants").update({
+                                    finished_at: new Date(now).toISOString(),
+                                    duration,
+                                }).eq("id", participantId),
+                                // Don't use isAborted here — we want this write to succeed
+                                // even after the game has officially ended.
+                                undefined, 3, 600, "patch:finished_at_finally"
+                            );
+                        }
                     } catch (dbErr) {
                         console.error("Failed to mark bot as finished on exit:", dbErr);
                     }
