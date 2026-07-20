@@ -401,15 +401,19 @@ class SupabaseRoomManager {
       let sessionDataA: any = null
 
       try {
-        const results = await Promise.all([
+        // Fetch session from B and A in parallel first
+        const [sessionFromB, sessionResultA] = await Promise.all([
           isPlayersSupabaseConfigured() ? sessionsApi.getSession(roomCode) : Promise.resolve(null),
-          isPlayersSupabaseConfigured() ? participantsApi.getParticipants(roomCode) : Promise.resolve([]),
           supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
         ])
 
-        sessionB = results[0]
-        playersFromB = results[1] as GameParticipant[]
-        sessionDataA = results[2].data
+        sessionB = sessionFromB
+        sessionDataA = sessionResultA.data
+
+        // Now fetch participants using session_id directly (avoids redundant getSession call)
+        if (isPlayersSupabaseConfigured() && sessionB?.id) {
+          playersFromB = await participantsApi.getParticipantsBySessionId(sessionB.id)
+        }
       } catch (err) {
         console.warn('[SupabaseRoomManager] Error during parallel fetch:', err)
         // If the parallel fetch fails, try to at least get the main session data
@@ -515,6 +519,7 @@ class SupabaseRoomManager {
       let sessionStatus: string = ''
       let participants: any[] = []
       let useSupabaseB = false
+      let sessionBId: string | null = null // Cache session_id for later use
 
       // 🚀 SUPABASE B FIRST: Check if session exists in Players DB (faster)
       if (isPlayersSupabaseConfigured()) {
@@ -523,9 +528,10 @@ class SupabaseRoomManager {
           if (sessionB) {
             useSupabaseB = true
             sessionStatus = sessionB.status
+            sessionBId = sessionB.id // Cache for addParticipant
 
-            // Get existing participants from Players DB
-            const existingPlayers = await participantsApi.getParticipants(roomCode)
+            // Get existing participants using session_id directly (avoids redundant getSession call)
+            const existingPlayers = await participantsApi.getParticipantsBySessionId(sessionB.id)
             participants = existingPlayers.map(p => ({
               id: p.id,
               nickname: p.nickname,
@@ -602,14 +608,26 @@ class SupabaseRoomManager {
       // addParticipant now handles cleanup of old entries with same nickname
       if (isPlayersSupabaseConfigured()) {
         try {
-          await participantsApi.addParticipant(
-            roomCode,
-            playerId,
-            player.nickname,
-            player.avatar,
-            false, // not host
-            userId || null // user_id from profiles table
-          )
+          // Use cached session_id to avoid redundant getSession() call
+          if (sessionBId) {
+            await participantsApi.addParticipantDirect(
+              sessionBId,
+              playerId,
+              player.nickname,
+              player.avatar,
+              userId || null // user_id from profiles table
+            )
+          } else {
+            // Fallback to standard addParticipant if session not found earlier
+            await participantsApi.addParticipant(
+              roomCode,
+              playerId,
+              player.nickname,
+              player.avatar,
+              false,
+              userId || null
+            )
+          }
           console.log(`[SupabaseRoomManager] Player ${player.nickname} added to Supabase B with user_id: ${userId || 'null'}`)
         } catch (error) {
           console.error('[SupabaseRoomManager] Players DB insert failed:', error)
