@@ -214,9 +214,13 @@ function JoinPageContent() {
     setHasClickedJoin(true)
     setIsJoining(true)
 
-    await new Promise((resolve) => setTimeout(resolve, 500))
-
-    const room = await roomManager.getRoom(activeCode)
+    // Parallelize: fetch room data and profile ID simultaneously
+    const [room, profileId] = await Promise.all([
+      roomManager.getRoom(activeCode),
+      (isAuthenticated && userProfile?.email)
+        ? roomManager.getProfileIdByEmail(userProfile.email)
+        : Promise.resolve(null)
+    ])
 
     if (!room) {
       setRoomError(t('join.roomNotFound'))
@@ -236,8 +240,8 @@ function JoinPageContent() {
 
     // Cek proteksi kompetisi — jika allowedUserIds ada, selalu enforce whitelist
     if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
-      const profileId = userProfile?.id;
-      if (!profileId || !room.allowedUserIds.includes(profileId)) {
+      const userId = userProfile?.id;
+      if (!userId || !room.allowedUserIds.includes(userId)) {
 
         const translation = t('join.notRegistered');
         setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition. Only registered participants can join.");
@@ -272,13 +276,6 @@ function JoinPageContent() {
       } catch (error) {
         console.warn("[Join] Error updating session with correct player ID:", error)
       }
-    }
-
-    let profileId: string | null = null
-    if (isAuthenticated && userProfile?.email) {
-      console.log('[Join] Getting profile ID for email:', userProfile.email)
-      profileId = await roomManager.getProfileIdByEmail(userProfile.email)
-      console.log('[Join] Profile ID from profiles table:', profileId)
     }
 
     let success: boolean
@@ -342,7 +339,6 @@ function JoinPageContent() {
         setSessionId(`fallback_${finalPlayerId}_${Date.now()}`)
       }
 
-      await new Promise(resolve => setTimeout(resolve, 100))
       router.push(`/player/${activeCode}/waiting`)
     } else {
       setRoomError(t('join.failedToJoin'))
