@@ -214,139 +214,139 @@ function JoinPageContent() {
     setHasClickedJoin(true)
     setIsJoining(true)
 
-    // Parallelize: fetch room data and profile ID simultaneously
-    const [room, profileId] = await Promise.all([
-      roomManager.getRoom(activeCode),
-      (isAuthenticated && userProfile?.email)
-        ? roomManager.getProfileIdByEmail(userProfile.email)
-        : Promise.resolve(null)
-    ])
+    try {
+      // Parallelize: fetch room data and profile ID simultaneously
+      const [room, profileId] = await Promise.all([
+        roomManager.getRoom(activeCode),
+        (isAuthenticated && userProfile?.email)
+          ? roomManager.getProfileIdByEmail(userProfile.email)
+          : Promise.resolve(null)
+      ])
 
-    if (!room) {
-      setRoomError(t('join.roomNotFound'))
-      setIsJoining(false)
-      setHasClickedJoin(false)
-      setShowAutoJoinScreen(false)
-      return
-    }
-
-    if (room.gameStarted) {
-      setRoomError(t('join.gameStarted'))
-      setIsJoining(false)
-      setHasClickedJoin(false)
-      setShowAutoJoinScreen(false)
-      return
-    }
-
-    // Cek proteksi kompetisi — jika allowedUserIds ada, selalu enforce whitelist
-    if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
-      const userId = userProfile?.id;
-      if (!userId || !room.allowedUserIds.includes(userId)) {
-
-        const translation = t('join.notRegistered');
-        setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition. Only registered participants can join.");
-        setShowAccessDeniedAlert(true);
-        setIsJoining(false);
-        setHasClickedJoin(false);
-        setShowAutoJoinScreen(false);
-        return;
+      if (!room) {
+        setRoomError(t('join.roomNotFound'))
+        setShowAutoJoinScreen(false)
+        return
       }
-    }
 
-    const existingPlayer = room.players.find((p: any) =>
-      p.nickname === displayName.trim() && p.avatar === activeAvatar
-    )
+      if (room.gameStarted) {
+        setRoomError(t('join.gameStarted'))
+        setShowAutoJoinScreen(false)
+        return
+      }
 
-    if (existingPlayer) {
-      setPlayerId(existingPlayer.id)
-      try {
-        const existingSessionId = sessionManager.getSessionIdFromStorage()
-        if (existingSessionId) {
-          await sessionManager.getOrCreateSession(
+      // Cek proteksi kompetisi — jika allowedUserIds ada, selalu enforce whitelist
+      if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
+        const userId = userProfile?.id;
+        if (!userId || !room.allowedUserIds.includes(userId)) {
+
+          const translation = t('join.notRegistered');
+          setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition. Only registered participants can join.");
+          setShowAccessDeniedAlert(true);
+          setShowAutoJoinScreen(false)
+          return;
+        }
+      }
+
+      const existingPlayer = room.players.find((p: any) =>
+        p.nickname === displayName.trim() && p.avatar === activeAvatar
+      )
+
+      if (existingPlayer) {
+        setPlayerId(existingPlayer.id)
+        try {
+          const existingSessionId = sessionManager.getSessionIdFromStorage()
+          if (existingSessionId) {
+            await sessionManager.getOrCreateSession(
+              'player',
+              {
+                id: existingPlayer.id,
+                nickname: displayName.trim(),
+                avatar: activeAvatar,
+                roomCode: activeCode,
+              },
+              activeCode
+            )
+          }
+        } catch (error) {
+          console.warn("[Join] Error updating session with correct player ID:", error)
+        }
+      }
+
+      let success: boolean
+      if (existingPlayer) {
+        success = await roomManager.rejoinRoom(activeCode, {
+          id: existingPlayer.id,
+          nickname: displayName.trim(),
+          avatar: activeAvatar,
+        }, profileId || undefined)
+      } else {
+        success = await roomManager.joinRoom(activeCode, {
+          nickname: displayName.trim(),
+          avatar: activeAvatar,
+        }, profileId || undefined)
+      }
+
+      if (success) {
+        const updatedRoom = await roomManager.getRoom(activeCode)
+        const actualPlayer = updatedRoom?.players.find((p: any) =>
+          p.nickname === displayName.trim() && p.avatar === activeAvatar
+        )
+        const finalPlayerId = actualPlayer?.id || existingPlayer?.id || playerId
+
+        try {
+          const { sessionId } = await sessionManager.getOrCreateSession(
             'player',
             {
-              id: existingPlayer.id,
+              id: finalPlayerId,
               nickname: displayName.trim(),
               avatar: activeAvatar,
               roomCode: activeCode,
             },
             activeCode
           )
+          setSessionId(sessionId)
+
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(
+              "currentPlayer",
+              JSON.stringify({
+                id: finalPlayerId,
+                nickname: displayName.trim(),
+                avatar: activeAvatar,
+                roomCode: activeCode,
+              }),
+            )
+          }
+        } catch (error) {
+          console.warn("[Join] Error creating session:", error)
+          if (typeof window !== 'undefined') {
+            localStorage.setItem(
+              "currentPlayer",
+              JSON.stringify({
+                id: finalPlayerId,
+                nickname: displayName.trim(),
+                avatar: activeAvatar,
+                roomCode: activeCode,
+              }),
+            )
+          }
+          setSessionId(`fallback_${finalPlayerId}_${Date.now()}`)
         }
-      } catch (error) {
-        console.warn("[Join] Error updating session with correct player ID:", error)
+
+        router.push(`/player/${activeCode}/waiting`)
+      } else {
+        setRoomError(t('join.failedToJoin'))
+        setShowAutoJoinScreen(false)
       }
-    }
-
-    let success: boolean
-    if (existingPlayer) {
-      success = await roomManager.rejoinRoom(activeCode, {
-        id: existingPlayer.id,
-        nickname: displayName.trim(),
-        avatar: activeAvatar,
-      }, profileId || undefined)
-    } else {
-      success = await roomManager.joinRoom(activeCode, {
-        nickname: displayName.trim(),
-        avatar: activeAvatar,
-      }, profileId || undefined)
-    }
-
-    if (success) {
-      const updatedRoom = await roomManager.getRoom(activeCode)
-      const actualPlayer = updatedRoom?.players.find((p: any) =>
-        p.nickname === displayName.trim() && p.avatar === activeAvatar
-      )
-      const finalPlayerId = actualPlayer?.id || existingPlayer?.id || playerId
-
-      try {
-        const { sessionId } = await sessionManager.getOrCreateSession(
-          'player',
-          {
-            id: finalPlayerId,
-            nickname: displayName.trim(),
-            avatar: activeAvatar,
-            roomCode: activeCode,
-          },
-          activeCode
-        )
-        setSessionId(sessionId)
-
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(
-            "currentPlayer",
-            JSON.stringify({
-              id: finalPlayerId,
-              nickname: displayName.trim(),
-              avatar: activeAvatar,
-              roomCode: activeCode,
-            }),
-          )
-        }
-      } catch (error) {
-        console.warn("[Join] Error creating session:", error)
-        if (typeof window !== 'undefined') {
-          localStorage.setItem(
-            "currentPlayer",
-            JSON.stringify({
-              id: finalPlayerId,
-              nickname: displayName.trim(),
-              avatar: activeAvatar,
-              roomCode: activeCode,
-            }),
-          )
-        }
-        setSessionId(`fallback_${finalPlayerId}_${Date.now()}`)
-      }
-
-      router.push(`/player/${activeCode}/waiting`)
-    } else {
+    } catch (error) {
+      console.error("[Join] Unexpected error during join:", error)
       setRoomError(t('join.failedToJoin'))
-      setHasClickedJoin(false)
       setShowAutoJoinScreen(false)
+    } finally {
+      setIsJoining(false)
+      setHasClickedJoin(false)
     }
-
-    setIsJoining(false)
   }, [roomCode, selectedAvatar, isJoining, hasClickedJoin, isAuthenticated, userProfile, displayName, playerId, router, toast, t])
 
   // Auto-join effect
