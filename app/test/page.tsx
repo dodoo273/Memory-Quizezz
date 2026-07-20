@@ -415,6 +415,8 @@ export default function StressTestPage() {
         setIsRunning(false);
         isStartingRef.current = false;
         abortGlobalQueue(); // drain all pending DB writes instantly
+        // Unmount ALL BotInstance components immediately
+        setBotParticipants([]);
 
         const endLogItem: Omit<LogItem, 'timestamp'> = isTimeout
             ? { type: 'warning', message: t("test.logs.game_ended_timeout") }
@@ -441,15 +443,24 @@ export default function StressTestPage() {
     // Direct supabase channel instead of sessionsApi abstraction:
     // - Sets sessionStartedAtRef from DB started_at (not wall clock) for accuracy
     // - Parses started_at/ended_at to detect timeout vs host-end
+    // - Listens to Host's instant 'game-ended' broadcast for zero-latency teardown
     const subscribeToSession = useCallback((sessionId: string) => {
         if (sessionChannelRef.current) {
-            try { supabasePlayers.removeChannel(sessionChannelRef.current); } catch {}
+            try {
+                if (typeof (sessionChannelRef.current as any).unsubscribe === 'function') {
+                    (sessionChannelRef.current as any).unsubscribe();
+                } else {
+                    supabasePlayers.removeChannel(sessionChannelRef.current);
+                }
+            } catch {}
             sessionChannelRef.current = null;
         }
 
         // Use unique channel name each time to prevent Supabase reusing a subscribed channel
         channelCounterRef.current += 1;
         const uniqueName = `test-session-${sessionId}-${channelCounterRef.current}`;
+        const gamePin = sessionRef.current?.game_pin;
+
         const channel = supabasePlayers
             .channel(uniqueName)
             .on(
@@ -460,7 +471,7 @@ export default function StressTestPage() {
                     const newStatus = payload.new?.status as string | undefined;
                     if (!newStatus) return;
 
-                    if (newStatus === "active" && gameStatusRef.current !== "active") {
+                    if (newStatus === "active" && gameStatusRef.current !== "active" && gameStatusRef.current !== "finished") {
                         gameStatusRef.current = "active";
                         if (payload.new?.started_at && !sessionStartedAtRef.current) {
                             sessionStartedAtRef.current = new Date(payload.new.started_at as string).getTime();
@@ -493,10 +504,44 @@ export default function StressTestPage() {
                     addLog({ type: 'warning', message: t("test.logs.session_deleted") });
                     handleGameFinished(false, false);
                 }
-            )
-            .subscribe();
+            );
 
+        // 🚀 INSTANT BROADCAST KICKER: Also listen to Host's game-end channel directly
+        if (gamePin) {
+            channel.on(
+                "broadcast",
+                { event: "game-ended" },
+                () => {
+                    if (gameStatusRef.current === "finished") return;
+                    console.log("[TestPage] ⚡ Received INSTANT 'game-ended' broadcast from Host!");
+                    handleGameFinished(false, allBotsDoneRef.current);
+                }
+            );
+        }
+
+        channel.subscribe();
         sessionChannelRef.current = channel;
+
+        // Also subscribe specifically to Host's dedicated gameEndChannel if gamePin exists
+        if (gamePin) {
+            const hostGameEndChannel = supabasePlayers
+                .channel(`game-end-${gamePin}`)
+                .on("broadcast", { event: "game-ended" }, () => {
+                    if (gameStatusRef.current === "finished") return;
+                    console.log("[TestPage] ⚡ Received INSTANT 'game-ended' from gameEndChannel!");
+                    handleGameFinished(false, allBotsDoneRef.current);
+                })
+                .subscribe();
+
+            // Cleanup helper attached to channel ref
+            const originalRemove = sessionChannelRef.current;
+            sessionChannelRef.current = {
+                unsubscribe: () => {
+                    try { supabasePlayers.removeChannel(hostGameEndChannel); } catch {}
+                    try { supabasePlayers.removeChannel(channel); } catch {}
+                }
+            } as any;
+        }
     }, [addLog, handleGameFinished, t]);
 
     // Re-subscribe only on mount if session was restored from localStorage (isRunning=true but no channel)
@@ -509,13 +554,23 @@ export default function StressTestPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isRunning, session?.id, isLoaded]);
 
-    // Polling fallback — guards against Realtime websocket drops under high load
+    // Polling fallback — guards against Realtime websocket drops under high load.
+    // Memory-Game uses two DBs: bots write to Supabase B (supabasePlayers),
+    // host writes to Supabase A (supabase/game_sessions). Under 1000-bot load,
+    // Supabase B can be saturated and miss Realtime events, so we also poll
+    // Supabase A (unaffected by bot load) as a reliable second source of truth.
     useEffect(() => {
         if (!isRunning || !session?.id) return;
 
+        const gamePin = session.game_pin;
+        let pollCount = 0;
+
         const interval = setInterval(async () => {
             if (gameStatusRef.current === "finished") return;
+            pollCount++;
+
             try {
+                // ── Primary: poll Supabase B (has started_at/ended_at for timeout calc) ──
                 const { data } = await supabasePlayers
                     .from("sessions")
                     .select("status, started_at, ended_at, total_time_minutes")
@@ -528,7 +583,7 @@ export default function StressTestPage() {
                 }
 
                 const newStatus = data.status as string;
-                if (newStatus === "active" && gameStatusRef.current !== "active") {
+                if (newStatus === "active" && gameStatusRef.current !== "active" && gameStatusRef.current !== "finished") {
                     gameStatusRef.current = "active";
                     if (data.started_at && !sessionStartedAtRef.current) {
                         sessionStartedAtRef.current = new Date(data.started_at as string).getTime();
@@ -549,14 +604,38 @@ export default function StressTestPage() {
                         isTimeout = startMs ? (getServerNow() - startMs) / 1000 >= timeLimitSec - 5 : false;
                     }
                     handleGameFinished(isTimeout, allBotsDoneRef.current);
+                    return; // Already handled — skip Supabase A check this tick
+                }
+
+                // ── Secondary: every other tick, also check Supabase A (main DB) ──
+                // Supabase A is NOT loaded by bots, so it reliably reflects host actions
+                // (end game, timeout) even when Supabase B is saturated.
+                if (pollCount % 2 === 0 && gamePin) {
+                    const { data: sessionA } = await supabase
+                        .from("game_sessions")
+                        .select("status, started_at, ended_at, total_time_minutes")
+                        .eq("game_pin", gamePin)
+                        .maybeSingle();
+
+                    if (sessionA && sessionA.status === "finished" && gameStatusRef.current !== "finished") {
+                        const startedAtStr = sessionA.started_at as string | null;
+                        const endedAtStr = sessionA.ended_at as string | null;
+                        const timeLimitSec = ((sessionA.total_time_minutes as number) ?? 5) * 60;
+                        let isTimeout = false;
+                        if (startedAtStr && endedAtStr) {
+                            const dur = (new Date(endedAtStr).getTime() - new Date(startedAtStr).getTime()) / 1000;
+                            isTimeout = dur >= timeLimitSec - 5;
+                        }
+                        handleGameFinished(isTimeout, allBotsDoneRef.current);
+                    }
                 }
             } catch (err) {
                 console.error("Polling fallback error:", err);
             }
-        }, 4000);
+        }, 3000); // 3s instead of 4s for faster detection
 
         return () => clearInterval(interval);
-    }, [isRunning, session?.id, addLog, handleGameFinished, t]);
+    }, [isRunning, session?.id, session?.game_pin, addLog, handleGameFinished, t]);
 
 
 
@@ -646,14 +725,14 @@ export default function StressTestPage() {
 
     // ── Bot callbacks (NitroQuiz pattern) ───────────────────────────────────
     const handleBotJoined = useCallback((nickname: string) => {
-        if (stopRef.current) return;
+        if (stopRef.current || gameStatusRef.current === "finished") return;
         joinedCountRef.current += 1;
         statsDirtyRef.current = true;
         addLog({ type: 'joined', botName: nickname, message: t("test.logs.join") });
     }, [addLog, t]);
 
     const handleBotAnswered = useCallback((nickname: string, questionIndex: number, isCorrect?: boolean, score?: number) => {
-        if (stopRef.current) return;
+        if (stopRef.current || gameStatusRef.current === "finished") return;
         answeringCountRef.current += 1;
         statsDirtyRef.current = true;
         // Log every answer — structured log keeps display compact
@@ -669,7 +748,7 @@ export default function StressTestPage() {
     }, [addLog]);
 
     const handleBotCompleted = useCallback((nickname: string) => {
-        if (stopRef.current) return;
+        if (stopRef.current || gameStatusRef.current === "finished") return;
         const next = completedCountRef.current + 1;
         completedCountRef.current = next;
         statsDirtyRef.current = true;
@@ -931,13 +1010,20 @@ export default function StressTestPage() {
         gameStatusRef.current = "finished";
         if (sessionChannelRef.current) {
             try {
-                void supabasePlayers.removeChannel(sessionChannelRef.current);
+                if (typeof (sessionChannelRef.current as any).unsubscribe === 'function') {
+                    (sessionChannelRef.current as any).unsubscribe();
+                } else {
+                    void supabasePlayers.removeChannel(sessionChannelRef.current);
+                }
             } catch (err) {}
             sessionChannelRef.current = null;
         }
         addLog({ type: 'warning', message: t("test.logs.simulation_stopped") });
         setIsRunning(false);
         isStartingRef.current = false;
+        // Unmount ALL BotInstance components immediately — this triggers mounted=false
+        // in every bot's useEffect cleanup, which is the definitive kill signal.
+        setBotParticipants([]);
         // Don't null out session here — keep it so CLEANUP button can still delete participants
         // setSession(null) intentionally omitted
         sessionRef.current = null;

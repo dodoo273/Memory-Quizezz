@@ -484,7 +484,7 @@
       "failed": "Failed",
       "points": "points",
       "no_errors": "No errors detected.",
-      "all_completed": "All bots completed!",
+      "all_completed": "All bots completed.",
       "score": "Score",
       "purging_records": "Cleaning up bot simulation data...",
       "room_not_found": "Room {{code}} not found.",

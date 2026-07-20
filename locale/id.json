@@ -478,7 +478,7 @@
       "failed": "Gagal",
       "points": "poin",
       "no_errors": "Tidak ada error terdeteksi.",
-      "all_completed": "Semua bot selesai!",
+      "all_completed": "Semua bot selesai.",
       "score": "Skor",
       "purging_records": "Sedang membersihkan data simulasi bot...",
       "room_not_found": "Room {{code}} tidak ditemukan.",
