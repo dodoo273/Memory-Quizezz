@@ -1,0 +1,3 @@
+1. masalah button statistics pada mobile masih bisa di akses padahal game belum ke end, seharusnya di disable hingga game ke end atau selesai
+2. otomatis fullscreen seharusnya memaksa pemain menggunakan fullscreen mode selama game start hingga quiz end. (jika bisa tanpa ui, jika tidak bisa gunakan ui se minimal dan se simpel mungkin, usahakan RTL pada bahasa arab dan responsiv semua device)
+3. quiz setting : hapus button back dan jadikan logo di pojok kiri atas (logo memory quiz) sebagai button back, bisa di klik untuk kembali

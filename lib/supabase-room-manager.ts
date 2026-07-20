@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase'
 import { participantsApi, sessionsApi, isPlayersSupabaseConfigured, GameParticipant } from './supabase-players'
 import { getAnsweredQuestionCount } from './player-quiz-progress'
 import { getServerNow } from './server-time'
+import { getRandomAvatar } from './avatar-utils'
 
 export interface Player {
   id: string
@@ -126,7 +127,7 @@ class SupabaseRoomManager {
         return {
           user_id: null,
           nickname: 'Guest',
-          avatar: '/ava1.webp'
+          avatar: getRandomAvatar()
         }
       }
 
@@ -143,14 +144,14 @@ class SupabaseRoomManager {
         return {
           user_id: null,
           nickname: 'User',
-          avatar: '/ava1.webp'
+          avatar: getRandomAvatar()
         }
       }
 
       // Need to use getDisplayName instead of local parsing logic
       const { getDisplayName } = await import('@/lib/display-name');
       const nickname = getDisplayName(profile) || 'User'
-      const avatar = profile.avatar_url || '/ava1.webp'
+      const avatar = profile.avatar_url || getRandomAvatar()
 
       return {
         user_id: profile.id,
@@ -162,7 +163,7 @@ class SupabaseRoomManager {
       return {
         user_id: null,
         nickname: 'Guest',
-        avatar: '/ava1.webp'
+        avatar: getRandomAvatar()
       }
     }
   }
@@ -308,7 +309,7 @@ class SupabaseRoomManager {
       id: p.id,  // XID format
       user_id: p.user_id || undefined,
       nickname: p.nickname,
-      avatar: p.avatar || '/ava1.webp',
+      avatar: p.avatar || getRandomAvatar(),
       joinedAt: p.joined_at,
       isReady: true,
       isHost,
@@ -345,7 +346,7 @@ class SupabaseRoomManager {
           id: p.id || '',
           user_id: p.user_id || null,
           nickname: p.nickname || 'Guest',
-          avatar: p.avatar || '/ava1.webp',
+          avatar: p.avatar || getRandomAvatar(),
           joinedAt: p.joined_at || new Date().toISOString(),
           isReady: true,
           isHost: false,
@@ -451,7 +452,7 @@ class SupabaseRoomManager {
               id: p.id || '',
               user_id: p.user_id || null,
               nickname: p.nickname || 'Guest',
-              avatar: p.avatar || '/ava1.webp',
+              avatar: p.avatar || getRandomAvatar(),
               joinedAt: p.joined_at || new Date().toISOString(),
               isReady: true,
               isHost: false,
@@ -528,7 +529,7 @@ class SupabaseRoomManager {
             participants = existingPlayers.map(p => ({
               id: p.id,
               nickname: p.nickname,
-              avatar: '/ava1.webp',
+              avatar: getRandomAvatar(),
               joined_at: p.joined_at,
               is_ready: true,
               is_host: false,
@@ -744,7 +745,7 @@ class SupabaseRoomManager {
           id: playerId,
           user_id: undefined,
           nickname: updateData.nickname || 'Unknown',
-          avatar: '/ava1.webp',
+          avatar: getRandomAvatar(),
           quizScore: updateData.quizScore || 0,
           questionsAnswered: updateData.questionsAnswered || 0,
           currentQuestion: updateData.currentQuestion || 0,
@@ -778,7 +779,7 @@ class SupabaseRoomManager {
         id: playerId,
         user_id: undefined,
         nickname: updateData.nickname || 'Player',
-        avatar: '/ava1.webp',
+        avatar: getRandomAvatar(),
         quizScore: updateData.quizScore || 0,
         questionsAnswered: updateData.questionsAnswered || 0,
         currentQuestion: updateData.currentQuestion || 0,

@@ -43,6 +43,7 @@ export default function WaitingRoomPage() {
   } | null>(null)
   const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
   const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
+  const [showExitDialog, setShowExitDialog] = useState(false)
   const isLeavingRef = useRef(false)
 
   const headerRef = useRef<HTMLDivElement | null>(null)
@@ -334,6 +335,26 @@ export default function WaitingRoomPage() {
     }
   }, [roomCode, playerInfo, room?.status])
 
+  // Handle mobile back button / browser back button
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    // Push initial state so back button triggers popstate instead of navigating away
+    window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+
+    const handlePopState = (event: PopStateEvent) => {
+      // Show exit confirmation dialog instead of navigating away
+      setShowExitDialog(true)
+      // Push state back so the user stays on this page
+      window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [roomCode])
+
   const handleLeaveRoom = async () => {
     isLeavingRef.current = true
     if (playerInfo) {
@@ -576,9 +597,12 @@ export default function WaitingRoomPage() {
                     <div className="flex justify-end">
                       <div className="relative pixel-button-container">
                         <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                        <AlertDialog>
+                        <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
                           <AlertDialogTrigger asChild>
-                            <Button className="relative flex items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 sm:px-3 sm:py-1.5 md:px-3 md:py-2">
+                            <Button
+                              onClick={() => setShowExitDialog(true)}
+                              className="relative flex items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 sm:px-3 sm:py-1.5 md:px-3 md:py-2"
+                            >
                               <ArrowLeftIcon className="me-1 h-3 w-3 shrink-0" />
                               <span className="hidden md:inline ml-1 pixel-font-sm">{t('waitingRoom.leaveRoom')}</span>
                             </Button>
@@ -599,7 +623,13 @@ export default function WaitingRoomPage() {
                             <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center mt-4 sm:mt-6">
                               <div className="relative pixel-button-container w-full sm:w-auto">
                                 <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                                <AlertDialogCancel className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]">
+                                <AlertDialogCancel
+                                  onClick={() => {
+                                    // Push history state back so next back button press shows dialog again
+                                    window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+                                  }}
+                                  className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
+                                >
                                   {t('common.close')}
                                 </AlertDialogCancel>
                               </div>

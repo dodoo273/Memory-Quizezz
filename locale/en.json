@@ -102,7 +102,8 @@
     "preparingAnswerChoices": "Preparing answer choices",
     "quizCompleted": "QUIZ COMPLETED!",
     "quizNotFound": "Quiz Not Found",
-    "error": "error"
+    "error": "error",
+    "skip": "SKIP"
   },
   "howToPlay": {
     "title": "HOW TO PLAY",
@@ -161,11 +162,11 @@
     "medium": "MEDIUM",
     "hard": "HARD",
     "back": "BACK",
-    "createRoom": "CREATE ROOM",
+    "createRoom": "CONTINUE",
     "creating": "CREATING...",
     "deleteSessionTitle": "LEAVE SETTINGS?",
-    "deleteSessionDesc": "This will permanently delete this session.",
-    "delete": "DELETE"
+    "deleteSessionDesc": "The settings you selected will not be saved",
+    "delete": "LEAVE"
   },
   "monitor": {
     "title": "MEMORY QUIZ",
@@ -205,6 +206,9 @@
     "share": "SHARE",
     "qrCode": "QR CODE",
     "startGame": "START",
+    "fullscreenTitle": "FULLSCREEN",
+    "fullscreenDesc": "Tap to enter fullscreen mode",
+    "tapFullscreen": "TAP FOR FULLSCREEN",
     "exitRoom": "EXIT",
     "playersWaiting": "PLAYERS WAITING",
     "player": "PLAYER",
