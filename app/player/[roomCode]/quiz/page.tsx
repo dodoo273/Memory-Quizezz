@@ -73,6 +73,53 @@ const COMPLETION_CHECK_DELAY = 3000 // 3 detik delay untuk final sync
 const QUIZ_LOAD_TIMEOUT = 5000 // 5 detik timeout untuk load quiz
 
 /**
+ * Count sentences in a text string
+ * Handles common sentence delimiters: . ! ? and their Indonesian equivalents
+ */
+function countSentences(text: string): number {
+  if (!text || !text.trim()) return 0
+  const trimmed = text.trim()
+  // Split by sentence-ending punctuation, filter out empty strings
+  const sentences = trimmed.split(/[.!?]+(?:\s|$)/).filter(s => s.trim().length > 0)
+  return sentences.length || 1
+}
+
+/**
+ * Check if the question is short enough for center alignment
+ * Short = <= 2 sentences AND reasonable length
+ */
+function isShortQuestion(text: string): boolean {
+  if (!text) return true
+  const sentenceCount = countSentences(text)
+  const charLength = text.trim().length
+  // Short if <= 2 sentences AND <= 200 chars (to avoid very long single sentences)
+  return sentenceCount <= 2 && charLength <= 200
+}
+
+/**
+ * Get text alignment class based on question length and RTL setting
+ */
+function getQuestionAlignment(text: string, isRTL: boolean): string {
+  if (isShortQuestion(text)) {
+    return 'text-center'
+  }
+  return isRTL ? 'text-right' : 'text-left'
+}
+
+/**
+ * Render text with proper line break handling
+ * Converts \n to <br /> elements
+ */
+function renderTextWithLineBreaks(text: string): React.ReactNode[] {
+  if (!text) return [text]
+  const lines = text.split('\n')
+  return lines.flatMap((line, i) => {
+    if (i === 0) return [line]
+    return [<br key={`br-${i}`} />, line]
+  })
+}
+
+/**
  * Helper function to determine font size based on question text length
  * Returns Tailwind CSS classes for responsive font sizing
  */
@@ -130,7 +177,7 @@ function isImageUrl(text: string): boolean {
 
 export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
@@ -1566,8 +1613,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   {/* SCROLLABLE ONLY HERE */}
                   {!isImageUrl(question.question) && (
                     <div className={needsScrollableContainer(question.question) ? 'max-h-48 overflow-y-auto custom-scrollbar px-2 w-full' : 'px-2 w-full'}>
-                      <h2 className={`font-bold text-white mb-3 leading-relaxed break-words text-center ${getQuestionFontSize(question.question)}`}>
-                        {question.question}
+                      <h2 className={`font-bold text-white mb-3 leading-relaxed break-words ${getQuestionFontSize(question.question)} ${getQuestionAlignment(question.question, i18n.language === 'ar')}`}>
+                        {renderTextWithLineBreaks(question.question)}
                       </h2>
                     </div>
                   )}
