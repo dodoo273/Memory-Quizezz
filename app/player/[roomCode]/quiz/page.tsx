@@ -1521,18 +1521,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
 
           {/* Timer, Score, and Correct Answers */}
-          <div className="flex justify-center gap-4 mb-6">
-            <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-              <span className="text-blue-400 font-bold text-sm">{t('lobby.question')} {currentQuestion + 1}/{room?.settings.questionCount || questions.length}</span>
+          <div className="flex justify-center gap-2 sm:gap-4 mb-4 sm:mb-6">
+            <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2">
+              <span className="text-blue-400 font-bold text-[10px] sm:text-sm">{t('lobby.question')} {currentQuestion + 1}/{room?.settings.questionCount || questions.length}</span>
             </div>
 
-            <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-4 py-2 flex items-center gap-2">
-              <span className="text-yellow-400 font-bold text-sm">{score}</span>
+            <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2">
+              <span className="text-yellow-400 font-bold text-[10px] sm:text-sm">{score}</span>
             </div>
 
-            <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-4 py-2 flex items-center gap-2`}>
-              <Clock className={`w-4 h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
-              <span className={`font-bold text-sm ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
+            <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2`}>
+              <Clock className={`w-3 h-3 sm:w-4 sm:h-4 ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`} />
+              <span className={`font-bold text-[10px] sm:text-sm ${showTimeWarning ? 'text-red-400' : 'text-green-400'}`}>
                 {getTimerDisplayText(timerState)}
               </span>
             </div>

@@ -139,7 +139,7 @@ export default function SelectQuizContent({
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
   const [isLangExpanded, setIsLangExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const [itemsPerPage, setItemsPerPage] = useState(8)
+  const [itemsPerPage, setItemsPerPage] = useState(10)
 
   useEffect(() => {
     const updateItemsPerPage = () => {

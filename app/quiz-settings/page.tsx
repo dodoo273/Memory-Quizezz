@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Settings, AlertTriangle } from "lucide-react"
@@ -12,7 +12,6 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { PageTitle } from '@/components/PageTitle'
 
@@ -62,6 +61,8 @@ function QuizSettingsPageContent() {
 
   const [showBackDialog, setShowBackDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
+  const pendingNavigation = useRef<string | null>(null)
+  const isNavigating = useRef(false)
 
   useEffect(() => {
     const getHostId = async () => {
@@ -185,6 +186,7 @@ function QuizSettingsPageContent() {
       localStorage.removeItem("selectedQuizId")
       localStorage.removeItem("currentHost")
 
+      isNavigating.current = true
       router.push("/select-quiz")
     } catch (error) {
       console.error("[QuizSettings] Error deleting session:", error)
@@ -197,7 +199,34 @@ function QuizSettingsPageContent() {
 
   const cancelBack = () => {
     setShowBackDialog(false)
+    pendingNavigation.current = null
+    window.history.forward()
   }
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isNavigating.current) return
+      e.preventDefault()
+      e.returnValue = t('quizSettings.deleteSessionDesc')
+      return t('quizSettings.deleteSessionDesc')
+    }
+
+    const handlePopState = () => {
+      if (isNavigating.current) return
+      window.history.pushState(null, '', window.location.href)
+      setShowBackDialog(true)
+      pendingNavigation.current = "browser-back"
+    }
+
+    window.history.pushState(null, '', window.location.href)
+    window.addEventListener('popstate', handlePopState)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [t])
 
   const handleSettingsComplete = async () => {
     if (!selectedQuiz || isCreatingRoom || !hostId) {
@@ -277,6 +306,7 @@ function QuizSettingsPageContent() {
       )
 
       setTimeout(() => {
+        isNavigating.current = true
         router.push(`/lobby?roomCode=${room.code}`)
       }, 100)
 
@@ -330,7 +360,7 @@ function QuizSettingsPageContent() {
         <PixelBackgroundElements />
       </div>
 
-      <PageCornerLogos memoryQuizNoLink />
+      <PageCornerLogos onLogoClick={handleBackClick} />
 
       <div className={`relative z-10 container mx-auto px-4 py-4 sm:py-1 ${pageCornerLogoContentPadding}`}>
         <div className="max-w-md mx-auto">
@@ -475,16 +505,8 @@ function QuizSettingsPageContent() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-2 pt-2">
-                  <BackButton
-                    onClick={handleBackClick}
-                    label={t("quizSettings.back")}
-                    variant="labeled"
-                    tone="danger"
-                    fullWidth
-                    className="flex-1"
-                  />
-                  <div className="flex-1 relative pixel-button-container">
+                <div className="flex flex-col gap-2 pt-2">
+                  <div className="relative pixel-button-container">
                     <div className="absolute inset-0 bg-gradient-to-br from-green-600 to-emerald-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                     <Button
                       onClick={handleSettingsComplete}

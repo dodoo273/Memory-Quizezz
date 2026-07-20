@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { getServerNow } from './server-time'
+import { getRandomAvatar } from './avatar-utils'
 
 /**
  * Supabase Players Client - Dedicated database for game participants
@@ -409,7 +410,7 @@ export const participantsApi = {
                                 id: playerId,
                                 session_id: session.id,
                                 nickname: nickname || 'Anonymous Player',
-                                avatar: avatar || '/ava1.webp',
+                                avatar: avatar || getRandomAvatar(),
                                 score: score || 0,
                                 correct: 0,
                                 current_question: current_question || 0,

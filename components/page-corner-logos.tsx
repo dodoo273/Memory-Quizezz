@@ -8,6 +8,7 @@ type PageCornerLogosProps = {
   memoryQuizNoLink?: boolean
   zIndex?: string
   position?: "absolute" | "fixed"
+  onLogoClick?: () => void
 }
 
 /** Padding atas konten agar tidak tertutup logo pojok */
@@ -28,17 +29,33 @@ export function PageCornerLogos({
   memoryQuizNoLink = false,
   zIndex = "z-20",
   position = "absolute",
+  onLogoClick,
 }: PageCornerLogosProps) {
+  const logoProps = onLogoClick ? { noLink: true } : { noLink: memoryQuizNoLink }
+
+  const logo = (
+    <MemoryQuizLogo
+      {...logoProps}
+      className={onLogoClick ? "cursor-pointer" : undefined}
+    />
+  )
+
+  const clickableLogo = onLogoClick ? (
+    <button onClick={onLogoClick} className="inline-block bg-transparent border-0 p-0 cursor-pointer">
+      {logo}
+    </button>
+  ) : logo
+
   return (
     <>
       {/* Desktop/tablet MemoryQuiz (left-top) */}
       <div className={cn(position, topPos, leftPos, zIndex, "hidden sm:block")}>
-        <MemoryQuizLogo noLink={memoryQuizNoLink} />
+        {clickableLogo}
       </div>
 
       {/* Mobile MemoryQuiz (center-top) */}
       <div className={cn(position, topPos, centerTopPos, zIndex, "sm:hidden")}>
-        <MemoryQuizLogo noLink={memoryQuizNoLink} />
+        {clickableLogo}
       </div>
 
       {/* Desktop/tablet GameForSmart (right-top). Hidden on mobile. */}

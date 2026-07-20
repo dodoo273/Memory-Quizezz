@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
-import { Sparkles } from "lucide-react"
+import { Sparkles, Maximize } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
@@ -28,6 +28,7 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
   const [isHost, setIsHost] = useState(false)
   const [hostId, setHostId] = useState<string | null>(null)
   const { room, loading } = useRoom(params.roomCode)
+  const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(false)
 
   // Load player data from session manager
   useEffect(() => {
@@ -87,21 +88,73 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
     }
   }, [room, loading])
 
-  const handleCountdownComplete = () => {
+  // Helper: check if mobile device
+  const isMobileDevice = () => {
+    if (typeof window === 'undefined') return false
+    return window.innerWidth < 768
+  }
 
+  // Helper: check if already fullscreen
+  const isAlreadyFullscreen = () => {
+    return !!(
+      document.fullscreenElement ||
+      (document as any).webkitFullscreenElement ||
+      (document as any).mozFullScreenElement ||
+      (document as any).msFullscreenElement
+    )
+  }
 
-    // Clean up any event listeners that might trigger beforeunload
-    window.removeEventListener('beforeunload', () => { })
+  // Helper: request fullscreen
+  const requestFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      if (doc.requestFullscreen) {
+        await doc.requestFullscreen()
+      } else if (doc.webkitRequestFullscreen) {
+        doc.webkitRequestFullscreen()
+      } else if (doc.mozRequestFullScreen) {
+        doc.mozRequestFullScreen()
+      } else if (doc.msRequestFullscreen) {
+        doc.msRequestFullscreen()
+      }
+    } catch (err) {
+      console.warn('[Countdown] Failed to enter fullscreen:', err)
+    }
+  }
 
+  // Helper: redirect to game
+  const redirectToGame = () => {
     if (isHost) {
-      // Host goes to monitor page - immediate redirect
-
       router.replace(`/host/${params.roomCode}/monitor`)
     } else {
-      // Player: memory game dulu, baru kuis
       initQuizProgressForSession(params.roomCode)
       router.replace(memoryChallengePath(params.roomCode))
     }
+  }
+
+  const handleCountdownComplete = () => {
+    // Clean up any event listeners that might trigger beforeunload
+    window.removeEventListener('beforeunload', () => { })
+
+    // On mobile: show fullscreen prompt (requires user tap)
+    if (isMobileDevice() && !isAlreadyFullscreen()) {
+      setShowFullscreenPrompt(true)
+      return
+    }
+
+    // On desktop or already fullscreen: redirect immediately
+    redirectToGame()
+  }
+
+  // Handle tap on fullscreen prompt
+  const handleFullscreenTap = async () => {
+    await requestFullscreen()
+    redirectToGame()
+  }
+
+  // Handle skip (proceed without fullscreen)
+  const handleSkipFullscreen = () => {
+    redirectToGame()
   }
 
   if (loading) {
@@ -124,6 +177,50 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
             <div className="text-lg">{t('lobby.invalidGameSession')}</div>
           </CardContent>
         </Card>
+      </div>
+    )
+  }
+
+  // Show fullscreen prompt for mobile players
+  if (showFullscreenPrompt) {
+    return (
+      <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+
+        <div className="relative z-10 text-center w-full max-w-xs px-6">
+          {/* Icon */}
+          <div className="w-14 h-14 mx-auto bg-white/10 border-2 border-white/20 rounded-xl flex items-center justify-center mb-5 backdrop-blur-sm">
+            <Maximize className="w-7 h-7 text-white" />
+          </div>
+
+          {/* Title */}
+          <h3 className="text-base sm:text-lg font-bold text-white mb-1.5 pixel-font">
+            {t('lobby.fullscreenTitle', 'LAYAR PENUH')}
+          </h3>
+          <p className="text-white/60 text-xs mb-6">
+            {t('lobby.fullscreenDesc', 'Ketuk untuk masuk mode layar penuh')}
+          </p>
+
+          {/* Fullscreen Button */}
+          <button
+            onClick={handleFullscreenTap}
+            className="w-full bg-white text-slate-900 font-bold text-sm py-3 rounded-xl active:scale-95 transition-transform mb-3 shadow-lg"
+          >
+            <span className="flex items-center justify-center gap-2">
+              <Maximize className="w-4 h-4" />
+              {t('lobby.tapFullscreen', 'TAP UNTUK LAYAR PENUH')}
+            </span>
+          </button>
+
+          {/* Skip */}
+          <button
+            onClick={handleSkipFullscreen}
+            className="text-white/40 hover:text-white/60 text-xs py-2 transition-colors"
+          >
+            {t('common.skip', 'LEWATI')}
+          </button>
+        </div>
       </div>
     )
   }

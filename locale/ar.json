@@ -96,7 +96,8 @@
         "loadingQuestion": "جاري تحميل السؤال...",
         "preparingAnswerChoices": "تجهيز خيارات الإجابة",
         "quizCompleted": "اكتمل الاختبار!",
-        "quizNotFound": "لم يتم العثور على الاختبار"
+        "quizNotFound": "لم يتم العثور على الاختبار",
+        "skip": "تخطي"
     },
     "howToPlay": {
         "title": "كيفية اللعب",
@@ -155,11 +156,11 @@
         "medium": "متوسط",
         "hard": "صعب",
         "back": "رجوع",
-        "createRoom": "إنشاء غرفة",
+        "createRoom": "متابعة",
         "creating": "جاري الإنشاء...",
         "deleteSessionTitle": "مغادرة الإعدادات؟",
-        "deleteSessionDesc": "سيؤدي هذا إلى حذف هذه الجلسة بشكل دائم.",
-        "delete": "حذف"
+        "deleteSessionDesc": "الإعدادات التي اخترتها لن يتم حفظها",
+        "delete": "خروج"
     },
     "monitor": {
         "title": "اختبار الذاكرة",
@@ -198,6 +199,9 @@
         "share": "مشاركة",
         "qrCode": "رمز QR",
         "startGame": "بدء",
+        "fullscreenTitle": "ملء الشاشة",
+        "fullscreenDesc": "اضغط للدخول إلى وضع ملء الشاشة",
+        "tapFullscreen": "اضغط لملء الشاشة",
         "exitRoom": "مغادرة",
         "playersWaiting": "لاعبين في الانتظار",
         "player": "لاعب",
