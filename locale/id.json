@@ -426,7 +426,8 @@
   },
   "quiz": {
     "wrongAnswer": "JAWABAN SALAH",
-    "correctAnswerWas": "JAWABAN YANG BENAR ADALAH"
+    "correctAnswerWas": "JAWABAN YANG BENAR ADALAH",
+    "progress": "PROGRES"
   },
   "result": {
     "roomCodeNotFound": "Kode room tidak ditemukan",

@@ -432,7 +432,8 @@
     },
     "quiz": {
         "wrongAnswer": "اجابة خاطئة",
-        "correctAnswerWas": "الاجابة الصحيحة كانت"
+        "correctAnswerWas": "الاجابة الصحيحة كانت",
+        "progress": "التقدم"
     },
     "result": {
         "roomCodeNotFound": "رمز الغرفة غير موجود",
