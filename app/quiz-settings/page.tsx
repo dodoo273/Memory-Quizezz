@@ -32,12 +32,7 @@ function QuizSettingsPageContent() {
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(true)
 
   const questionOptions = (() => {
-    if (availableQuestionCount <= 0) return [5]
-    const values = [5, 10, 20].filter(v => v <= availableQuestionCount)
-    if (!values.includes(availableQuestionCount)) {
-      values.push(availableQuestionCount)
-    }
-    return [...new Set(values)]
+    return [5, 10, 15, 20]
   })()
 
   useEffect(() => {
