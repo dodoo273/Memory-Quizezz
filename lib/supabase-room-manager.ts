@@ -1298,12 +1298,17 @@ class SupabaseRoomManager {
   }
 
   async subscribe(roomCode: string, callback: (room: Room | null) => void) {
-    // Initialize lastRoomData with current room state
-    const initialRoom = await this.getRoom(roomCode)
-    if (initialRoom) {
-      this.lastRoomData.set(roomCode, initialRoom)
-      // Immediate callback for initial state
-      callback(initialRoom)
+    // Initialize lastRoomData with current room state (only if not already cached)
+    if (!this.lastRoomData.has(roomCode)) {
+      const initialRoom = await this.getRoom(roomCode)
+      if (initialRoom) {
+        this.lastRoomData.set(roomCode, initialRoom)
+        callback(initialRoom)
+      }
+    } else {
+      // Already cached — fire callback immediately with cached data
+      const cached = this.lastRoomData.get(roomCode)
+      if (cached) callback(cached)
     }
 
     // 🚀 INSTANT: No debounce - immediate callback for realtime updates
@@ -1346,14 +1351,33 @@ class SupabaseRoomManager {
           filter: `game_pin=eq.${roomCode}`
         },
         async (payload) => {
-          // Fetch complete room data to ensure we get players from both databases
           try {
-            const updatedRoom = await this.getRoom(roomCode)
-            if (updatedRoom) {
+            // Use cached room data and update fields from the payload directly
+            const lastRoom = this.lastRoomData.get(roomCode)
+            if (lastRoom && payload.new) {
+              const newData = payload.new as any
+              const updatedRoom: Room = {
+                ...lastRoom,
+                status: this.mapSessionStatusToRoomStatus(newData.status, newData.countdown_started_at, newData.started_at),
+                countdownStartTime: newData.countdown_started_at || lastRoom.countdownStartTime,
+                startedAt: newData.started_at || lastRoom.startedAt,
+                gameStarted: newData.status !== 'waiting' && newData.status !== null,
+                settings: newData.total_time_minutes ? {
+                  ...lastRoom.settings,
+                  totalTimeLimit: newData.total_time_minutes,
+                  questionCount: newData.question_limit === 'all' ? 0 : parseInt(newData.question_limit || '0'),
+                } : lastRoom.settings,
+              }
               instantCallback(updatedRoom)
+            } else {
+              // Fallback: no cached data, do full fetch
+              const updatedRoom = await this.getRoom(roomCode)
+              if (updatedRoom) {
+                instantCallback(updatedRoom)
+              }
             }
           } catch (err) {
-            console.error('[SupabaseRoomManager] Error fetching room on update:', err)
+            console.error('[SupabaseRoomManager] Error handling session update:', err)
           }
         }
       )

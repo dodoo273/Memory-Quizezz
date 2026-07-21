@@ -27,35 +27,34 @@ export interface GameSession {
 }
 
 class SupabaseSessionManager {
-  private sessionColumnsExist: boolean = false // Default false to avoid 404s if table missing. Set to null or true to enable.
-  private sessionColumnsCheckPromise: Promise<boolean> | null = null // Promise untuk prevent multiple checks
+  private sessionColumnsExist: boolean | null = null // null = not checked yet, true/false = cached result
 
   private generateSessionId(): string {
     return 'session_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now()
   }
 
-  // Check if session columns exist in rooms table (with caching)
-  // Returns false immediately if we know columns don't exist, to avoid 406 errors
-  private async checkSessionColumnsExist(): Promise<boolean> {
-    // Return cached result if available
-    if (this.sessionColumnsExist === false) {
-      // If we know columns don't exist, return false immediately to skip queries
+  // Check if session columns exist — called once, then cached
+  private async ensureSessionColumnsExist(): Promise<boolean> {
+    if (this.sessionColumnsExist === false) return false
+    if (this.sessionColumnsExist === true) return true
+
+    // First time — try a lightweight probe query
+    try {
+      const { error } = await supabase
+        .from('rooms')
+        .select('id')
+        .limit(1)
+
+      if (error && (error.code === '42P01' || error.code === 'PGRST205' || error.message?.includes('does not exist') || error.message?.includes('column'))) {
+        this.sessionColumnsExist = false
+        return false
+      }
+      this.sessionColumnsExist = true
+      return true
+    } catch {
+      this.sessionColumnsExist = false
       return false
     }
-
-    if (this.sessionColumnsExist === true) {
-      return true
-    }
-
-    // If check is already in progress, wait for it
-    if (this.sessionColumnsCheckPromise) {
-      return this.sessionColumnsCheckPromise
-    }
-
-    // Don't perform initial check - let the first actual query determine if columns exist
-    // This way we avoid an extra 406 request just for checking
-    // Instead, we'll detect it from the first real query and cache the result
-    return true // Assume columns exist initially, will be corrected on first error
   }
 
   async createOrUpdateSession(
@@ -92,7 +91,7 @@ class SupabaseSessionManager {
 
       // Try to update existing room session first
       // Try to update existing room session first (ONLY FOR HOST)
-      if (roomCode && userType === 'host' && await this.checkSessionColumnsExist()) {
+      if (roomCode && userType === 'host' && await this.ensureSessionColumnsExist()) {
         const { data: existingRoom, error: roomError } = await supabase
           .from('rooms')
           .select('id')
@@ -161,7 +160,7 @@ class SupabaseSessionManager {
       }
 
       // Check if session columns exist - if not, skip query entirely to avoid 406 errors
-      const columnsExist = await this.checkSessionColumnsExist()
+      const columnsExist = await this.ensureSessionColumnsExist()
       if (!columnsExist) {
         // Columns don't exist, return null without making request
         return null
@@ -283,7 +282,7 @@ class SupabaseSessionManager {
   async getSessionByRoom(roomCode: string, userType: 'host' | 'player'): Promise<GameSession | null> {
     try {
       // Check if session columns exist - if not, skip query entirely
-      const columnsExist = await this.checkSessionColumnsExist()
+      const columnsExist = await this.ensureSessionColumnsExist()
       if (!columnsExist) {
         return null
       }
