@@ -25,7 +25,7 @@ export default function WaitingRoomPage() {
   const params = useParams()
   const router = useRouter()
   const ArrowLeftIcon = useDirectionalIcon('arrow', 'left')
-  const roomCode = params.roomCode as string
+  const roomCode = (params.roomCode as string)?.toUpperCase()
   const { room, loading } = useRoom(roomCode)
   const [gameStarting, setGameStarting] = useState(false)
   const [forceCountdown, setForceCountdown] = useState(false)

@@ -56,50 +56,52 @@ async function ensureProfileWithRetry(
             const deviceGmtOffset = -(new Date().getTimezoneOffset() / 60);
 
             if (existing) {
-                if (!existing.timezone || existing.gmt_offset === null || existing.timezone !== deviceTimezone || Number(existing.gmt_offset) !== deviceGmtOffset) {
-                    console.log(`[Timezone Sync] Syncing timezone: ${deviceTimezone}, offset: ${deviceGmtOffset}...`);
-                    
-                    let matchedCountryId = existing.country_id || null;
-                    let stateId = existing.state_id || null;
-                    let cityId = existing.city_id || null;
-
-                    const { data: countryData } = await supabase
-                        .from('countries')
-                        .select('id')
-                        .contains('timezones', [{ zoneName: deviceTimezone }])
-                        .maybeSingle();
-
-                    if (countryData) {
-                        const newCountryId = countryData.id;
-                        if (existing.country_id && existing.country_id !== newCountryId) {
-                            stateId = null;
-                            cityId = null;
-                        }
-                        matchedCountryId = newCountryId;
-                    }
-
-                    const { error: updateErr } = await supabase
-                        .from("profiles")
-                        .update({ 
-                            timezone: deviceTimezone, 
-                            gmt_offset: deviceGmtOffset,
-                            country_id: matchedCountryId,
-                            state_id: stateId,
-                            city_id: cityId
-                        } as any)
-                        .eq("id", existing.id);
-                    
-                    if (!updateErr) {
-                        existing.timezone = deviceTimezone;
-                        existing.gmt_offset = deviceGmtOffset;
-                        existing.country_id = matchedCountryId;
-                        existing.state_id = stateId;
-                        existing.city_id = cityId;
-                    } else {
-                        console.error("[Timezone Sync] Failed to update timezone:", updateErr.message);
-                    }
-                }
                 onSuccess(existing)
+
+                if (!existing.timezone || existing.gmt_offset === null || existing.timezone !== deviceTimezone || Number(existing.gmt_offset) !== deviceGmtOffset) {
+                    console.log(`[Timezone Sync] Syncing timezone in background: ${deviceTimezone}, offset: ${deviceGmtOffset}...`);
+                    
+                    // Execute background timezone synchronization without blocking onSuccess
+                    (async () => {
+                        try {
+                            let matchedCountryId = existing.country_id || null;
+                            let stateId = existing.state_id || null;
+                            let cityId = existing.city_id || null;
+
+                            const { data: countryData } = await supabase
+                                .from('countries')
+                                .select('id')
+                                .contains('timezones', [{ zoneName: deviceTimezone }])
+                                .maybeSingle();
+
+                            if (countryData) {
+                                const newCountryId = countryData.id;
+                                if (existing.country_id && existing.country_id !== newCountryId) {
+                                    stateId = null;
+                                    cityId = null;
+                                }
+                                matchedCountryId = newCountryId;
+                            }
+
+                            const { error: updateErr } = await supabase
+                                .from("profiles")
+                                .update({ 
+                                    timezone: deviceTimezone, 
+                                    gmt_offset: deviceGmtOffset,
+                                    country_id: matchedCountryId,
+                                    state_id: stateId,
+                                    city_id: cityId
+                                } as any)
+                                .eq("id", existing.id);
+                            
+                            if (updateErr) {
+                                console.error("[Timezone Sync] Failed to update timezone in background:", updateErr.message);
+                            }
+                        } catch (bgError) {
+                            console.error("[Timezone Sync] Error in background timezone sync:", bgError);
+                        }
+                    })();
+                }
                 return
             }
 
