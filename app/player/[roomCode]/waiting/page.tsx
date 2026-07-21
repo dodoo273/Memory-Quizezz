@@ -44,6 +44,7 @@ export default function WaitingRoomPage() {
   const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
   const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
   const [showExitDialog, setShowExitDialog] = useState(false)
+  const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
 
   const headerRef = useRef<HTMLDivElement | null>(null)
@@ -356,6 +357,8 @@ export default function WaitingRoomPage() {
   }, [roomCode])
 
   const handleLeaveRoom = async () => {
+    if (isLeaving) return
+    setIsLeaving(true)
     isLeavingRef.current = true
     if (playerInfo) {
       try {
@@ -597,7 +600,7 @@ export default function WaitingRoomPage() {
                     <div className="flex justify-end">
                       <div className="relative pixel-button-container">
                         <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                        <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
+                        <AlertDialog open={showExitDialog} onOpenChange={(open) => { if (!isLeaving) setShowExitDialog(open) }}>
                           <AlertDialogTrigger asChild>
                             <Button
                               onClick={() => setShowExitDialog(true)}
@@ -636,10 +639,14 @@ export default function WaitingRoomPage() {
                               <div className="relative pixel-button-container w-full sm:w-auto">
                                 <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
                                 <AlertDialogAction
-                                  onClick={handleLeaveRoom}
-                                  className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
+                                  disabled={isLeaving}
+                                  onClick={(e) => {
+                                    e.preventDefault()
+                                    handleLeaveRoom()
+                                  }}
+                                  className={`relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px] disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none disabled:hover:scale-100 ${isLeaving ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
                                 >
-                                  {t('common.leave')}
+                                  {isLeaving ? "..." : t('common.leave')}
                                 </AlertDialogAction>
                               </div>
                             </AlertDialogFooter>

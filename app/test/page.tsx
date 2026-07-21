@@ -1377,8 +1377,7 @@ export default function StressTestPage() {
                     <DialogFooter className="flex gap-3 mt-6">
                         <button
                             onClick={() => setShowCleanupDialog(false)}
-                            disabled={isCleaningUp}
-                            className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all disabled:opacity-50"
+                            className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all"
                         >
                             {t("test.cancel")}
                         </button>
