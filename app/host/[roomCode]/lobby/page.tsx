@@ -138,6 +138,7 @@ function LobbyPageContent() {
 
   const [currentPage, setCurrentPage] = useState(0)
   const [showLeaveDialog, setShowLeaveDialog] = useState(false)
+  const [isLeavingLobby, setIsLeavingLobby] = useState(false)
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null)
   const [playerCountChanged, setPlayerCountChanged] = useState(false)
   const [playerLeft, setPlayerLeft] = useState(false)
@@ -590,6 +591,8 @@ function LobbyPageContent() {
   }
 
   const confirmLeave = async () => {
+    if (isLeavingLobby) return
+    setIsLeavingLobby(true)
     if (roomCode && hostId) {
       try {
         if (typeof window !== 'undefined') {
@@ -1627,15 +1630,26 @@ function LobbyPageContent() {
       </Dialog>
 
       {/* Leave Dialog */}
-      <Dialog open={showLeaveDialog} onOpenChange={setShowLeaveDialog}>
+      <Dialog open={showLeaveDialog} onOpenChange={(open) => { if (!isLeavingLobby) setShowLeaveDialog(open) }}>
         <DialogContent className="w-[95vw] max-w-md bg-transparent border-none p-0 [&>button:last-child]:hidden mx-auto">
           <div className="relative bg-linear-to-br from-blue-500 to-purple-600 rounded-lg border-4 border-black shadow-2xl p-4 sm:p-6 text-center">
             <AlertTriangle className="h-12 w-12 text-yellow-400 mx-auto mb-4" />
             <DialogTitle className="text-xl font-bold text-white mb-2">{t('lobby.leaveWarning')}</DialogTitle>
             <p className="text-white/80 text-sm mb-6">{t('lobby.leaveWarningDesc')}</p>
             <div className="flex gap-4 justify-center">
-              <button onClick={cancelLeave} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t("common.cancel")}</button>
-              <button onClick={confirmLeave} className="bg-red-500 hover:bg-red-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t("common.leave")}</button>
+              <button
+                onClick={cancelLeave}
+                className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold"
+              >
+                {t("common.cancel")}
+              </button>
+              <button
+                onClick={confirmLeave}
+                disabled={isLeavingLobby}
+                className={`bg-red-500 hover:bg-red-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${isLeavingLobby ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
+              >
+                {isLeavingLobby ? "..." : t("common.leave")}
+              </button>
             </div>
           </div>
         </DialogContent>
@@ -1651,8 +1665,18 @@ function LobbyPageContent() {
               {t('lobby.confirmKick')} <span className="font-bold break-all">{playerToKick?.nickname?.toUpperCase()}</span>?
             </p>
             <div className="flex gap-4 justify-center">
-              <button onClick={() => setShowKickDialog(false)} className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.cancel')}</button>
-              <button onClick={confirmKickPlayer} className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold">{t('common.kick')}</button>
+              <button
+                onClick={() => setShowKickDialog(false)}
+                className="bg-gray-500 hover:bg-gray-600 border-2 border-black rounded-lg text-white px-6 py-2 font-bold"
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                onClick={confirmKickPlayer}
+                className="bg-red-700 hover:bg-red-800 border-2 border-black rounded-lg text-white px-6 py-2 font-bold"
+              >
+                {t('common.kick')}
+              </button>
             </div>
           </div>
         </DialogContent>

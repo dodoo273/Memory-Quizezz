@@ -1377,17 +1377,16 @@ export default function StressTestPage() {
                     <DialogFooter className="flex gap-3 mt-6">
                         <button
                             onClick={() => setShowCleanupDialog(false)}
-                            disabled={isCleaningUp}
-                            className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all disabled:opacity-50"
+                            className="flex-1 bg-black/40 border-2 border-white/20 text-white font-bold pixel-font py-2 rounded-lg hover:bg-white/10 transition-all"
                         >
                             {t("test.cancel")}
                         </button>
                         <button
                             onClick={cleanupUsers}
                             disabled={isCleaningUp}
-                            className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all disabled:opacity-50"
+                            className="flex-1 bg-gradient-to-br from-red-500 to-red-700 border-2 border-black text-white font-bold pixel-font py-2 rounded-lg hover:opacity-90 transition-all"
                         >
-                            {isCleaningUp ? t("test.purging") : t("test.confirm_purge")}
+                            {t("test.confirm_purge")}
                         </button>
                     </DialogFooter>
                 </DialogContent>

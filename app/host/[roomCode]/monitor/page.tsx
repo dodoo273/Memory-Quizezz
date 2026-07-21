@@ -36,6 +36,7 @@ function MonitorPageContent() {
   const [showTimeWarning, setShowTimeWarning] = useState(false)
   const [timeUpHandled, setTimeUpHandled] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
+  const [isEndingGame, setIsEndingGame] = useState(false)
   const [isHost, setIsHost] = useState(false)
   const [isHostDetected, setIsHostDetected] = useState(false)
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
@@ -438,7 +439,8 @@ function MonitorPageContent() {
   }, [room, isHost, redirecting, lastVerifiedCompletion, roomCode])
 
   const endGame = async () => {
-    if (!roomCode) return
+    if (!roomCode || isEndingGame) return
+    setIsEndingGame(true)
 
     console.log('[Monitor] End game button clicked...')
     void finishGame('manualEnd')
@@ -562,7 +564,16 @@ function MonitorPageContent() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="bg-slate-800 text-white border-slate-600 hover:bg-slate-700 hover:text-white">{t('monitor.endGameCancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={endGame} className="bg-red-600 hover:bg-red-700 text-white border-none">{t('monitor.endGameConfirm')}</AlertDialogAction>
+                    <AlertDialogAction
+                      disabled={isEndingGame}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        endGame()
+                      }}
+                      className={`bg-red-600 hover:bg-red-700 text-white border-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${isEndingGame ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
+                    >
+                      {isEndingGame ? "..." : t('monitor.endGameConfirm')}
+                    </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
@@ -606,7 +617,16 @@ function MonitorPageContent() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel className="bg-slate-800 text-white border-slate-600 hover:bg-slate-700 hover:text-white">{t('monitor.endGameCancel')}</AlertDialogCancel>
-                    <AlertDialogAction onClick={endGame} className="bg-red-600 hover:bg-red-700 text-white border-none">{t('monitor.endGameConfirm')}</AlertDialogAction>
+                    <AlertDialogAction
+                      disabled={isEndingGame}
+                      onClick={(e) => {
+                        e.preventDefault()
+                        endGame()
+                      }}
+                      className={`bg-red-600 hover:bg-red-700 text-white border-none disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none ${isEndingGame ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
+                    >
+                      {isEndingGame ? "..." : t('monitor.endGameConfirm')}
+                    </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>

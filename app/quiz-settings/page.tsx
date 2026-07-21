@@ -175,6 +175,9 @@ function QuizSettingsPageContent() {
 
   const confirmBack = async () => {
     setIsDeleting(true)
+    setShowBackDialog(true)
+
+    await new Promise(resolve => setTimeout(resolve, 800))
 
     try {
       const sessionId = sessionManager.getSessionIdFromStorage()
@@ -511,14 +514,10 @@ function QuizSettingsPageContent() {
                     <Button
                       onClick={handleSettingsComplete}
                       disabled={isCreatingRoom || isLoadingQuiz}
-                      className="relative w-full bg-gradient-to-br from-green-500 to-emerald-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-green-400 hover:to-emerald-400 transform hover:scale-105 transition-all duration-200 font-bold disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 min-h-[40px] sm:min-h-[44px]"
+                      className="relative w-full bg-gradient-to-br from-green-500 to-emerald-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-green-400 hover:to-emerald-400 transform hover:scale-105 transition-all duration-200 font-bold disabled:hover:scale-100 min-h-[40px] sm:min-h-[44px]"
                     >
                       <span className="pixel-font text-[10px] sm:text-xs">
-                        {isLoadingQuiz
-                          ? (t('common.loading') || "LOADING...")
-                          : isCreatingRoom
-                            ? t('quizSettings.creating')
-                            : t('quizSettings.createRoom')}
+                        {t('quizSettings.createRoom')}
                       </span>
                     </Button>
                   </div>
@@ -530,7 +529,7 @@ function QuizSettingsPageContent() {
       </div>
 
       {/* Confirm Back Dialog */}
-      <Dialog open={showBackDialog} onOpenChange={setShowBackDialog}>
+      <Dialog open={showBackDialog} onOpenChange={(open) => { if (!isDeleting) setShowBackDialog(open) }}>
         <DialogContent className="max-w-md bg-transparent border-none p-0 z-50 [&>button:last-child]:hidden">
           <div className="relative pixel-dialog-container">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -563,10 +562,10 @@ function QuizSettingsPageContent() {
                   <Button
                     onClick={confirmBack}
                     disabled={isDeleting}
-                    className="relative bg-gradient-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-gradient-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className={`relative bg-gradient-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-gradient-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-6 py-2 disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none disabled:hover:scale-100 ${isDeleting ? 'opacity-50 cursor-not-allowed pointer-events-none' : ''}`}
                   >
                     <span className="pixel-font-sm">
-                      {isDeleting ? t('common.deleting') : t('quizSettings.delete')}
+                      {isDeleting ? "..." : t('quizSettings.delete')}
                     </span>
                   </Button>
                 </div>
