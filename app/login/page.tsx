@@ -272,31 +272,22 @@ export default function LoginPage() {
                       onClick={handleGoogleLogin}
                       disabled={isGoogleLoading}
                       aria-label="Sign in with Google"
-                      className="group relative w-full h-12 sm:h-14 rounded-2xl bg-gradient-to-r from-[#ff512f] via-[#ff7043] to-[#dd2476] text-white border-2 sm:border-4 border-black shadow-[0_10px_30px_-5px_rgba(255,112,67,0.65)] hover:shadow-[0_18px_40px_-8px_rgba(221,36,118,0.75)] transition-all duration-300 pixel-button-host focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none overflow-hidden"
+                      className="group relative w-full h-12 sm:h-14 rounded-2xl bg-gradient-to-r from-[#ff512f] via-[#ff7043] to-[#dd2476] text-white border-2 sm:border-4 border-black shadow-[0_10px_30px_-5px_rgba(255,112,67,0.65)] hover:shadow-[0_18px_40px_-8px_rgba(221,36,118,0.75)] transition-all duration-300 pixel-button-host focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:filter disabled:grayscale-[30%] disabled:brightness-75 disabled:pointer-events-none overflow-hidden"
                     >
-                      {isGoogleLoading ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-5 h-5 sm:w-6 sm:h-6 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-lg sm:text-xl font-bold">{t('common.loading')}</span>
-                        </div>
-                      ) : (
-                        <>
-                          <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.25),rgba(255,255,255,0)_45%)]" />
-                          <div className="relative flex items-center justify-center gap-3 sm:gap-4">
-                            <span className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 text-black shadow-inner ring-1 ring-black/10 group-hover:scale-105 transition-transform">
-                              <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" aria-hidden="true">
-                                <path fill="#EA4335" d="M12 11.9v3.84h5.39c-.24 1.23-1.62 3.6-5.39 3.6-3.25 0-5.9-2.7-5.9-6.04S8.75 7.26 12 7.26c1.85 0 3.09.79 3.79 1.47l2.58-2.49C17.06 4.8 14.76 3.9 12 3.9 6.96 3.9 2.9 7.96 2.9 13s4.06 9.1 9.1 9.1c5.25 0 8.7-3.68 8.7-8.86 0-.6-.06-1-.13-1.44H12z" />
-                                <path fill="#4285F4" d="M3.53 8.97l3.16 2.32C7.41 9.1 9.49 7.26 12 7.26c1.85 0 3.09.79 3.79 1.47l2.58-2.49C17.06 4.8 14.76 3.9 12 3.9 8.48 3.9 5.42 5.89 3.53 8.97z" />
-                                <path fill="#FBBC05" d="M12 22.1c2.94 0 5.42-.97 7.23-2.65l-3.43-2.67c-.93.63-2.13 1.07-3.8 1.07-3.03 0-5.59-2.04-6.51-4.81l-3.19 2.46C4.26 19.44 7.83 22.1 12 22.1z" />
-                                <path fill="#34A853" d="M5.69 13.04c-.21-.63-.32-1.3-.32-2 0-.7.11-1.37.32-2L2.5 6.58C1.79 8 1.4 9.57 1.4 11.26s.39 3.26 1.1 4.68l3.19-2.9z" />
-                              </svg>
-                            </span>
-                            <span className="text-xs sm:text-sm font-extrabold tracking-tight drop-shadow-[0_1px_0_rgba(0,0,0,0.35)] pixel-font">
-                              {t('login.signInWithGoogle')}
-                            </span>
-                          </div>
-                        </>
-                      )}
+                      <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.25),rgba(255,255,255,0)_45%)]" />
+                      <div className="relative flex items-center justify-center gap-3 sm:gap-4">
+                        <span className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/95 text-black shadow-inner ring-1 ring-black/10 group-hover:scale-105 transition-transform">
+                          <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill="#EA4335" d="M12 11.9v3.84h5.39c-.24 1.23-1.62 3.6-5.39 3.6-3.25 0-5.9-2.7-5.9-6.04S8.75 7.26 12 7.26c1.85 0 3.09.79 3.79 1.47l2.58-2.49C17.06 4.8 14.76 3.9 12 3.9 6.96 3.9 2.9 7.96 2.9 13s4.06 9.1 9.1 9.1c5.25 0 8.7-3.68 8.7-8.86 0-.6-.06-1-.13-1.44H12z" />
+                            <path fill="#4285F4" d="M3.53 8.97l3.16 2.32C7.41 9.1 9.49 7.26 12 7.26c1.85 0 3.09.79 3.79 1.47l2.58-2.49C17.06 4.8 14.76 3.9 12 3.9 8.48 3.9 5.42 5.89 3.53 8.97z" />
+                            <path fill="#FBBC05" d="M12 22.1c2.94 0 5.42-.97 7.23-2.65l-3.43-2.67c-.93.63-2.13 1.07-3.8 1.07-3.03 0-5.59-2.04-6.51-4.81l-3.19 2.46C4.26 19.44 7.83 22.1 12 22.1z" />
+                            <path fill="#34A853" d="M5.69 13.04c-.21-.63-.32-1.3-.32-2 0-.7.11-1.37.32-2L2.5 6.58C1.79 8 1.4 9.57 1.4 11.26s.39 3.26 1.1 4.68l3.19-2.9z" />
+                          </svg>
+                        </span>
+                        <span className="text-xs sm:text-sm font-extrabold tracking-tight drop-shadow-[0_1px_0_rgba(0,0,0,0.35)] pixel-font">
+                          {t('login.signInWithGoogle')}
+                        </span>
+                      </div>
                     </Button>
                   </div>
                 </div>
@@ -383,18 +374,11 @@ export default function LoginPage() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="relative w-full h-12 sm:h-14 bg-gradient-to-br from-green-500 to-emerald-500 border-2 sm:border-4 border-black rounded-lg shadow-2xl font-bold text-white text-lg sm:text-xl pixel-button-host transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+                      className="relative w-full h-12 sm:h-14 bg-gradient-to-br from-green-500 to-emerald-500 border-2 sm:border-4 border-black rounded-lg shadow-2xl font-bold text-white text-lg sm:text-xl pixel-button-host transform hover:scale-105 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none disabled:filter disabled:grayscale-[30%] disabled:brightness-75 disabled:pointer-events-none"
                     >
-                      {isLoading ? (
-                        <div className="flex items-center gap-2">
-                          <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
-                          <span className="text-xs sm:text-sm font-bold pixel-font">{t('common.loading')}</span>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center gap-2 sm:gap-4">
-                          <span className="text-sm sm:text-base font-bold pixel-font">{t('menu.login')}</span>
-                        </div>
-                      )}
+                      <div className="flex items-center justify-center gap-2 sm:gap-4">
+                        <span className="text-sm sm:text-base font-bold pixel-font">{t('menu.login')}</span>
+                      </div>
                     </Button>
                   </div>
 

@@ -2148,6 +2148,29 @@ html[dir="rtl"] * {
   transform: none;
 }
 
+/* Standardized disabled state: dim the ENTIRE button container including shadow */
+.pixel-button-container:has(> button:disabled) {
+  opacity: 0.4 !important;
+  filter: grayscale(50%) brightness(0.6) !important;
+  pointer-events: none !important;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
+.pixel-button-container:has(> button:disabled) .pixel-button-shadow {
+  opacity: 0 !important;
+}
+
+/* Global disabled button visual for ALL buttons */
+button:disabled {
+  opacity: 0.4 !important;
+  filter: grayscale(50%) brightness(0.6) !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+  transition: opacity 0.15s ease, filter 0.15s ease;
+}
+
 /* Page transition wrapper - no animations, just smooth rendering */
 .page-transition-wrapper {
   position: relative;

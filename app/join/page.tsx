@@ -96,7 +96,7 @@ function JoinPageContent() {
           if (player.id) setPlayerId(player.id)
           if (!selectedAvatar && player.avatar) setSelectedAvatar(player.avatar)
         }
-      } catch {}
+      } catch { }
     }
   }, []) // run once on mount — fire and forget, no blocking
 

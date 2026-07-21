@@ -588,7 +588,7 @@ function LeaderboardHostPageContent() {
             }}
             aria-label="Restart"
           >
-            <RotateCw className={`h-4 w-4 text-white ${isRestarting ? 'animate-spin' : ''}`} />
+            <RotateCw className="h-4 w-4 text-white" />
           </button>
 
           {/* Stats */}
