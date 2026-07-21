@@ -491,7 +491,7 @@ function LobbyPageContent() {
         const memberId = member.user_id || member.id
         const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
         const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || currentOrigin).replace(/\/$/, '')
-        const playerWaitingUrl = roomCode ? `${siteOrigin}/player/${roomCode}/waiting` : ''
+        const playerWaitingUrl = roomCode ? `${siteOrigin}/join/${roomCode}` : ''
 
         return {
           user_id: memberId,
@@ -802,7 +802,7 @@ function LobbyPageContent() {
 
   const currentOrigin = typeof window !== 'undefined' ? window.location.origin : ''
   const siteOrigin = (process.env.NEXT_PUBLIC_SITE_URL || currentOrigin).replace(/\/$/, '')
-  const shareUrl = roomCode && siteOrigin ? `${siteOrigin}/player/${roomCode}/waiting` : ""
+  const shareUrl = roomCode && siteOrigin ? `${siteOrigin}/join/${roomCode}` : ""
   const joinUrl = shareUrl
 
   useEffect(() => {

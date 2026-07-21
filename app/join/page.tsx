@@ -144,12 +144,10 @@ function JoinPageContent() {
     setIsJoining(true)
 
     try {
-      // Fetch room and profileId in parallel
+      // Fetch room (profileId is already available locally via userProfile?.id)
       const [room, profileId] = await Promise.all([
         roomManager.getRoom(activeCode),
-        (isAuthenticated && userProfile?.email)
-          ? roomManager.getProfileIdByEmail(userProfile.email)
-          : Promise.resolve(null)
+        Promise.resolve(userProfile?.id || null)
       ])
 
       if (!room) {

@@ -12,7 +12,7 @@ export async function middleware(request: NextRequest) {
     const parts = url.pathname.split('/').filter(Boolean)
     const code = parts[1]
     if (code) {
-      return NextResponse.rewrite(new URL(`/join?room=${code}`, request.url))
+      return NextResponse.redirect(new URL(`/join?room=${code}`, request.url))
     }
   }
 
