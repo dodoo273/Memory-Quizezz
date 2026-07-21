@@ -52,17 +52,37 @@ export default function WaitingRoomPage() {
   const titleRef = useRef<HTMLDivElement | null>(null)
   const [compactHeader, setCompactHeader] = useState(false)
 
-  // Restore player info from Supabase session on page load/refresh
+  // Restore player info from localStorage (fast, synchronous) then fallback to session DB
   useEffect(() => {
     const restorePlayerInfo = async () => {
       if (isLeavingRef.current) return
-      try {
-        // Try to get session from Supabase
-        const sessionId = sessionManager.getSessionIdFromStorage()
 
+      // 1. Try localStorage first — instant, no DB queries
+      if (typeof window !== 'undefined') {
+        try {
+          const storedPlayer = localStorage.getItem("currentPlayer")
+          if (storedPlayer) {
+            const player = JSON.parse(storedPlayer)
+            if (player.roomCode === roomCode && player.id && player.nickname) {
+              const playerData = {
+                nickname: player.nickname,
+                avatar: player.avatar,
+                playerId: player.id,
+              }
+              if (isLeavingRef.current) return
+              setPlayerInfo(playerData)
+              playerInfoRef.current = playerData
+              return
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Fallback to Supabase session (slower — queries rooms table)
+      try {
+        const sessionId = sessionManager.getSessionIdFromStorage()
         if (sessionId) {
           const sessionData = await sessionManager.getSessionData(sessionId)
-
           if (sessionData && sessionData.user_type === 'player' && sessionData.room_code === roomCode) {
             const playerData = {
               nickname: sessionData.user_data.nickname,
@@ -75,40 +95,13 @@ export default function WaitingRoomPage() {
             return
           }
         }
-
-        // Fallback to localStorage if Supabase session not found
-        if (typeof window !== 'undefined') {
-          const storedPlayer = localStorage.getItem("currentPlayer")
-
-          if (storedPlayer) {
-            try {
-              const player = JSON.parse(storedPlayer)
-
-              if (player.roomCode === roomCode) {
-                const playerData = {
-                  nickname: player.nickname,
-                  avatar: player.avatar,
-                  playerId: player.id,
-                }
-                if (isLeavingRef.current) return
-                setPlayerInfo(playerData)
-                playerInfoRef.current = playerData
-                return
-              }
-            } catch (error) {
-              console.error("[WaitingRoom] Error parsing stored player info:", error)
-            }
-          }
-        }
-
-        // If still no valid player info found, redirect to join page
-        if (isLeavingRef.current) return
-        router.push(`/join?room=${roomCode}`)
-      } catch (error) {
-        console.error("[WaitingRoom] Error restoring player info:", error)
-        if (isLeavingRef.current) return
-        router.push(`/join?room=${roomCode}`)
+      } catch (err) {
+        console.warn("[WaitingRoom] Session DB restore failed:", err)
       }
+
+      // 3. No valid player info found — redirect to join page
+      if (isLeavingRef.current) return
+      router.push(`/join?room=${roomCode}`)
     }
 
     restorePlayerInfo()
@@ -173,12 +166,10 @@ export default function WaitingRoomPage() {
     kickChannel.onmessage = (event) => {
       const currentPlayerInfo = playerInfoRef.current
       if (event.data.type === 'player-kicked' && event.data.playerId === currentPlayerInfo?.playerId) {
-        // Clear session and redirect immediately
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        // Langsung redirect ke homepage tanpa dialog
         window.location.href = "/"
       }
     }
@@ -193,19 +184,6 @@ export default function WaitingRoomPage() {
         router.push("/join?message=host-left")
       }
     }
-
-    const checkCountdownImmediately = async () => {
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (currentRoom?.status === "countdown") {
-          setForceCountdown(true)
-        }
-      } catch (error) {
-        console.error("[WaitingRoom] Error in immediate countdown check:", error)
-      }
-    }
-
-    checkCountdownImmediately()
 
     const handleCountdownDetected = (event: CustomEvent) => {
       setForceCountdown(true)
@@ -283,37 +261,8 @@ export default function WaitingRoomPage() {
     }
   }, [room, playerInfo, roomCode])
 
-  // Detect when host deletes the room (cross-device support via polling)
-  useEffect(() => {
-    if (!roomCode || !playerInfo) return
-
-    let hasRedirected = false
-
-    const checkRoomExists = async () => {
-      if (hasRedirected) return
-
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (!currentRoom && !hasRedirected) {
-          hasRedirected = true
-          console.log('[WaitingRoom] Room no longer exists, host may have left')
-          sessionManager.clearSession().catch(console.error)
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem("currentPlayer")
-          }
-          router.push("/join?message=host-left")
-        }
-      } catch (error) {
-        console.error('[WaitingRoom] Error checking room existence:', error)
-      }
-    }
-
-    const pollInterval = setInterval(checkRoomExists, 3000)
-
-    return () => {
-      clearInterval(pollInterval)
-    }
-  }, [roomCode, playerInfo])
+  // Detect when host deletes the room — useRoom subscription handles this via realtime
+  // No separate polling needed; if room becomes null from useRoom, the UI handles it
 
   // Automatically leave room if the player closes the tab or navigates away while in waiting status
   useEffect(() => {

@@ -3,6 +3,30 @@
 import { useState, useEffect, useRef } from "react"
 import { roomManager, type Room } from "@/lib/room-manager"
 
+function hasRoomChanged(prev: Room | null, next: Room | null): boolean {
+  if (!prev || !next) return true
+  if (prev.status !== next.status) return true
+  if (prev.countdownStartTime !== next.countdownStartTime) return true
+  if (prev.gameStarted !== next.gameStarted) return true
+  if (prev.players?.length !== next.players?.length) return true
+  if (JSON.stringify(prev.settings) !== JSON.stringify(next.settings)) return true
+
+  // Lightweight player comparison: only check id + score + progress fields
+  const prevIds = prev.players?.map(p => p.id).sort().join(',')
+  const nextIds = next.players?.map(p => p.id).sort().join(',')
+  if (prevIds !== nextIds) return true
+
+  const prevProgress = prev.players?.map(p =>
+    `${p.id}:${p.quizScore}:${p.questionsAnswered}:${p.currentQuestion}:${p.correctAnswers}:${p.phase}`
+  ).sort().join('|')
+  const nextProgress = next.players?.map(p =>
+    `${p.id}:${p.quizScore}:${p.questionsAnswered}:${p.currentQuestion}:${p.correctAnswers}:${p.phase}`
+  ).sort().join('|')
+  if (prevProgress !== nextProgress) return true
+
+  return false
+}
+
 export function useRoom(roomCode: string | null) {
   const [room, setRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
@@ -19,33 +43,33 @@ export function useRoom(roomCode: string | null) {
 
     setLoading(true)
 
-    // Load room immediately without delay
+    // Load room immediately — single fetch, subscribe() will NOT double-fetch
     const loadRoom = async () => {
       try {
         const initialRoom = await roomManager.getRoom(roomCode)
-        setRoom(initialRoom)
-        roomRef.current = initialRoom
+        if (initialRoom) {
+          setRoom(initialRoom)
+          roomRef.current = initialRoom
+        }
         setLoading(false)
       } catch (error) {
         setLoading(false)
       }
     }
 
-    // Load immediately first
     loadRoom()
 
     // Subscribe to updates using Supabase realtime
+    // subscribe() does NOT call getRoom() internally — it uses cached data
     let unsubscribe: (() => void) | null = null
 
     const setupSubscription = async () => {
       try {
         unsubscribe = await roomManager.subscribe(roomCode, (updatedRoom) => {
-          // Compare with previous room to ensure we're actually updating
           const previousRoom = roomRef.current
 
-          // Monotonic merge: never roll back to older progress or status (Enterprise Pattern)
+          // Monotonic merge: never roll back to older progress or status
           if (previousRoom && updatedRoom) {
-            // 1. Keep status progression - once countdown/quiz starts, don't go back to 'waiting'
             const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
             const prevOrder = statusOrder[previousRoom.status] || 0
             const nextOrder = statusOrder[updatedRoom.status] || 0
@@ -55,13 +79,11 @@ export function useRoom(roomCode: string | null) {
               updatedRoom.gameStarted = previousRoom.gameStarted
             }
 
-            // 2. Keep countdownStartTime if it's already set (prevents flicker)
             if (previousRoom.countdownStartTime && !updatedRoom.countdownStartTime) {
               updatedRoom.countdownStartTime = previousRoom.countdownStartTime
               updatedRoom.countdownDuration = previousRoom.countdownDuration || 10
             }
 
-            // 3. Keep monotonic player progress
             if (previousRoom.players && updatedRoom.players) {
               updatedRoom.players = updatedRoom.players.map(newPlayer => {
                 const oldPlayer = previousRoom.players?.find(p => p.id === newPlayer.id)
@@ -80,40 +102,7 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
-          const settingsChanged = JSON.stringify(previousRoom?.settings) !== JSON.stringify(updatedRoom?.settings)
-
-          const hasChanged = !previousRoom || !updatedRoom ||
-            previousRoom.players?.length !== updatedRoom.players?.length ||
-            JSON.stringify(previousRoom.players?.map(p => p.id).sort()) !==
-            JSON.stringify(updatedRoom.players?.map(p => p.id).sort()) ||
-            previousRoom.status !== updatedRoom.status ||
-            previousRoom.countdownStartTime !== updatedRoom.countdownStartTime ||
-            previousRoom.gameStarted !== updatedRoom.gameStarted ||
-            settingsChanged ||
-            // Check for score/progress changes (include realtime fields so UI updates when only those change)
-            JSON.stringify(previousRoom.players?.map(p => ({
-              id: p.id,
-              quizScore: p.quizScore,
-              memoryScore: p.memoryScore,
-              questionsAnswered: p.questionsAnswered,
-              currentQuestion: p.currentQuestion,
-              phase: p.phase,
-              correctAnswers: p.correctAnswers,
-              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
-            })).sort((a, b) => a.id.localeCompare(b.id))) !==
-            JSON.stringify(updatedRoom.players?.map(p => ({
-              id: p.id,
-              quizScore: p.quizScore,
-              memoryScore: p.memoryScore,
-              questionsAnswered: p.questionsAnswered,
-              currentQuestion: p.currentQuestion,
-              phase: p.phase,
-              correctAnswers: p.correctAnswers,
-              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
-            })).sort((a, b) => a.id.localeCompare(b.id)))
-
-          if (hasChanged && updatedRoom) {
-
+          if (hasRoomChanged(previousRoom, updatedRoom) && updatedRoom) {
             setRoom(updatedRoom)
             roomRef.current = updatedRoom
             setIsConnected(true)
@@ -126,14 +115,14 @@ export function useRoom(roomCode: string | null) {
 
     setupSubscription()
 
-    // 🚀 Polling as failsafe - only apply if data has HIGHER progress (prevent stale overwrites)
+    // Failsafe polling — only apply if data has HIGHER progress
     const pollInterval = setInterval(async () => {
       try {
         const polledRoom = await roomManager.getRoom(roomCode)
         if (polledRoom) {
           const previousRoom = roomRef.current
 
-          // Monotonic merge for polling (failsafe)
+          // Monotonic merge for polling
           if (previousRoom && polledRoom) {
             const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
             const prevOrder = statusOrder[previousRoom.status] || 0
@@ -167,35 +156,7 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
-          const settingsChanged = JSON.stringify(previousRoom?.settings) !== JSON.stringify(polledRoom?.settings)
-
-          const hasChanged = !previousRoom || !polledRoom ||
-            previousRoom.players?.length !== polledRoom.players?.length ||
-            // Multi-criteria change detection (International Best Practice)
-            previousRoom.status !== polledRoom.status ||
-            previousRoom.countdownStartTime !== polledRoom.countdownStartTime ||
-            previousRoom.gameStarted !== polledRoom.gameStarted ||
-            settingsChanged ||
-            JSON.stringify(previousRoom.players?.map(p => ({
-              id: p.id,
-              quizScore: p.quizScore,
-              questionsAnswered: p.questionsAnswered,
-              currentQuestion: p.currentQuestion,
-              phase: p.phase,
-              correctAnswers: p.correctAnswers,
-              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
-            })).sort((a, b) => a.id.localeCompare(b.id))) !==
-            JSON.stringify(polledRoom.players?.map(p => ({
-              id: p.id,
-              quizScore: p.quizScore,
-              questionsAnswered: p.questionsAnswered,
-              currentQuestion: p.currentQuestion,
-              phase: p.phase,
-              correctAnswers: p.correctAnswers,
-              answersCount: Array.isArray(p.answers) ? p.answers.length : 0
-            })).sort((a, b) => a.id.localeCompare(b.id)))
-
-          if (hasChanged) {
+          if (hasRoomChanged(previousRoom, polledRoom)) {
             setRoom(polledRoom)
             roomRef.current = polledRoom
             setIsConnected(true)
@@ -204,7 +165,7 @@ export function useRoom(roomCode: string | null) {
       } catch (err) {
         console.error('[useRoom] Polling error:', err)
       }
-    }, 2000)
+    }, 3000)
 
     // Listen to visibilitychange to fetch latest data on wake up/foreground
     const handleVisibilityChange = () => {
