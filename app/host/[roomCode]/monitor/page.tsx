@@ -41,7 +41,6 @@ function MonitorPageContent() {
   const [lastVerifiedCompletion, setLastVerifiedCompletion] = useState(false)
   const { room, loading } = useRoom(roomCode || "")
 
-  const HOST_COMPLETION_DELAY = 5000
   const finishInProgressRef = useRef(false)
   const isRTL = i18n.language === 'ar' || i18n.language?.startsWith('ar-')
   const shouldCompactEndGameLabel = viewportWidth > 0 && (viewportWidth < 380 || (isRTL && viewportWidth < 430))
@@ -64,45 +63,27 @@ function MonitorPageContent() {
 
     console.log(`[Monitor] finishGame triggered: ${reason}`)
 
+    // Fire-and-forget: broadcast game-end event (don't block redirect)
     const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
     const gameEndChannel = client.channel(`game-end-${roomCode}`)
-
-    const broadcastPromise = new Promise<void>((resolve) => {
-      let timeoutId: NodeJS.Timeout
-
-      const cleanup = () => {
-        clearTimeout(timeoutId)
-        try { client.removeChannel(gameEndChannel) } catch (e) { }
-        resolve()
+    gameEndChannel.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        gameEndChannel.send({
+          type: 'broadcast',
+          event: 'game-ended',
+          payload: { roomCode, timestamp: Date.now() }
+        }).finally(() => {
+          try { client.removeChannel(gameEndChannel) } catch (e) { }
+        })
       }
-
-      // Beri waktu maksimal 800ms untuk broadcast agar tidak menghambat
-      timeoutId = setTimeout(cleanup, 800)
-
-      gameEndChannel.subscribe((status) => {
-        if (status === 'SUBSCRIBED') {
-          gameEndChannel.send({
-            type: 'broadcast',
-            event: 'game-ended',
-            payload: { roomCode, timestamp: Date.now() }
-          }).finally(cleanup)
-        }
-      })
     })
 
-    const updatePromise = roomManager.updateGameStatus(roomCode, "finished")
+    // Fire-and-forget: update game status in background (don't block redirect)
+    roomManager.updateGameStatus(roomCode, "finished")
       .catch((error) => console.error(`[Monitor] Error updating game status (${reason}):`, error))
 
-    // Beri batas waktu maksimal 3 detik keseluruhan agar tidak hang
-    const maxWaitPromise = new Promise(resolve => setTimeout(resolve, 3000))
-
-    await Promise.race([
-      Promise.allSettled([broadcastPromise, updatePromise]),
-      maxWaitPromise
-    ])
-
-    console.log(`[Monitor] finishGame background tasks completed or timed out: ${reason}`)
-
+    // Redirect immediately — don't wait for background tasks
+    console.log(`[Monitor] Redirecting to leaderboard: ${reason}`)
     try {
       router.push(`/host/leaderboard?roomCode=${roomCode}`)
     } catch (error) {
@@ -319,10 +300,8 @@ function MonitorPageContent() {
           console.log('[Monitor] 🎮 Polling detected all players completed! Delaying game end to show 5/5...')
 
           setLastVerifiedCompletion(true)
-          setTimeout(() => {
-            setRedirecting(true)
-            void finishGame('pollingComplete')
-          }, 2000)
+          setRedirecting(true)
+          void finishGame('pollingComplete')
         }
       } catch (error) {
         console.error('[Monitor] Error in player completion polling:', error)
@@ -404,88 +383,38 @@ function MonitorPageContent() {
 
       if (allPlayersCompleted) {
         console.log('[Monitor] 🏁 All players completed! Starting final sync...')
-        const verifyAndForceFinish = async (attempt = 1, maxAttempts = 3) => {
+        const verifyAndForceFinish = async () => {
           if (!roomCode) return
           try {
-            const delay = attempt === 1 ? 50 : attempt === 2 ? 100 : 150
-            await new Promise(resolve => setTimeout(resolve, delay))
-
+            // Fire-and-forget: force finish any incomplete players in background
             const verifiedRoom = await roomManager.getRoom(roomCode!)
-
-            if (!verifiedRoom) {
-              console.error("[Monitor] Verification failed: room not found")
-              if (attempt < maxAttempts) {
-                return verifyAndForceFinish(attempt + 1, maxAttempts)
-              }
-              setRedirecting(false)
-              setLastVerifiedCompletion(false)
-              return
-            }
-
-            const playersToForceFinish = verifiedRoom.players.filter(
-              (p) => !p.isHost && !hasCompletedAllQuizQuestions(p, verifiedRoom)
-            )
-
-            const forceFinishPromises = playersToForceFinish.map(async (player) => {
-              const currentScore = player.quizScore || 0
-              return roomManager.markPlayerFinished(
-                roomCode!,
-                player.id,
-                currentScore,
-                getAnsweredQuestionCount(player),
-                player.correctAnswers
+            if (verifiedRoom) {
+              const playersToForceFinish = verifiedRoom.players.filter(
+                (p) => !p.isHost && !hasCompletedAllQuizQuestions(p, verifiedRoom)
               )
-            })
-
-            const results = await Promise.all(forceFinishPromises)
-            const allSucceeded = results.every(result => result === true)
-
-            if (!allSucceeded) {
-              console.warn("[Monitor] Some force finish updates failed, but continuing...")
+              playersToForceFinish.forEach((player) => {
+                const currentScore = player.quizScore || 0
+                roomManager.markPlayerFinished(
+                  roomCode!,
+                  player.id,
+                  currentScore,
+                  getAnsweredQuestionCount(player),
+                  player.correctAnswers
+                ).catch(e => console.warn('[Monitor] Force finish failed:', e))
+              })
             }
 
-            await new Promise(resolve => setTimeout(resolve, 100))
-            const finalRoom = await roomManager.getRoom(roomCode!)
-
-            if (!finalRoom) {
-              console.error("[Monitor] Could not verify final room state")
-              if (attempt < maxAttempts) {
-                return verifyAndForceFinish(attempt + 1, maxAttempts)
-              }
-              setRedirecting(false)
-              setLastVerifiedCompletion(false)
-              return
-            }
-
-            const allCompleted = finalRoom.players
-              .filter(p => !p.isHost)
-              .every(p => (p.questionsAnswered || 0) >= totalQuestions)
-
-            if (!allCompleted && attempt < maxAttempts) {
-              return verifyAndForceFinish(attempt + 1, maxAttempts)
-            }
-
-            setLastVerifiedCompletion(true)
-            setRedirecting(true)
-
-            console.log('[Monitor] Final verification complete. Ending game...')
+            console.log('[Monitor] Finishing game immediately...')
             void finishGame('allPlayersCompleted')
-
           } catch (error) {
-            console.error(`[Monitor] Error during force finish attempt ${attempt}:`, error)
-            if (attempt < maxAttempts) {
-              return verifyAndForceFinish(attempt + 1, maxAttempts)
-            }
-            setRedirecting(true)
+            console.error('[Monitor] Error during force finish:', error)
             void finishGame('allPlayersCompletedFallback')
           }
         }
 
         setLastVerifiedCompletion(true)
-        setTimeout(() => {
-          setRedirecting(true)
-          verifyAndForceFinish()
-        }, 2000)
+        setRedirecting(true)
+        verifyAndForceFinish()
       }
     }
   }, [room, isHost, isHostDetected, redirecting, roomCode, forceRefresh, lastVerifiedCompletion, router])
@@ -499,13 +428,11 @@ function MonitorPageContent() {
 
       if (room.status === "finished" && !redirecting && roomCode) {
         setRedirecting(true)
-        setTimeout(() => {
-          try {
-            router.push(`/host/leaderboard?roomCode=${roomCode}`)
-          } catch (error) {
-            router.replace(`/host/leaderboard?roomCode=${roomCode}`)
-          }
-        }, 100)
+        try {
+          router.push(`/host/leaderboard?roomCode=${roomCode}`)
+        } catch (error) {
+          router.replace(`/host/leaderboard?roomCode=${roomCode}`)
+        }
       }
     }
   }, [room, isHost, redirecting, lastVerifiedCompletion, roomCode])

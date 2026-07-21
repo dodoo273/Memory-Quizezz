@@ -14,6 +14,7 @@ import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import { PlayerName } from '@/components/player-name'
+import { getRandomAvatar } from '@/lib/avatar-utils'
 import {
   getTotalQuestions,
   sortPlayersForLeaderboard,
@@ -175,7 +176,7 @@ function ResultPageContent() {
               {
                 id: finishSnap.id,
                 nickname: finishSnap.nickname || player.nickname || 'Player',
-                avatar: finishSnap.avatar || player.avatar || '/ava1.webp',
+                avatar: finishSnap.avatar || player.avatar || getRandomAvatar(),
                 quizScore: finishSnap.quizScore ?? 0,
                 isHost: false,
                 timeSpent: 0,
@@ -230,7 +231,7 @@ function ResultPageContent() {
               {
                 id: player.id || `local-${player.nickname}`,
                 nickname: player.nickname || 'Player',
-                avatar: player.avatar || '/ava1.webp',
+                avatar: player.avatar || getRandomAvatar(),
                 quizScore: localProgress.quizScore || 0,
                 isHost: false,
                 timeSpent: localProgress.timeSpent || 0,
@@ -523,6 +524,39 @@ function ResultPageContent() {
       alert(t('result.noRoomCode'))
     }
   }
+
+  // Auto exit fullscreen when reaching result page (for mobile players)
+  useEffect(() => {
+    const exitFullscreenOnMobile = async () => {
+      try {
+        if (typeof window === 'undefined') return
+        const isMobile = window.innerWidth < 768
+        if (!isMobile) return
+
+        const isFullscreen = !!(
+          document.fullscreenElement ||
+          (document as any).webkitFullscreenElement ||
+          (document as any).mozFullScreenElement ||
+          (document as any).msFullscreenElement
+        )
+        if (!isFullscreen) return
+
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      } catch (err) {
+        console.warn('[Result] Failed to exit fullscreen:', err)
+      }
+    }
+
+    exitFullscreenOnMobile()
+  }, [])
 
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -880,7 +914,7 @@ function ResultPageContent() {
                   alt={`${playerRanking.player.nickname}'s avatar`}
                   className="w-full h-full object-cover relative z-10"
                   onError={(e) => {
-                    e.currentTarget.src = "/ava1.webp"
+                    e.currentTarget.src = getRandomAvatar()
                   }}
                 />
               )}
@@ -996,8 +1030,12 @@ function ResultPageContent() {
           </button>
 
           <button
-            onClick={openPlayerStatistics}
-            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95"
+            onClick={() => {
+              if (room?.status !== 'finished') return
+              void openPlayerStatistics()
+            }}
+            disabled={room?.status !== 'finished'}
+            className="flex h-11 w-11 items-center justify-center rounded-sm transition-all hover:scale-110 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100"
             style={{
               background: '#ec4899',
               border: '2px solid black',

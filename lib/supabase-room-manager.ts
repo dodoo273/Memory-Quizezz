@@ -2,6 +2,7 @@ import { supabase, isSupabaseConfigured } from './supabase'
 import { participantsApi, sessionsApi, isPlayersSupabaseConfigured, GameParticipant } from './supabase-players'
 import { getAnsweredQuestionCount } from './player-quiz-progress'
 import { getServerNow } from './server-time'
+import { getRandomAvatar } from './avatar-utils'
 
 export interface Player {
   id: string
@@ -126,7 +127,7 @@ class SupabaseRoomManager {
         return {
           user_id: null,
           nickname: 'Guest',
-          avatar: '/ava1.webp'
+          avatar: getRandomAvatar()
         }
       }
 
@@ -143,14 +144,14 @@ class SupabaseRoomManager {
         return {
           user_id: null,
           nickname: 'User',
-          avatar: '/ava1.webp'
+          avatar: getRandomAvatar()
         }
       }
 
       // Need to use getDisplayName instead of local parsing logic
       const { getDisplayName } = await import('@/lib/display-name');
       const nickname = getDisplayName(profile) || 'User'
-      const avatar = profile.avatar_url || '/ava1.webp'
+      const avatar = profile.avatar_url || getRandomAvatar()
 
       return {
         user_id: profile.id,
@@ -162,7 +163,7 @@ class SupabaseRoomManager {
       return {
         user_id: null,
         nickname: 'Guest',
-        avatar: '/ava1.webp'
+        avatar: getRandomAvatar()
       }
     }
   }
@@ -308,7 +309,7 @@ class SupabaseRoomManager {
       id: p.id,  // XID format
       user_id: p.user_id || undefined,
       nickname: p.nickname,
-      avatar: p.avatar || '/ava1.webp',
+      avatar: p.avatar || getRandomAvatar(),
       joinedAt: p.joined_at,
       isReady: true,
       isHost,
@@ -345,7 +346,7 @@ class SupabaseRoomManager {
           id: p.id || '',
           user_id: p.user_id || null,
           nickname: p.nickname || 'Guest',
-          avatar: p.avatar || '/ava1.webp',
+          avatar: p.avatar || getRandomAvatar(),
           joinedAt: p.joined_at || new Date().toISOString(),
           isReady: true,
           isHost: false,
@@ -400,15 +401,19 @@ class SupabaseRoomManager {
       let sessionDataA: any = null
 
       try {
-        const results = await Promise.all([
+        // Fetch session from B and A in parallel first
+        const [sessionFromB, sessionResultA] = await Promise.all([
           isPlayersSupabaseConfigured() ? sessionsApi.getSession(roomCode) : Promise.resolve(null),
-          isPlayersSupabaseConfigured() ? participantsApi.getParticipants(roomCode) : Promise.resolve([]),
           supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
         ])
 
-        sessionB = results[0]
-        playersFromB = results[1] as GameParticipant[]
-        sessionDataA = results[2].data
+        sessionB = sessionFromB
+        sessionDataA = sessionResultA.data
+
+        // Now fetch participants using session_id directly (avoids redundant getSession call)
+        if (isPlayersSupabaseConfigured() && sessionB?.id) {
+          playersFromB = await participantsApi.getParticipantsBySessionId(sessionB.id)
+        }
       } catch (err) {
         console.warn('[SupabaseRoomManager] Error during parallel fetch:', err)
         // If the parallel fetch fails, try to at least get the main session data
@@ -451,7 +456,7 @@ class SupabaseRoomManager {
               id: p.id || '',
               user_id: p.user_id || null,
               nickname: p.nickname || 'Guest',
-              avatar: p.avatar || '/ava1.webp',
+              avatar: p.avatar || getRandomAvatar(),
               joinedAt: p.joined_at || new Date().toISOString(),
               isReady: true,
               isHost: false,
@@ -514,6 +519,7 @@ class SupabaseRoomManager {
       let sessionStatus: string = ''
       let participants: any[] = []
       let useSupabaseB = false
+      let sessionBId: string | null = null // Cache session_id for later use
 
       // 🚀 SUPABASE B FIRST: Check if session exists in Players DB (faster)
       if (isPlayersSupabaseConfigured()) {
@@ -522,13 +528,14 @@ class SupabaseRoomManager {
           if (sessionB) {
             useSupabaseB = true
             sessionStatus = sessionB.status
+            sessionBId = sessionB.id // Cache for addParticipant
 
-            // Get existing participants from Players DB
-            const existingPlayers = await participantsApi.getParticipants(roomCode)
+            // Get existing participants using session_id directly (avoids redundant getSession call)
+            const existingPlayers = await participantsApi.getParticipantsBySessionId(sessionB.id)
             participants = existingPlayers.map(p => ({
               id: p.id,
               nickname: p.nickname,
-              avatar: '/ava1.webp',
+              avatar: getRandomAvatar(),
               joined_at: p.joined_at,
               is_ready: true,
               is_host: false,
@@ -601,14 +608,26 @@ class SupabaseRoomManager {
       // addParticipant now handles cleanup of old entries with same nickname
       if (isPlayersSupabaseConfigured()) {
         try {
-          await participantsApi.addParticipant(
-            roomCode,
-            playerId,
-            player.nickname,
-            player.avatar,
-            false, // not host
-            userId || null // user_id from profiles table
-          )
+          // Use cached session_id to avoid redundant getSession() call
+          if (sessionBId) {
+            await participantsApi.addParticipantDirect(
+              sessionBId,
+              playerId,
+              player.nickname,
+              player.avatar,
+              userId || null // user_id from profiles table
+            )
+          } else {
+            // Fallback to standard addParticipant if session not found earlier
+            await participantsApi.addParticipant(
+              roomCode,
+              playerId,
+              player.nickname,
+              player.avatar,
+              false,
+              userId || null
+            )
+          }
           console.log(`[SupabaseRoomManager] Player ${player.nickname} added to Supabase B with user_id: ${userId || 'null'}`)
         } catch (error) {
           console.error('[SupabaseRoomManager] Players DB insert failed:', error)
@@ -744,7 +763,7 @@ class SupabaseRoomManager {
           id: playerId,
           user_id: undefined,
           nickname: updateData.nickname || 'Unknown',
-          avatar: '/ava1.webp',
+          avatar: getRandomAvatar(),
           quizScore: updateData.quizScore || 0,
           questionsAnswered: updateData.questionsAnswered || 0,
           currentQuestion: updateData.currentQuestion || 0,
@@ -778,7 +797,7 @@ class SupabaseRoomManager {
         id: playerId,
         user_id: undefined,
         nickname: updateData.nickname || 'Player',
-        avatar: '/ava1.webp',
+        avatar: getRandomAvatar(),
         quizScore: updateData.quizScore || 0,
         questionsAnswered: updateData.questionsAnswered || 0,
         currentQuestion: updateData.currentQuestion || 0,
@@ -877,13 +896,14 @@ class SupabaseRoomManager {
       if (incomplete.length === 0) return
 
       const session = await sessionsApi.getSession(roomCode)
-      const startedAt = session?.started_at || room.startedAt || null
-      const forcedDurationSeconds = startedAt
-        ? Math.max(0, Math.floor((getServerNow() - new Date(startedAt).getTime()) / 1000))
-        : 0
+      const startedAt = session?.started_at || session?.countdown_started_at || room.startedAt || null
+      const startMs = startedAt ? new Date(startedAt).getTime() : 0
+      const forcedDurationSeconds = startMs > 0
+        ? Math.max(1, Math.floor((getServerNow() - startMs) / 1000))
+        : 1
 
       console.log(
-        `[SupabaseRoomManager] 🕒 Finalizing ${incomplete.length} incomplete player(s) before game finished...`
+        `[SupabaseRoomManager] 🕒 Finalizing ${incomplete.length} incomplete player(s) with duration ${forcedDurationSeconds}s...`
       )
 
       await Promise.all(
@@ -987,16 +1007,12 @@ class SupabaseRoomManager {
 
   async updateGameStatus(roomCode: string, status: Room["status"]): Promise<boolean> {
     try {
-      if (status === 'finished') {
-        await this.finalizeIncompleteQuizPlayers(roomCode)
-      }
-
       // Map Room status to DB status
       let dbStatus = 'waiting'
       if (status === 'quiz' || status === 'memory') dbStatus = 'active'
       if (status === 'finished') dbStatus = 'finished'
 
-      // 🚀 SUPABASE B FIRST: Update for instant realtime
+      // 🚀 SUPABASE B FIRST: Update status immediately for instant realtime signal to all clients/bots
       if (isPlayersSupabaseConfigured()) {
         try {
           await sessionsApi.updateStatus(roomCode, dbStatus as any)
@@ -1010,135 +1026,146 @@ class SupabaseRoomManager {
 
       if (status === 'countdown') {
         updateData.countdown_started_at = new Date(getServerNow()).toISOString()
-      } else if (status === 'quiz') {
+      } else if (status === 'quiz' || status === 'memory') {
         updateData.started_at = new Date(getServerNow()).toISOString()
       } else if (status === 'finished') {
         updateData.ended_at = new Date(getServerNow()).toISOString()
       }
 
-      // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A
-      if (status === 'finished' && isPlayersSupabaseConfigured()) {
-        try {
-          console.log('[SupabaseRoomManager] Game finished - syncing players to main database...')
-
-          // Get all players from Supabase B
-          const playersFromB = await participantsApi.getParticipants(roomCode)
-          console.log('[SupabaseRoomManager] Players from Supabase B:', playersFromB.length, playersFromB)
-
-          // We need the game started_at time for calculating accurate durations
-          const { data: sessionData } = await supabase.from('game_sessions').select('started_at').eq('game_pin', roomCode).maybeSingle()
-          const gameStartTime = sessionData?.started_at ? new Date(sessionData.started_at).getTime() : 0
-
-          if (playersFromB.length > 0) {
-            // Convert to JSONB format matching Supabase A schema
-            const participantsForJsonb = playersFromB.map(p => {
-              const totalQ = p.current_question || 0
-              const correctCount = p.correct || 0
-              const calculatedDuration = (() => {
-                if (p.duration && p.duration > 0) return p.duration
-                if (gameStartTime > 0) {
-                  const end = p.finished_at ? new Date(p.finished_at).getTime() : getServerNow()
-                  return Math.max(0, Math.floor((end - gameStartTime) / 1000))
-                }
-                if (p.started_at) {
-                  const start = new Date(p.started_at).getTime()
-                  const end = p.finished_at ? new Date(p.finished_at).getTime() : getServerNow()
-                  return Math.max(0, Math.floor((end - start) / 1000))
-                }
-                return 0
-              })()
-
-              return {
-                id: p.id,
-                user_id: p.user_id || null,
-                nickname: p.nickname,
-                avatar: p.avatar || '/avatars/default.webp',
-                joined_at: p.joined_at,
-                started: p.started_at,
-                ended: p.finished_at || (p.started_at ? new Date(getServerNow()).toISOString() : null),
-                is_ready: true,
-                is_host: false,
-                score: p.score || 0,
-                correct: correctCount,
-                current_question: totalQ,
-                total_question: totalQ,
-                duration: calculatedDuration,
-                time_spent: calculatedDuration,
-                accuracy: totalQ > 0 ? ((correctCount / totalQ) * 100).toFixed(2) : "0.00"
-              }
-            })
-
-            // 🆕 Build responses array with answers for history
-            // Untuk menghindari kasus "skipped" di GameForSmart,
-            // kita hanya masukkan answer yang punya question_id & answer_id.
-            const responsesForJsonb = playersFromB
-              .map((p, index) => {
-                const calculatedDuration = participantsForJsonb[index].duration
-                const normalizedAnswers = Array.isArray(p.answers)
-                  ? p.answers
-                    .filter((a: any) => a && a.question_id !== undefined && a.answer_id !== undefined)
-                    .map((a: any) => ({
-                      id: a.id,
-                      correct: !!a.correct,
-                      answer_id: a.answer_id !== undefined && a.answer_id !== null ? a.answer_id : null,
-                      question_id: a.question_id !== undefined && a.question_id !== null ? a.question_id : null,
-                      timestamp: a.timestamp
-                    }))
-                  : []
-                return {
-                  id: p.id,
-                  user_id: p.user_id || null, // Include user_id from profiles table
-                  participant: p.id,
-                  nickname: p.nickname,
-                  score: p.score || 0,
-                  answers: normalizedAnswers,
-                  correct: p.correct || 0,
-                  total_question: p.current_question || 0,
-                  accuracy: p.current_question > 0
-                    ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
-                    : "0.00",
-                  completion: calculatedDuration > 0 || (p.current_question || 0) > 0,
-                  duration: calculatedDuration
-                }
-              })
-
-            // Add to update data
-            updateData.participants = participantsForJsonb
-            updateData.responses = responsesForJsonb
-
-            console.log(`[SupabaseRoomManager] ✅ Prepared ${playersFromB.length} players and ${responsesForJsonb.length} responses for sync`)
-            console.log('[SupabaseRoomManager] Responses data:', JSON.stringify(responsesForJsonb, null, 2))
-          } else {
-            console.warn('[SupabaseRoomManager] ⚠️ No players found in Supabase B for room:', roomCode)
-          }
-        } catch (syncError) {
-          console.error('[SupabaseRoomManager] ❌ Error syncing players on game finish:', syncError)
-        }
-      }
-
-      // Update Supabase A (for historical data)
-      console.log('[SupabaseRoomManager] Updating Supabase A with data:', {
-        roomCode,
-        status: updateData.status,
-        hasParticipants: !!updateData.participants,
-        hasResponses: !!updateData.responses,
-        participantsCount: updateData.participants?.length,
-        responsesCount: updateData.responses?.length,
-        ended_at: updateData.ended_at
-      })
-
-      const { error, data } = await supabase
+      // 🚀 UPDATE STATUS/TIMESTAMPS IN SUPABASE A IMMEDIATELY to secure session state
+      console.log('[SupabaseRoomManager] Updating status/timestamps in Supabase A:', updateData)
+      const { error: statusError } = await supabase
         .from('game_sessions')
         .update(updateData)
         .eq('game_pin', roomCode)
-        .select()
 
-      if (error) {
-        console.error('[SupabaseRoomManager] ❌ Error updating Supabase A:', error)
+      if (statusError) {
+        console.error('[SupabaseRoomManager] ❌ Failed to update status in Supabase A:', statusError)
         return false
       }
+      console.log('[SupabaseRoomManager] ✅ Status successfully updated in Supabase A')
 
-      console.log('[SupabaseRoomManager] ✅ Supabase A updated successfully:', data)
+      // Now finalize incomplete players & sync in background AFTER session status is already marked finished
+      if (status === 'finished') {
+        (async () => {
+          try {
+            await this.finalizeIncompleteQuizPlayers(roomCode)
+          } catch (e) {
+            console.error('[SupabaseRoomManager] Error finalizing incomplete players:', e)
+          }
+        })()
+      }
+
+      // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A as a separate step (background task)
+      if (status === 'finished' && isPlayersSupabaseConfigured()) {
+        (async () => {
+          try {
+            console.log('[SupabaseRoomManager] Game finished - syncing players to main database...')
+
+            // Get all players from Supabase B
+            const playersFromB = await participantsApi.getParticipants(roomCode)
+            console.log('[SupabaseRoomManager] Players from Supabase B:', playersFromB.length)
+
+            // We need the game started_at time for calculating accurate durations
+            const { data: sessionData } = await supabase.from('game_sessions').select('started_at').eq('game_pin', roomCode).maybeSingle()
+            const gameStartTime = sessionData?.started_at ? new Date(sessionData.started_at).getTime() : 0
+
+            if (playersFromB.length > 0) {
+              // Convert to JSONB format matching Supabase A schema
+              const participantsForJsonb = playersFromB.map(p => {
+                const totalQ = p.current_question || 0
+                const correctCount = p.correct || 0
+                const calculatedDuration = (() => {
+                  if (p.duration && p.duration > 0) return p.duration
+                  const startMs = p.started_at
+                    ? new Date(p.started_at).getTime()
+                    : gameStartTime > 0
+                      ? gameStartTime
+                      : p.joined_at
+                        ? new Date(p.joined_at).getTime()
+                        : 0
+
+                  if (startMs > 0) {
+                    const endMs = p.finished_at ? new Date(p.finished_at).getTime() : getServerNow()
+                    return Math.max(1, Math.floor((endMs - startMs) / 1000))
+                  }
+                  return 0
+                })()
+
+                return {
+                  id: p.id,
+                  user_id: p.user_id || null,
+                  nickname: p.nickname,
+                  avatar: p.avatar || '/avatars/default.webp',
+                  joined_at: p.joined_at,
+                  started: p.started_at,
+                  ended: p.finished_at || (p.started_at ? new Date(getServerNow()).toISOString() : null),
+                  is_ready: true,
+                  is_host: false,
+                  score: p.score || 0,
+                  correct: correctCount,
+                  current_question: totalQ,
+                  total_question: totalQ,
+                  duration: calculatedDuration,
+                  time_spent: calculatedDuration,
+                  accuracy: totalQ > 0 ? ((correctCount / totalQ) * 100).toFixed(2) : "0.00"
+                }
+              })
+
+              // 🆕 Build responses array with answers for history
+              const responsesForJsonb = playersFromB
+                .map((p, index) => {
+                  const calculatedDuration = participantsForJsonb[index].duration
+                  const normalizedAnswers = Array.isArray(p.answers)
+                    ? p.answers
+                      .filter((a: any) => a && a.question_id !== undefined && a.answer_id !== undefined)
+                      .map((a: any) => ({
+                        id: a.id,
+                        correct: !!a.correct,
+                        answer_id: a.answer_id !== undefined && a.answer_id !== null ? a.answer_id : null,
+                        question_id: a.question_id !== undefined && a.question_id !== null ? a.question_id : null,
+                        timestamp: a.timestamp
+                      }))
+                    : []
+                  return {
+                    id: p.id,
+                    user_id: p.user_id || null,
+                    participant: p.id,
+                    nickname: p.nickname,
+                    score: p.score || 0,
+                    answers: normalizedAnswers,
+                    correct: p.correct || 0,
+                    total_question: p.current_question || 0,
+                    accuracy: p.current_question > 0
+                      ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
+                      : "0.00",
+                    completion: calculatedDuration > 0 || (p.current_question || 0) > 0,
+                    duration: calculatedDuration
+                  }
+                })
+
+              console.log(`[SupabaseRoomManager] Syncing ${playersFromB.length} players and ${responsesForJsonb.length} responses to Supabase A...`)
+
+              const { error: syncError } = await supabase
+                .from('game_sessions')
+                .update({
+                  participants: participantsForJsonb,
+                  responses: responsesForJsonb
+                })
+                .eq('game_pin', roomCode)
+
+              if (syncError) {
+                console.error('[SupabaseRoomManager] ❌ Error updating players sync in Supabase A:', syncError)
+              } else {
+                console.log('[SupabaseRoomManager] ✅ Telemetry successfully synced to Supabase A')
+              }
+            }
+          } catch (syncError) {
+            console.error('[SupabaseRoomManager] ❌ Error syncing players on game finish:', syncError)
+          }
+        })()
+      }
+
       return true
     } catch (error) {
       console.error('[SupabaseRoomManager] Error updating game status:', error)
@@ -1271,12 +1298,17 @@ class SupabaseRoomManager {
   }
 
   async subscribe(roomCode: string, callback: (room: Room | null) => void) {
-    // Initialize lastRoomData with current room state
-    const initialRoom = await this.getRoom(roomCode)
-    if (initialRoom) {
-      this.lastRoomData.set(roomCode, initialRoom)
-      // Immediate callback for initial state
-      callback(initialRoom)
+    // Initialize lastRoomData with current room state (only if not already cached)
+    if (!this.lastRoomData.has(roomCode)) {
+      const initialRoom = await this.getRoom(roomCode)
+      if (initialRoom) {
+        this.lastRoomData.set(roomCode, initialRoom)
+        callback(initialRoom)
+      }
+    } else {
+      // Already cached — fire callback immediately with cached data
+      const cached = this.lastRoomData.get(roomCode)
+      if (cached) callback(cached)
     }
 
     // 🚀 INSTANT: No debounce - immediate callback for realtime updates
@@ -1319,14 +1351,33 @@ class SupabaseRoomManager {
           filter: `game_pin=eq.${roomCode}`
         },
         async (payload) => {
-          // Fetch complete room data to ensure we get players from both databases
           try {
-            const updatedRoom = await this.getRoom(roomCode)
-            if (updatedRoom) {
+            // Use cached room data and update fields from the payload directly
+            const lastRoom = this.lastRoomData.get(roomCode)
+            if (lastRoom && payload.new) {
+              const newData = payload.new as any
+              const updatedRoom: Room = {
+                ...lastRoom,
+                status: this.mapSessionStatusToRoomStatus(newData.status, newData.countdown_started_at, newData.started_at),
+                countdownStartTime: newData.countdown_started_at || lastRoom.countdownStartTime,
+                startedAt: newData.started_at || lastRoom.startedAt,
+                gameStarted: newData.status !== 'waiting' && newData.status !== null,
+                settings: newData.total_time_minutes ? {
+                  ...lastRoom.settings,
+                  totalTimeLimit: newData.total_time_minutes,
+                  questionCount: newData.question_limit === 'all' ? 0 : parseInt(newData.question_limit || '0'),
+                } : lastRoom.settings,
+              }
               instantCallback(updatedRoom)
+            } else {
+              // Fallback: no cached data, do full fetch
+              const updatedRoom = await this.getRoom(roomCode)
+              if (updatedRoom) {
+                instantCallback(updatedRoom)
+              }
             }
           } catch (err) {
-            console.error('[SupabaseRoomManager] Error fetching room on update:', err)
+            console.error('[SupabaseRoomManager] Error handling session update:', err)
           }
         }
       )

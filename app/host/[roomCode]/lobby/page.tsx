@@ -569,10 +569,12 @@ function LobbyPageContent() {
 
     const handlePopState = (e: PopStateEvent) => {
       e.preventDefault()
+      window.history.pushState(null, '', window.location.href)
       setShowLeaveDialog(true)
       setPendingNavigation("browser-back")
     }
 
+    window.history.pushState(null, '', window.location.href)
     window.addEventListener("beforeunload", handleBeforeUnload)
     window.addEventListener("popstate", handlePopState)
 
@@ -631,6 +633,7 @@ function LobbyPageContent() {
   const cancelLeave = () => {
     setShowLeaveDialog(false)
     setPendingNavigation(null)
+    window.history.forward()
   }
 
   const handleKickPlayer = (player: any) => {
@@ -1617,12 +1620,8 @@ function LobbyPageContent() {
                     </div>
                   )
                 })
-              )}
-            </div>
+              )}            </div>
 
-            <div className="mt-4 p-2 bg-black/20 border border-white/20 rounded-lg shrink-0">
-              <p className="text-white/60 text-[8px] text-center pixel-font">{t('groups.inviteNote')}</p>
-            </div>
           </div>
         </DialogContent>
       </Dialog>

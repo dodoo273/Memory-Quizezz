@@ -43,6 +43,7 @@ export default function WaitingRoomPage() {
   } | null>(null)
   const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
   const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
+  const [showExitDialog, setShowExitDialog] = useState(false)
   const isLeavingRef = useRef(false)
 
   const headerRef = useRef<HTMLDivElement | null>(null)
@@ -50,17 +51,37 @@ export default function WaitingRoomPage() {
   const titleRef = useRef<HTMLDivElement | null>(null)
   const [compactHeader, setCompactHeader] = useState(false)
 
-  // Restore player info from Supabase session on page load/refresh
+  // Restore player info from localStorage (fast, synchronous) then fallback to session DB
   useEffect(() => {
     const restorePlayerInfo = async () => {
       if (isLeavingRef.current) return
-      try {
-        // Try to get session from Supabase
-        const sessionId = sessionManager.getSessionIdFromStorage()
 
+      // 1. Try localStorage first — instant, no DB queries
+      if (typeof window !== 'undefined') {
+        try {
+          const storedPlayer = localStorage.getItem("currentPlayer")
+          if (storedPlayer) {
+            const player = JSON.parse(storedPlayer)
+            if (player.roomCode === roomCode && player.id && player.nickname) {
+              const playerData = {
+                nickname: player.nickname,
+                avatar: player.avatar,
+                playerId: player.id,
+              }
+              if (isLeavingRef.current) return
+              setPlayerInfo(playerData)
+              playerInfoRef.current = playerData
+              return
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Fallback to Supabase session (slower — queries rooms table)
+      try {
+        const sessionId = sessionManager.getSessionIdFromStorage()
         if (sessionId) {
           const sessionData = await sessionManager.getSessionData(sessionId)
-
           if (sessionData && sessionData.user_type === 'player' && sessionData.room_code === roomCode) {
             const playerData = {
               nickname: sessionData.user_data.nickname,
@@ -73,40 +94,13 @@ export default function WaitingRoomPage() {
             return
           }
         }
-
-        // Fallback to localStorage if Supabase session not found
-        if (typeof window !== 'undefined') {
-          const storedPlayer = localStorage.getItem("currentPlayer")
-
-          if (storedPlayer) {
-            try {
-              const player = JSON.parse(storedPlayer)
-
-              if (player.roomCode === roomCode) {
-                const playerData = {
-                  nickname: player.nickname,
-                  avatar: player.avatar,
-                  playerId: player.id,
-                }
-                if (isLeavingRef.current) return
-                setPlayerInfo(playerData)
-                playerInfoRef.current = playerData
-                return
-              }
-            } catch (error) {
-              console.error("[WaitingRoom] Error parsing stored player info:", error)
-            }
-          }
-        }
-
-        // If still no valid player info found, redirect to join page
-        if (isLeavingRef.current) return
-        router.push(`/join?room=${roomCode}`)
-      } catch (error) {
-        console.error("[WaitingRoom] Error restoring player info:", error)
-        if (isLeavingRef.current) return
-        router.push(`/join?room=${roomCode}`)
+      } catch (err) {
+        console.warn("[WaitingRoom] Session DB restore failed:", err)
       }
+
+      // 3. No valid player info found — redirect to join page
+      if (isLeavingRef.current) return
+      router.push(`/join?room=${roomCode}`)
     }
 
     restorePlayerInfo()
@@ -171,12 +165,10 @@ export default function WaitingRoomPage() {
     kickChannel.onmessage = (event) => {
       const currentPlayerInfo = playerInfoRef.current
       if (event.data.type === 'player-kicked' && event.data.playerId === currentPlayerInfo?.playerId) {
-        // Clear session and redirect immediately
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
         }
-        // Langsung redirect ke homepage tanpa dialog
         window.location.href = "/"
       }
     }
@@ -191,19 +183,6 @@ export default function WaitingRoomPage() {
         router.push("/join?message=host-left")
       }
     }
-
-    const checkCountdownImmediately = async () => {
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (currentRoom?.status === "countdown") {
-          setForceCountdown(true)
-        }
-      } catch (error) {
-        console.error("[WaitingRoom] Error in immediate countdown check:", error)
-      }
-    }
-
-    checkCountdownImmediately()
 
     const handleCountdownDetected = (event: CustomEvent) => {
       setForceCountdown(true)
@@ -281,37 +260,8 @@ export default function WaitingRoomPage() {
     }
   }, [room, playerInfo, roomCode])
 
-  // Detect when host deletes the room (cross-device support via polling)
-  useEffect(() => {
-    if (!roomCode || !playerInfo) return
-
-    let hasRedirected = false
-
-    const checkRoomExists = async () => {
-      if (hasRedirected) return
-
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (!currentRoom && !hasRedirected) {
-          hasRedirected = true
-          console.log('[WaitingRoom] Room no longer exists, host may have left')
-          sessionManager.clearSession().catch(console.error)
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem("currentPlayer")
-          }
-          router.push("/join?message=host-left")
-        }
-      } catch (error) {
-        console.error('[WaitingRoom] Error checking room existence:', error)
-      }
-    }
-
-    const pollInterval = setInterval(checkRoomExists, 3000)
-
-    return () => {
-      clearInterval(pollInterval)
-    }
-  }, [roomCode, playerInfo])
+  // Detect when host deletes the room — useRoom subscription handles this via realtime
+  // No separate polling needed; if room becomes null from useRoom, the UI handles it
 
   // Automatically leave room if the player closes the tab or navigates away while in waiting status
   useEffect(() => {
@@ -333,6 +283,26 @@ export default function WaitingRoomPage() {
       window.removeEventListener("pagehide", handleUnload)
     }
   }, [roomCode, playerInfo, room?.status])
+
+  // Handle mobile back button / browser back button
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+
+    // Push initial state so back button triggers popstate instead of navigating away
+    window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+
+    const handlePopState = (event: PopStateEvent) => {
+      // Show exit confirmation dialog instead of navigating away
+      setShowExitDialog(true)
+      // Push state back so the user stays on this page
+      window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+    }
+
+    window.addEventListener('popstate', handlePopState)
+    return () => {
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [roomCode])
 
   const handleLeaveRoom = async () => {
     isLeavingRef.current = true
@@ -576,9 +546,12 @@ export default function WaitingRoomPage() {
                     <div className="flex justify-end">
                       <div className="relative pixel-button-container">
                         <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                        <AlertDialog>
+                        <AlertDialog open={showExitDialog} onOpenChange={setShowExitDialog}>
                           <AlertDialogTrigger asChild>
-                            <Button className="relative flex items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 sm:px-3 sm:py-1.5 md:px-3 md:py-2">
+                            <Button
+                              onClick={() => setShowExitDialog(true)}
+                              className="relative flex items-center bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg px-2 py-1 text-[9px] font-bold text-white transition-all duration-200 hover:scale-105 sm:px-3 sm:py-1.5 md:px-3 md:py-2"
+                            >
                               <ArrowLeftIcon className="me-1 h-3 w-3 shrink-0" />
                               <span className="hidden md:inline ml-1 pixel-font-sm">{t('waitingRoom.leaveRoom')}</span>
                             </Button>
@@ -599,7 +572,13 @@ export default function WaitingRoomPage() {
                             <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center mt-4 sm:mt-6">
                               <div className="relative pixel-button-container w-full sm:w-auto">
                                 <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                                <AlertDialogCancel className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]">
+                                <AlertDialogCancel
+                                  onClick={() => {
+                                    // Push history state back so next back button press shows dialog again
+                                    window.history.pushState({ waitingRoom: true, roomCode }, '', window.location.href)
+                                  }}
+                                  className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold pixel-font-sm w-full sm:w-auto px-4 py-2 sm:px-6 sm:py-3 min-h-[44px]"
+                                >
                                   {t('common.close')}
                                 </AlertDialogCancel>
                               </div>

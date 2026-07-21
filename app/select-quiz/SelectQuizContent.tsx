@@ -13,6 +13,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuizzes, useQuizzesPaginated, preloadCategoryImages } from "@/hooks/use-quiz"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
+import languagesData from "@/data/languages.json"
 import {
   Tooltip,
   TooltipContent,
@@ -128,15 +129,31 @@ export default function SelectQuizContent({
   initialTotalPages = 1
 }: SelectQuizContentProps) {
   const router = useRouter()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
   const [searchInput, setSearchInput] = useState("")
   const [searchTerm, setSearchTerm] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [isSelectAllExpanded, setIsSelectAllExpanded] = useState(false)
+  const [isLangExpanded, setIsLangExpanded] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 12
+  const [itemsPerPage, setItemsPerPage] = useState(10)
+
+  useEffect(() => {
+    const updateItemsPerPage = () => {
+      const width = window.innerWidth
+      if (width >= 1280) setItemsPerPage(10) // xl: 5 cols × 2 rows
+      else if (width >= 1024) setItemsPerPage(8) // lg: 4 cols × 2 rows
+      else if (width >= 768) setItemsPerPage(9) // md: 3 cols × 3 rows
+      else if (width >= 640) setItemsPerPage(6) // sm: 2 cols × 3 rows
+      else setItemsPerPage(4) // mobile: 1 col × 4 rows
+    }
+    updateItemsPerPage()
+    window.addEventListener('resize', updateItemsPerPage)
+    return () => window.removeEventListener('resize', updateItemsPerPage)
+  }, [])
+
   const [favoriteQuizIds, setFavoriteQuizIds] = useState<string[]>([])
   const [activeTab, setActiveTab] = useState<"quiz" | "my-quiz" | "favorite">("quiz")
   const [currentUserProfileId, setCurrentUserProfileId] = useState<string | null>(null)
@@ -148,27 +165,66 @@ export default function SelectQuizContent({
   const [selectedQuiz, setSelectedQuiz] = useState<any>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
-  // Fetch quizzes with server-side pagination support
+  // List of available quiz languages from data file
+  const availableLanguages = useMemo(() => {
+    const usedLanguageCodes = ['ar', 'en', 'id']; // Only use these languages
+    return languagesData
+      .filter((lang: any) => usedLanguageCodes.includes(lang.iso_639_1))
+      .map((lang: any) => ({
+        key: lang.iso_639_1,
+        name: lang.name,
+        name_local: lang.name_local || lang.name,
+        primaryCountry: lang.primaryCountry
+      }))
+  }, [])
+
+  // ═══════════════════════════════════════════════════════════════════
+  // FILTER BAHASA: Hitung nilai awal secara sinkron dari i18n.language
+  // agar useQuizzesPaginated mendapat filter yang benar sejak render pertama
+  // ═══════════════════════════════════════════════════════════════════
+  const resolveLanguageFilter = (lang: string | undefined): string => {
+    const activeLang = lang?.split('-')[0]?.toLowerCase()
+    if (!activeLang) return 'all'
+    const matched = availableLanguages.find((l: any) => l.key.toLowerCase() === activeLang)
+    return matched ? matched.key : 'all'
+  }
+
+  const [languageFilter, setLanguageFilter] = useState<string>(() => resolveLanguageFilter(i18n.language))
+
+  // Sinkronisasi filter bahasa saat i18n.language berubah (misal: user ganti bahasa)
+  const prevLangRef = useRef(i18n.language?.split('-')[0]?.toLowerCase() || '')
+
+  useEffect(() => {
+    const activeLang = i18n.language?.split('-')[0]?.toLowerCase()
+    if (!activeLang || activeLang === prevLangRef.current) return
+
+    prevLangRef.current = activeLang
+    setLanguageFilter(resolveLanguageFilter(i18n.language))
+  }, [i18n.language, availableLanguages])
+
+  // Fetch quizzes dengan server-side pagination
   const {
     quizzes: paginatedQuizzes,
-    totalCount: paginatedTotalCount,
     totalPages: paginatedTotalPages,
     loading: paginatedLoading,
-    error: paginatedError
   } = useQuizzesPaginated({
     page: currentPage,
     limit: itemsPerPage,
     category: categoryFilter !== 'all' ? categoryFilter : undefined,
     searchQuery: searchTerm || undefined,
+    language: languageFilter !== 'all' ? languageFilter : undefined,
     enabled: activeTab === "quiz"
   })
 
-  // Use initial quizzes if it's the first load and we don't have fresh data yet
-  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && paginatedQuizzes.length === 0)
+  // Gunakan initialQuizzes hanya saat tidak ada filter aktif dan belum ada hasil paginated
+  const displayPaginatedQuizzes = (currentPage === 1 && searchTerm === "" && categoryFilter === "all" && languageFilter === "all" && paginatedQuizzes.length === 0)
     ? initialQuizzes
     : paginatedQuizzes
 
-  const { quizzes: allQuizzes, loading: allQuizzesLoading } = useQuizzes()
+  // Hanya fetch semua quiz saat tab "favorite" aktif untuk hemat bandwidth
+  const { quizzes: allQuizzes, loading: allQuizzesLoading } = useQuizzes({
+    enabled: activeTab === "favorite"
+  })
 
   const getCategoryBgImage = (category: string) => {
     const categoryLower = category?.toLowerCase() || 'general';
@@ -302,22 +358,32 @@ export default function SelectQuizContent({
       if (categoryFilter !== "all") {
         matchesCategory = normalizeCategory(quiz.category) === normalizeCategory(categoryFilter)
       }
-      return matchesSearch && matchesCategory
+      let matchesLanguage = true
+      if (languageFilter !== "all") {
+        const quizLang = (quiz.language || "").toLowerCase()
+        const filterLang = languageFilter.toLowerCase()
+        matchesLanguage = quizLang === filterLang ||
+          quizLang.startsWith(filterLang) ||
+          filterLang.startsWith(quizLang)
+      }
+      return matchesSearch && matchesCategory && matchesLanguage
     })
-  }, [allQuizzes, myQuizzes, searchTerm, categoryFilter, activeTab, favoriteQuizIds])
+  }, [allQuizzes, myQuizzes, searchTerm, categoryFilter, languageFilter, activeTab, favoriteQuizIds])
 
   const isServerPaginated = activeTab === "quiz"
   const totalPages = isServerPaginated ? paginatedTotalPages : Math.ceil(filteredQuizzesForClientPagination.length / itemsPerPage)
 
   const currentQuizzes = useMemo(() => {
-    if (isServerPaginated) return displayPaginatedQuizzes
+    if (isServerPaginated) {
+      return displayPaginatedQuizzes
+    }
     const startIndex = (currentPage - 1) * itemsPerPage
     return filteredQuizzesForClientPagination.slice(startIndex, startIndex + itemsPerPage)
   }, [isServerPaginated, displayPaginatedQuizzes, filteredQuizzesForClientPagination, currentPage])
 
   const loading = isServerPaginated ? paginatedLoading : (activeTab === "my-quiz" ? loadingMyQuizzes : allQuizzesLoading)
 
-  useEffect(() => { setCurrentPage(1) }, [searchTerm, categoryFilter, activeTab])
+  useEffect(() => { setCurrentPage(1) }, [searchTerm, categoryFilter, languageFilter, activeTab])
 
   const generatePageNumbers = () => {
     const pages = []
@@ -382,9 +448,22 @@ export default function SelectQuizContent({
         <div className="mt-2 sm:mt-1 md:mt-2 lg:mt-3 min-w-0">
           <div className="flex flex-col gap-4 sm:gap-5 md:gap-6">
             {/* Search and Filter Section */}
-            <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 lg:gap-4">
-              {/* Tab Buttons - Mobile di atas, Desktop di kanan */}
-              <div className="flex gap-2 shrink-0 order-first lg:order-last">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap items-stretch lg:items-center gap-3 lg:gap-4">
+              
+              {/* Search Input - Order 1 */}
+              <div className="relative flex-1 min-w-[200px] order-1">
+                <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
+                <Input
+                  placeholder={t("selectQuiz.searchPlaceholder")}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  onKeyDown={handleSearch}
+                  className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white ps-11 pe-4 text-sm font-bold text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px] pixel-font"
+                />
+              </div>
+
+              {/* Tab Buttons - Order 2 mobile, Order 4 desktop */}
+              <div className="grid grid-cols-2 sm:flex gap-2 shrink-0 order-2 lg:order-4 w-full sm:w-auto">
                 <TabButton
                   active={activeTab === "my-quiz"}
                   onClick={() => setActiveTab(activeTab === "my-quiz" ? "quiz" : "my-quiz")}
@@ -404,78 +483,124 @@ export default function SelectQuizContent({
                 />
               </div>
 
-              {/* Search Input and Category Filter */}
-              <div className="flex flex-col sm:flex-row gap-3 flex-1 order-last lg:order-first">
-                {/* Search Input */}
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-                  <Input
-                    placeholder={t("selectQuiz.searchPlaceholder")}
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    onKeyDown={handleSearch}
-                    className="h-10 sm:h-11 w-full min-w-0 rounded-none border-2 border-black bg-white ps-11 pe-4 text-sm font-bold text-black shadow-lg placeholder:pixel-font placeholder:text-[9px] placeholder:text-gray-500 focus:border-blue-600 sm:placeholder:text-[10px] pixel-font"
-                  />
-                </div>
+              {/* Category Filter Dropdown - Order 3 mobile, Order 2 desktop */}
+              <div className="relative w-full sm:w-44 md:w-48 shrink-0 order-3 lg:order-2">
+                <Button
+                  type="button"
+                  onClick={() => { setIsSelectAllExpanded(!isSelectAllExpanded); setIsLangExpanded(false) }}
+                  className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                      {getCategoryIcon(categoryFilter)}
+                    </span>
+                    <span className="truncate text-start text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
+                      {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
+                    </span>
+                  </div>
+                  {isSelectAllExpanded ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" />
+                  )}
+                </Button>
+                {isSelectAllExpanded && (
+                  <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
+                    {[...categories]
+                      .sort((a, b) => {
+                        if (a.value === "all") return -1;
+                        if (b.value === "all") return 1;
+                        return String(t(a.labelKey)).localeCompare(String(t(b.labelKey)));
+                      })
+                      .map((cat) => (
+                      <button
+                        key={cat.value}
+                        type="button"
+                        onClick={() => {
+                          setCategoryFilter(cat.value)
+                          setIsSelectAllExpanded(false)
+                        }}
+                        className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                            {cat.icon}
+                          </span>
+                          <span className="truncate">{t(cat.labelKey)}</span>
+                        </div>
+                        {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                {/* Category Filter Dropdown */}
-                <div className="relative w-full sm:w-48 md:w-52 lg:w-56 shrink-0">
-                  <Button
-                    type="button"
-                    onClick={() => setIsSelectAllExpanded(!isSelectAllExpanded)}
-                    className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                        {getCategoryIcon(categoryFilter)}
-                      </span>
-                      <span className="truncate text-left text-[9px] font-bold leading-tight pixel-font sm:text-[10px]">
-                        {categoryFilter === "all" ? t("selectQuiz.allCategories") : translateCategory(categoryFilter)}
-                      </span>
-                    </div>
-                    {isSelectAllExpanded ? (
-                      <ChevronUp className="h-4 w-4 shrink-0" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 shrink-0" />
-                    )}
-                  </Button>
-                  {isSelectAllExpanded && (
-                    <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
-                      {[...categories]
-                        .sort((a, b) => {
-                          if (a.value === "all") return -1;
-                          if (b.value === "all") return 1;
-                          return String(t(a.labelKey)).localeCompare(String(t(b.labelKey)));
-                        })
-                        .map((cat) => (
+              {/* Language Filter Dropdown - Order 4 mobile, Order 3 desktop */}
+              <div className="relative w-full sm:w-44 md:w-48 shrink-0 order-4 lg:order-3">
+                <Button
+                  type="button"
+                  onClick={() => { setIsLangExpanded(!isLangExpanded); setIsSelectAllExpanded(false) }}
+                  className="flex h-10 sm:h-11 w-full items-center justify-between gap-2 rounded-none border-2 border-black bg-white px-3 text-black shadow-lg hover:bg-gray-100"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                      <Globe className="h-4 w-4 text-teal-500" />
+                    </span>
+                    <span className="truncate text-start text-[9px] font-bold leading-tight pixel-font sm:text-[10px] uppercase">
+                      {languageFilter === "all" ? t("selectQuiz.allLanguages") : t("languages." + languageFilter)}
+                    </span>
+                  </div>
+                  {isLangExpanded ? (
+                    <ChevronUp className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 shrink-0" />
+                  )}
+                </Button>
+                {isLangExpanded && (
+                  <div className="absolute top-full left-0 right-0 z-50 mt-1 max-h-[min(50vh,280px)] overflow-y-auto border-2 border-black bg-white shadow-lg">
+                    {/* All Languages option */}
+                    <button
+                      type="button"
+                      onClick={() => { setLanguageFilter('all'); setIsLangExpanded(false) }}
+                      className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${languageFilter === 'all' ? 'bg-gray-200' : ''}`}
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
+                          <Globe className="h-4 w-4 text-teal-500" />
+                        </span>
+                        <span className="truncate uppercase">{t('selectQuiz.allLanguages')}</span>
+                      </div>
+                      {languageFilter === 'all' && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                    </button>
+                    {/* Language list */}
+                    {availableLanguages.map((lang) => {
+                      const isSelected = languageFilter === lang.key
+                      return (
                         <button
-                          key={cat.value}
+                          key={lang.key}
                           type="button"
-                          onClick={() => {
-                            setCategoryFilter(cat.value)
-                            setIsSelectAllExpanded(false)
-                          }}
-                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-left text-[9px] pixel-font hover:bg-gray-200 sm:text-[10px] ${categoryFilter === cat.value ? "bg-gray-200" : ""}`}
+                          onClick={() => { setLanguageFilter(lang.key); setIsLangExpanded(false) }}
+                          className={`flex h-10 sm:h-11 w-full items-center justify-between px-3 text-start text-[9px] font-bold pixel-font hover:bg-gray-200 sm:text-[10px] ${isSelected ? 'bg-gray-200' : ''}`}
                         >
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="flex h-4 w-4 shrink-0 items-center justify-center [&_svg]:h-4 [&_svg]:w-4">
-                              {cat.icon}
+                            <span className="flex h-4 w-4 shrink-0 items-center justify-center font-black text-[12px]">
+                              {lang.primaryCountry}
                             </span>
-                            <span className="truncate">{t(cat.labelKey)}</span>
+                            <span className="truncate uppercase">{t('languages.' + lang.key)}</span>
                           </div>
-                          {categoryFilter === cat.value && <Check className="h-4 w-4 shrink-0 text-green-600" />}
+                          {isSelected && <Check className="h-4 w-4 shrink-0 text-green-600" />}
                         </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Quiz Grid or Empty State */}
             {loading ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-                {[...Array(12)].map((_, i) => (
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
+                {[...Array(itemsPerPage)].map((_, i) => (
                   <QuizCardSkeleton key={i} />
                 ))}
               </div>
@@ -510,7 +635,7 @@ export default function SelectQuizContent({
                     </h3>
                   </div>
                   <Button
-                    onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setActiveTab("quiz") }}
+                    onClick={() => { setSearchInput(""); setSearchTerm(""); setCategoryFilter("all"); setLanguageFilter("all"); setActiveTab("quiz") }}
                     className="group/btn h-10 sm:h-12 px-6 sm:px-10 bg-cyan-500 hover:bg-cyan-400 text-black font-black border-4 border-black rounded-none shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] transition-all active:translate-x-1 active:translate-y-1 active:shadow-none"
                   >
                     <span className="flex items-center gap-2 pixel-font text-[8px] sm:text-[10px]">
@@ -522,7 +647,7 @@ export default function SelectQuizContent({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
                   {currentQuizzes.map((quiz) => (
                     <QuizCard
                       key={quiz.id}
@@ -759,11 +884,11 @@ function TabButton({ active, onClick, icon, label }: any) {
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 border-2 border-black px-3 py-2.5 text-[10px] font-bold shadow-lg transition-all duration-200 pixel-font sm:px-5 sm:text-[10px] ${active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"
+      className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 border-2 border-black px-3 py-2.5 text-[10px] font-bold shadow-lg transition-all duration-200 pixel-font sm:px-3 lg:px-5 sm:text-[10px] ${active ? "bg-blue-500 text-white" : "bg-white text-black hover:bg-gray-100"
         }`}
     >
       {icon}
-      <span className="truncate">{label}</span>
+      <span className="truncate sm:hidden lg:block">{label}</span>
     </button>
   )
 }
@@ -778,7 +903,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
   return (
     <div
       onClick={() => onQuizClick(quiz)}
-      className="group relative mx-auto w-full max-w-[220px] sm:max-w-[240px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden aspect-[4/5] sm:aspect-[3/4]"
+      className="group relative mx-auto w-full sm:max-w-[200px] bg-white border-2 border-black transition-all duration-300 hover:-translate-y-1 hover:shadow-[8px_8px_0px_0px_rgba(0,0,0,1)] cursor-pointer overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto"
     >
       <div className="absolute inset-0">
         <CachedImage
@@ -800,19 +925,19 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
         </div>
       </div>
 
-      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 rtl:left-1.5 rtl:right-auto z-20 p-1.5 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
+      <div onClick={(e) => onToggleFavorite(quiz.id, e)} className="absolute top-1.5 right-1.5 rtl:left-1.5 rtl:right-auto z-20 p-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white hover:bg-pink-500 transition-colors shadow-lg group/heart">
         <Heart
-          className={`h-5 w-5 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
+          className={`h-4 w-4 transition-transform group-hover/heart:scale-125 ${isFavorite ? 'text-white' : ''}`}
           fill={isFavorite ? "currentColor" : "none"}
           strokeWidth={2.5}
         />
       </div>
 
-      <div className="absolute bottom-0 left-0 right-0 p-2.5 sm:p-3 text-white">
+      <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-2.5 text-white">
         <TooltipProvider delayDuration={300}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <h3 className="text-sm sm:text-base font-bold leading-tight mb-2 group-hover:text-blue-300 transition-colors line-clamp-2 cursor-help">{quiz.title}</h3>
+              <h3 className="text-[11px] sm:text-xs font-bold leading-tight mb-2 group-hover:text-blue-300 transition-colors line-clamp-2 cursor-help">{quiz.title}</h3>
             </TooltipTrigger>
             <TooltipContent
               side="top"
@@ -824,12 +949,12 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
         </TooltipProvider>
 
         <div className="flex items-center justify-between gap-1 mt-1">
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 transition-colors bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
-            <HelpCircle className="h-2.5 w-2.5" />
+          <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 transition-colors bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <HelpCircle className="h-2 w-2" />
             <span>{quiz.questions?.length || 0}</span>
           </div>
-          <div className="flex items-center gap-1 text-[7px] sm:text-[8px] pixel-font text-white/90 bg-white/10 px-1.5 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
-            <Play className="h-2.5 w-2.5 fill-current" />
+          <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
+            <Play className="h-2 w-2 fill-current" />
             <span>{quiz.played || 0}</span>
           </div>
         </div>
@@ -848,14 +973,12 @@ function PaginationButton({ onClick, disabled, icon }: any) {
 
 function QuizCardSkeleton() {
   return (
-    <div className="bg-white/5 border-2 border-black/20 overflow-hidden aspect-[4/5] sm:aspect-[3/4] p-4 flex flex-col justify-end gap-3 animate-pulse">
-      {/* <div className="absolute top-2 left-2 w-20 h-5 bg-white/10 rounded-full"></div> */}
-      {/* <div className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/10"></div> */}
-      <div className="w-full h-6 bg-white/20 mb-2"></div>
-      <div className="w-2/3 h-6 bg-white/20 mb-4"></div>
-      <div className="flex gap-2">
-        <div className="w-20 h-4 bg-white/10"></div>
-        <div className="w-20 h-4 bg-white/10"></div>
+    <div className="mx-auto w-full sm:max-w-[200px] bg-white/5 border-2 border-black/20 overflow-hidden h-[225px] sm:aspect-[3/4] sm:h-auto p-2.5 flex flex-col justify-end gap-2 animate-pulse">
+      <div className="w-full h-4 bg-white/20 mb-1"></div>
+      <div className="w-2/3 h-4 bg-white/20 mb-3"></div>
+      <div className="flex gap-1.5">
+        <div className="w-14 h-3 bg-white/10"></div>
+        <div className="w-14 h-3 bg-white/10"></div>
       </div>
     </div>
   )

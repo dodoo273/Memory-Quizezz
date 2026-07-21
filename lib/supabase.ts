@@ -329,6 +329,7 @@ export const quizApi = {
     limit: number
     category?: string
     searchQuery?: string
+    language?: string
   }): Promise<{ quizzes: Quiz[]; totalCount: number; totalPages: number }> {
     try {
       // Check if Supabase is properly configured
@@ -338,7 +339,7 @@ export const quizApi = {
         throw new Error('Supabase not configured.')
       }
 
-      const { page, limit, category, searchQuery } = options
+      const { page, limit, category, searchQuery, language } = options
 
       // First, fetch ALL quizzes matching filters to get accurate public count
       // Then slice for pagination. This ensures accurate pagination for public quizzes.
@@ -369,15 +370,24 @@ export const quizApi = {
       }
 
       // Filter public quizzes FIRST to get accurate count
-      const allPublicQuizzes = (dataResult.data || []).filter(isQuizPublic)
+      let allFilteredQuizzes = (dataResult.data || []).filter(isQuizPublic)
 
-      // Calculate accurate pagination based on PUBLIC quizzes only
-      const totalCount = allPublicQuizzes.length
+      // Apply language filter (client-side for precise matching)
+      if (language && language !== 'all') {
+        const filterLang = language.toLowerCase()
+        allFilteredQuizzes = allFilteredQuizzes.filter(quiz => {
+          const quizLang = (quiz.language || '').toLowerCase()
+          return quizLang === filterLang || quizLang.startsWith(filterLang) || filterLang.startsWith(quizLang)
+        })
+      }
+
+      // Calculate accurate pagination based on filtered quizzes
+      const totalCount = allFilteredQuizzes.length
       const totalPages = Math.ceil(totalCount / limit)
 
-      // Apply client-side pagination on filtered public quizzes
+      // Apply client-side pagination on filtered quizzes
       const offset = (page - 1) * limit
-      const paginatedQuizzes = allPublicQuizzes.slice(offset, offset + limit)
+      const paginatedQuizzes = allFilteredQuizzes.slice(offset, offset + limit)
 
       return {
         quizzes: paginatedQuizzes,

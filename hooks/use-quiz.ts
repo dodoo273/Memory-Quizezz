@@ -95,9 +95,10 @@ function setCachedQuizzes(quizzes: Quiz[]): void {
 }
 
 // Hook for fetching all quizzes with caching (stale-while-revalidate)
-export function useQuizzes() {
+export function useQuizzes(options: { enabled?: boolean } = {}) {
+  const { enabled = true } = options
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
   const isFetchingRef = useRef(false)
 
@@ -185,6 +186,11 @@ export function useQuizzes() {
   }
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false)
+      return
+    }
+
     // 🚀 INSTANT: Try to load from cache first (stale-while-revalidate)
     const cachedQuizzes = getCachedQuizzes()
 
@@ -201,7 +207,7 @@ export function useQuizzes() {
       // No cache, fetch normally
       fetchQuizzes()
     }
-  }, [])
+  }, [enabled])
 
   return { quizzes, loading, error, refetch: fetchQuizzes }
 }
@@ -256,9 +262,10 @@ export function useQuizzesPaginated(options: {
   limit: number
   category?: string
   searchQuery?: string
+  language?: string
   enabled?: boolean // Optional flag to prevent fetching (useful for tabs)
 }) {
-  const { page, limit, category, searchQuery, enabled = true } = options
+  const { page, limit, category, searchQuery, language, enabled = true } = options
   const [quizzes, setQuizzes] = useState<Quiz[]>([])
   const [totalCount, setTotalCount] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
@@ -267,7 +274,7 @@ export function useQuizzesPaginated(options: {
   const isFetchingRef = useRef(false)
 
   // Create cache key based on parameters
-  const cacheKey = `${page}_${limit}_${category || 'all'}_${searchQuery || ''}`
+  const cacheKey = `${page}_${limit}_${category || 'all'}_${searchQuery || ''}_${language || 'all'}`
 
   const fetchQuizzes = async (isBackgroundRefresh = false) => {
     // Prevent duplicate fetches
@@ -285,7 +292,8 @@ export function useQuizzesPaginated(options: {
         page,
         limit,
         category: category || undefined,
-        searchQuery: searchQuery || undefined
+        searchQuery: searchQuery || undefined,
+        language: language || undefined
       })
 
       setQuizzes(result.quizzes)
@@ -319,11 +327,17 @@ export function useQuizzesPaginated(options: {
       setTotalCount(cached.totalCount)
       setTotalPages(cached.totalPages)
       setLoading(false)
+      // Background refresh — don't show loading spinner
+      fetchQuizzes(true)
+    } else {
+      // No cache — clear stale data and show loading spinner
+      setQuizzes([])
+      setTotalCount(0)
+      setTotalPages(0)
+      setLoading(true)
+      fetchQuizzes(false)
     }
-
-    // Always fetch fresh data (background or foreground)
-    fetchQuizzes(!cached)
-  }, [page, limit, category, searchQuery, enabled, cacheKey])
+  }, [page, limit, category, searchQuery, language, enabled, cacheKey])
 
   return {
     quizzes,

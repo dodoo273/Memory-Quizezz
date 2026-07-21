@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { getServerNow } from './server-time'
+import { getRandomAvatar } from './avatar-utils'
 
 /**
  * Supabase Players Client - Dedicated database for game participants
@@ -103,6 +104,24 @@ export const participantsApi = {
                 return null
             }
 
+            return this.addParticipantDirect(sessionId, playerId, nickname, avatar, userId)
+        } catch (error) {
+            console.error('[PlayersDB] Exception adding participant:', error)
+            return null
+        }
+    },
+
+    /**
+     * Add a player directly by session_id (avoids redundant getSession call)
+     */
+    async addParticipantDirect(
+        sessionId: string,
+        playerId: string,
+        nickname: string,
+        avatar: string,
+        userId: string | null = null
+    ): Promise<GameParticipant | null> {
+        try {
             // Cleanup existing participant with same nickname in this session
             try {
                 await supabasePlayers
@@ -121,7 +140,7 @@ export const participantsApi = {
                     session_id: sessionId,
                     user_id: userId,
                     nickname,
-                    avatar, // ✅ ADD THIS: Store the selected avatar path
+                    avatar,
                     score: 0,
                     correct: 0,
                     current_question: 0,
@@ -155,10 +174,22 @@ export const participantsApi = {
             const session = await sessionsApi.getSession(gamePin)
             if (!session) return []
 
+            return this.getParticipantsBySessionId(session.id)
+        } catch (error) {
+            console.error('[PlayersDB] Exception getting participants:', error)
+            return []
+        }
+    },
+
+    /**
+     * Get all participants by session_id directly (avoids redundant getSession call)
+     */
+    async getParticipantsBySessionId(sessionId: string): Promise<GameParticipant[]> {
+        try {
             const { data, error } = await supabasePlayers
                 .from('participants')
                 .select('*')
-                .eq('session_id', session.id)
+                .eq('session_id', sessionId)
                 .order('joined_at', { ascending: true })
 
             if (error) {
@@ -409,7 +440,7 @@ export const participantsApi = {
                                 id: playerId,
                                 session_id: session.id,
                                 nickname: nickname || 'Anonymous Player',
-                                avatar: avatar || '/ava1.webp',
+                                avatar: avatar || getRandomAvatar(),
                                 score: score || 0,
                                 correct: 0,
                                 current_question: current_question || 0,
