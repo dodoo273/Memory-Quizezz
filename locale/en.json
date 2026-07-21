@@ -432,7 +432,8 @@
   },
   "quiz": {
     "wrongAnswer": "WRONG ANSWER",
-    "correctAnswerWas": "THE CORRECT ANSWER WAS"
+    "correctAnswerWas": "THE CORRECT ANSWER WAS",
+    "progress": "PROGRESS"
   },
   "result": {
     "roomCodeNotFound": "Room code not found",

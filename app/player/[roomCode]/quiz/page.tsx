@@ -79,8 +79,8 @@ const QUIZ_LOAD_TIMEOUT = 5000 // 5 detik timeout untuk load quiz
 function countSentences(text: string): number {
   if (!text || !text.trim()) return 0
   const trimmed = text.trim()
-  // Split by sentence-ending punctuation, filter out empty strings
-  const sentences = trimmed.split(/[.!?]+(?:\s|$)/).filter(s => s.trim().length > 0)
+  // Split by sentence-ending punctuation OR newline, filter out empty strings
+  const sentences = trimmed.split(/[.!?]+(?:\s|$)|\n+/).filter(s => s.trim().length > 0)
   return sentences.length || 1
 }
 
@@ -90,10 +90,7 @@ function countSentences(text: string): number {
  */
 function isShortQuestion(text: string): boolean {
   if (!text) return true
-  const sentenceCount = countSentences(text)
-  const charLength = text.trim().length
-  // Short if <= 2 sentences AND <= 200 chars (to avoid very long single sentences)
-  return sentenceCount <= 2 && charLength <= 200
+  return countSentences(text) <= 2
 }
 
 /**
@@ -127,20 +124,15 @@ function getQuestionFontSize(text: string): string {
   const length = text?.length || 0
 
   if (length < 80) {
-    // Short questions - large font
-    return 'text-xl sm:text-2xl'
-  } else if (length < 150) {
-    // Medium questions
-    return 'text-lg sm:text-xl'
-  } else if (length < 250) {
-    // Longer questions
     return 'text-base sm:text-lg'
-  } else if (length < 400) {
-    // Very long questions
+  } else if (length < 150) {
     return 'text-sm sm:text-base'
+  } else if (length < 250) {
+    return 'text-xs sm:text-base'
+  } else if (length < 400) {
+    return 'text-xs sm:text-sm'
   } else {
-    // Extremely long questions - smallest readable font with max height
-    return 'text-sm'
+    return 'text-xs'
   }
 }
 
@@ -158,11 +150,11 @@ function getOptionFontSize(text: string): string {
   const length = text?.length || 0
 
   if (length < 50) {
-    return 'text-sm sm:text-base'
-  } else if (length < 100) {
-    return 'text-sm'
-  } else {
     return 'text-xs sm:text-sm'
+  } else if (length < 100) {
+    return 'text-xs sm:text-sm'
+  } else {
+    return 'text-xs'
   }
 }
 
@@ -1535,7 +1527,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           <div className="mb-6">
             <div className="w-full max-w-xl mx-auto">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
+                <span className="text-xs sm:text-sm font-bold text-white">{t('quiz.progress') || 'PROGRESS'}</span>
                 <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
               </div>
               <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
@@ -1620,7 +1612,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   )}
                 </div>
               </div>
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {currentShuffled.shuffled.map((option, index) => {
                   const originalIndex = currentShuffled.originalIndices[index]
                   const isCorrectAnswer = originalIndex === question.correct
@@ -1628,7 +1620,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   return (
                     <button
                       key={index}
-                      className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
+                      className={`w-full p-4 text-start rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
                         ? selectedAnswer === index
                           ? isCorrectAnswer
                             ? "bg-green-500/20 border-green-400 text-green-300"
@@ -1661,17 +1653,17 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                             const imgUrl = typeof option === 'object' ? option.image : (isImageUrl(option) ? option : null)
 
                             if (imgUrl) return (
-                              <div className="relative group w-full flex justify-start">
+                              <div className="relative group w-fit flex justify-start">
                                 <img
                                   src={imgUrl}
                                   alt={`Option ${index + 1}`}
-                                  className="h-24 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
+                                  className="h-32 sm:h-40 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setZoomedImage(imgUrl)
                                   }}
                                 />
-                                <div className="absolute top-1 left-20 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
+                                <div className="absolute top-1 end-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
                                   <Maximize2 className="w-3 h-3 text-white" />
                                 </div>
                               </div>
@@ -1686,7 +1678,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
                             // Display text if it's NOT just an image URL, or if it's an object with explicit text
                             if (text && (!isImg || (typeof option === 'object' && (option as any).text))) {
-                              return <span className={`font-medium break-words text-left ${getOptionFontSize(text)}`}>{text}</span>
+                              return <span className={`font-medium break-words text-start ${getOptionFontSize(text)}`}>{text}</span>
                             }
                             return null
                           })()}
