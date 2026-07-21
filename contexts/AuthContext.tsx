@@ -55,7 +55,7 @@ async function ensureProfileWithRetry(
             const deviceGmtOffset = -(new Date().getTimezoneOffset() / 60);
 
             if (existing) {
-                if (!existing.timezone || existing.gmt_offset === null || existing.timezone !== deviceTimezone || existing.gmt_offset !== deviceGmtOffset) {
+                if (!existing.timezone || existing.gmt_offset === null || existing.timezone !== deviceTimezone || Number(existing.gmt_offset) !== deviceGmtOffset) {
                     console.log(`[Timezone Sync] Syncing timezone: ${deviceTimezone}, offset: ${deviceGmtOffset}...`);
                     
                     let matchedCountryId = existing.country_id || null;
@@ -255,6 +255,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                         }
                         return currentUser
                     }
+                    if (currentUser) {
+                        loadProfile(currentUser, setProfile, () => { })
+                    }
                     return prev
                 })
             } catch (err) {
@@ -263,10 +266,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         window.addEventListener("visibilitychange", handleVisibilityChange)
+        window.addEventListener("focus", handleVisibilityChange)
 
         return () => {
             listener.subscription.unsubscribe()
             window.removeEventListener("visibilitychange", handleVisibilityChange)
+            window.removeEventListener("focus", handleVisibilityChange)
         }
     }, [])
 
