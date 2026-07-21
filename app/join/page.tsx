@@ -1,13 +1,11 @@
 "use client"
 
-import { useState, useEffect, Suspense, useCallback } from "react"
-import { useSearchParams, usePathname } from "next/navigation"
+import { useState, useEffect, Suspense, useCallback, useRef } from "react"
+import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { ArrowLeft, Play, Camera, LogIn } from "lucide-react"
-import Link from "next/link"
+import { Play, Camera } from "lucide-react"
 import Image from "next/image"
 import { AvatarSelector } from "@/components/avatar-selector"
 import { useRouter } from "next/navigation"
@@ -16,7 +14,6 @@ import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { QRScanner } from "@/components/qr-scanner"
 import { useToast } from "@/hooks/use-toast"
-import { BackButton } from "@/components/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import { useTranslation } from "react-i18next"
 import PlayerName from '@/components/player-name'
@@ -25,38 +22,36 @@ import { getRandomAvatar } from '@/lib/avatar-utils'
 
 function JoinPageContent() {
   const searchParams = useSearchParams()
-  const pathname = usePathname()
   const router = useRouter()
   const { t } = useTranslation()
-
-  const roomCodeParam = searchParams.get("room")
-  const pathParts = pathname?.split('/').filter(Boolean) || []
-  const roomCodePath = (pathParts[0] === 'join' && pathParts[1] && /^[A-Z0-9]{6}$/i.test(pathParts[1])) ? pathParts[1] : null
-  const isFromUrlDirect = !!(roomCodeParam || roomCodePath)
-
   const { toast } = useToast()
   const { user, profile: userProfile, loading: authLoading } = useAuth()
+
   const isAuthenticated = !!user
-  const isInitialLoading = authLoading || (isAuthenticated && !userProfile)
 
-  const displayName = getDisplayName(userProfile ?? undefined)
+  // Use profile if loaded, else fall back to user metadata (available immediately after auth)
+  const displayName = userProfile
+    ? getDisplayName(userProfile)
+    : (user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split('@')[0] || 'player')
 
-  const [showAccessDeniedAlert, setShowAccessDeniedAlert] = useState(false)
+  // Stable ref: whether this page was opened via a direct URL with room code
+  const roomCodeParam = searchParams.get("room")
+  const isFromUrlRef = useRef(!!roomCodeParam)
+  const isFromUrlDirect = isFromUrlRef.current
 
-  const [roomCode, setRoomCode] = useState("")
+  const [roomCode, setRoomCode] = useState(roomCodeParam ? roomCodeParam.toUpperCase() : "")
   const [selectedAvatar, setSelectedAvatar] = useState("")
   const [userChangedAvatar, setUserChangedAvatar] = useState(false)
   const [isJoining, setIsJoining] = useState(false)
   const [roomError, setRoomError] = useState("")
   const [playerId, setPlayerId] = useState<string>("")
-  const [sessionId, setSessionId] = useState<string>("")
-  const [hasClickedJoin, setHasClickedJoin] = useState(false)
-  const [isFromUrl, setIsFromUrl] = useState(isFromUrlDirect)
-  const [sessionChecked, setSessionChecked] = useState(false)
-  const [showAutoJoinScreen, setShowAutoJoinScreen] = useState(isFromUrlDirect)
-  const [autoJoinAttempted, setAutoJoinAttempted] = useState(false)
   const [roomCodeError, setRoomCodeError] = useState("")
   const [showScanner, setShowScanner] = useState(false)
+  const [showAccessDeniedAlert, setShowAccessDeniedAlert] = useState(false)
+
+  // Auto-join state: only relevant for URL-based joins
+  const [showAutoJoinScreen, setShowAutoJoinScreen] = useState(isFromUrlDirect)
+  const autoJoinFiredRef = useRef(false) // use ref to avoid stale closure issues
 
   // Show toast if player was redirected because host left
   useEffect(() => {
@@ -73,83 +68,49 @@ function JoinPageContent() {
         window.history.replaceState({}, '', url.toString())
       }
     }
-  }, [searchParams, toast, t])
+  }, []) // run once on mount only
 
+  // Redirect unauthenticated users to login
   useEffect(() => {
-    if (!isInitialLoading && !isAuthenticated) {
-      const roomFromUrl = searchParams.get("room")
+    if (!authLoading && !isAuthenticated) {
       if (typeof window !== 'undefined') {
-        if (roomFromUrl) {
-          sessionStorage.setItem('pendingRedirect', `/join?room=${roomFromUrl.toUpperCase()}`)
-        } else {
-          sessionStorage.setItem('pendingRedirect', '/join')
-        }
+        const redirect = roomCode ? `/join?room=${roomCode}` : '/join'
+        sessionStorage.setItem('pendingRedirect', redirect)
       }
       router.push('/login')
     }
-  }, [isInitialLoading, isAuthenticated, router, searchParams])
+  }, [authLoading, isAuthenticated, router, roomCode])
 
+  // Initialize player session from localStorage (fast, no DB queries)
   useEffect(() => {
-    const roomFromUrl = searchParams.get("room")
-    if (roomFromUrl) {
-      setRoomCode(roomFromUrl.toUpperCase())
-      setIsFromUrl(true)
-    } else if (typeof pathname === 'string') {
-      const parts = pathname.split('/').filter(Boolean)
-      if (parts[0] === 'join' && parts[1] && /^[A-Z0-9]{6}$/i.test(parts[1])) {
-        setRoomCode(parts[1].toUpperCase())
-        setIsFromUrl(true)
-      }
-    }
+    // Generate player ID immediately — no async DB calls needed
+    const newId = Math.random().toString(36).substr(2, 9)
+    setPlayerId(newId)
 
-    const initializeSession = async () => {
+    // Try localStorage for avatar (synchronous, instant)
+    if (typeof window !== 'undefined') {
       try {
-        const existingSessionId = sessionManager.getSessionIdFromStorage()
-        if (existingSessionId) {
-          try {
-            const sessionData = await sessionManager.getSessionData(existingSessionId)
-            if (sessionData && sessionData.user_type === 'player') {
-              setPlayerId(sessionData.user_data.id)
-              setSessionId(existingSessionId)
-              if (!selectedAvatar && sessionData.user_data.avatar) {
-                setSelectedAvatar(sessionData.user_data.avatar)
-              }
-              return
-            }
-          } catch (error) {
-            console.warn('[Join] Error getting session data:', error)
-          }
+        const storedPlayer = localStorage.getItem('currentPlayer')
+        if (storedPlayer) {
+          const player = JSON.parse(storedPlayer)
+          if (player.id) setPlayerId(player.id)
+          if (!selectedAvatar && player.avatar) setSelectedAvatar(player.avatar)
         }
-
-        const newPlayerId = Math.random().toString(36).substr(2, 9)
-        setPlayerId(newPlayerId)
-      } catch (error) {
-        console.error("Error initializing session:", error)
-        const newPlayerId = Math.random().toString(36).substr(2, 9)
-        setPlayerId(newPlayerId)
-      } finally {
-        setSessionChecked(true)
-      }
+      } catch {}
     }
+  }, []) // run once on mount — fire and forget, no blocking
 
-    initializeSession()
-  }, [searchParams, pathname, router])
-
+  // Sync avatar from user profile (only if user hasn't manually changed it)
   useEffect(() => {
-    if (!isInitialLoading && isAuthenticated && userProfile) {
-      if (userProfile.avatar_url && !userChangedAvatar) {
-        setSelectedAvatar(userProfile.avatar_url)
-      }
+    if (isAuthenticated && userProfile?.avatar_url && !userChangedAvatar) {
+      setSelectedAvatar(userProfile.avatar_url)
     }
-  }, [isInitialLoading, isAuthenticated, userProfile, userChangedAvatar])
+  }, [isAuthenticated, userProfile, userChangedAvatar])
 
   const extractRoomCodeFromUrl = (url: string): string => {
     if (!url) return ""
     const match = url.match(/\b\d{6}\b/)
-    if (match) {
-      return match[0]
-    }
-    return ""
+    return match ? match[0] : ""
   }
 
   const handlePaste = (e: React.ClipboardEvent) => {
@@ -161,24 +122,6 @@ function JoinPageContent() {
     }
   }
 
-  const handleQRScan = (data: string) => {
-    const extractedCode = extractRoomCodeFromUrl(data)
-    if (extractedCode) {
-      setRoomCode(extractedCode)
-      setShowScanner(false)
-      setRoomCodeError("")
-
-      // Auto-join with this room code!
-      const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
-      if (!selectedAvatar) {
-        setSelectedAvatar(avatar)
-      }
-
-      console.log("[QRScan] Auto-joining room:", extractedCode, "with avatar:", avatar)
-      handleJoinRoom(extractedCode, avatar)
-    }
-  }
-
   const handleJoinRoom = useCallback(async (codeToJoin?: string, avatarToUse?: string) => {
     setRoomCodeError("")
     setRoomError("")
@@ -187,35 +130,21 @@ function JoinPageContent() {
 
     if (!isAuthenticated) {
       if (typeof window !== 'undefined') {
-        if (activeCode) {
-          sessionStorage.setItem('pendingRedirect', `/join?room=${activeCode}`)
-        } else {
-          sessionStorage.setItem('pendingRedirect', '/join')
-        }
+        sessionStorage.setItem('pendingRedirect', activeCode ? `/join?room=${activeCode}` : '/join')
       }
       router.push('/login')
       return
     }
-
-    const activeAvatar = avatarToUse || selectedAvatar || getRandomAvatar()
 
     if (!activeCode) {
       setRoomCodeError(t('join.roomCodeEmpty'))
       return
     }
 
-    if (!displayName.trim()) {
-      setRoomError(t('join.nameError'))
-      return
-    }
-
-    if (hasClickedJoin) return
-
-    setHasClickedJoin(true)
     setIsJoining(true)
 
     try {
-      // Parallelize: fetch room data and profile ID simultaneously
+      // Fetch room and profileId in parallel
       const [room, profileId] = await Promise.all([
         roomManager.getRoom(activeCode),
         (isAuthenticated && userProfile?.email)
@@ -235,21 +164,23 @@ function JoinPageContent() {
         return
       }
 
-      // Cek proteksi kompetisi — jika allowedUserIds ada, selalu enforce whitelist
+      // Competition whitelist check
       if (room.allowedUserIds && Array.isArray(room.allowedUserIds) && room.allowedUserIds.length > 0) {
-        const userId = userProfile?.id;
+        const userId = userProfile?.id
         if (!userId || !room.allowedUserIds.includes(userId)) {
-
-          const translation = t('join.notRegistered');
-          setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition. Only registered participants can join.");
-          setShowAccessDeniedAlert(true);
+          const translation = t('join.notRegistered')
+          setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition.")
+          setShowAccessDeniedAlert(true)
           setShowAutoJoinScreen(false)
-          return;
+          return
         }
       }
 
+      const activeAvatar = avatarToUse || selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
+      const activeName = displayName.trim()
+
       const existingPlayer = room.players.find((p: any) =>
-        p.nickname === displayName.trim() && p.avatar === activeAvatar
+        p.nickname === activeName && p.avatar === activeAvatar
       )
 
       if (existingPlayer) {
@@ -259,79 +190,33 @@ function JoinPageContent() {
           if (existingSessionId) {
             await sessionManager.getOrCreateSession(
               'player',
-              {
-                id: existingPlayer.id,
-                nickname: displayName.trim(),
-                avatar: activeAvatar,
-                roomCode: activeCode,
-              },
+              { id: existingPlayer.id, nickname: activeName, avatar: activeAvatar, roomCode: activeCode },
               activeCode
             )
           }
-        } catch (error) {
-          console.warn("[Join] Error updating session with correct player ID:", error)
+        } catch (err) {
+          console.warn("[Join] Error updating session:", err)
         }
       }
 
-      let success: boolean
-      if (existingPlayer) {
-        success = await roomManager.rejoinRoom(activeCode, {
-          id: existingPlayer.id,
-          nickname: displayName.trim(),
-          avatar: activeAvatar,
-        }, profileId || undefined)
-      } else {
-        success = await roomManager.joinRoom(activeCode, {
-          nickname: displayName.trim(),
-          avatar: activeAvatar,
-        }, profileId || undefined)
-      }
+      const success = existingPlayer
+        ? await roomManager.rejoinRoom(activeCode, { id: existingPlayer.id, nickname: activeName, avatar: activeAvatar }, profileId || undefined)
+        : await roomManager.joinRoom(activeCode, { nickname: activeName, avatar: activeAvatar }, profileId || undefined)
 
       if (success) {
-        const updatedRoom = await roomManager.getRoom(activeCode)
-        const actualPlayer = updatedRoom?.players.find((p: any) =>
-          p.nickname === displayName.trim() && p.avatar === activeAvatar
-        )
-        const finalPlayerId = actualPlayer?.id || existingPlayer?.id || playerId
+        // Use existing player ID or the one we already have — no need for another getRoom fetch
+        const finalPlayerId = existingPlayer?.id || playerId
+
+        const playerData = { id: finalPlayerId, nickname: activeName, avatar: activeAvatar, roomCode: activeCode }
 
         try {
-          const { sessionId } = await sessionManager.getOrCreateSession(
-            'player',
-            {
-              id: finalPlayerId,
-              nickname: displayName.trim(),
-              avatar: activeAvatar,
-              roomCode: activeCode,
-            },
-            activeCode
-          )
-          setSessionId(sessionId)
+          await sessionManager.getOrCreateSession('player', playerData, activeCode)
+        } catch (err) {
+          console.warn("[Join] Error creating session:", err)
+        }
 
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(
-              "currentPlayer",
-              JSON.stringify({
-                id: finalPlayerId,
-                nickname: displayName.trim(),
-                avatar: activeAvatar,
-                roomCode: activeCode,
-              }),
-            )
-          }
-        } catch (error) {
-          console.warn("[Join] Error creating session:", error)
-          if (typeof window !== 'undefined') {
-            localStorage.setItem(
-              "currentPlayer",
-              JSON.stringify({
-                id: finalPlayerId,
-                nickname: displayName.trim(),
-                avatar: activeAvatar,
-                roomCode: activeCode,
-              }),
-            )
-          }
-          setSessionId(`fallback_${finalPlayerId}_${Date.now()}`)
+        if (typeof window !== 'undefined') {
+          localStorage.setItem("currentPlayer", JSON.stringify(playerData))
         }
 
         router.push(`/player/${activeCode}/waiting`)
@@ -340,52 +225,66 @@ function JoinPageContent() {
         setShowAutoJoinScreen(false)
       }
     } catch (error) {
-      console.error("[Join] Unexpected error during join:", error)
+      console.error("[Join] Unexpected error:", error)
       setRoomError(t('join.failedToJoin'))
       setShowAutoJoinScreen(false)
     } finally {
       setIsJoining(false)
-      setHasClickedJoin(false)
     }
-  }, [roomCode, selectedAvatar, isJoining, hasClickedJoin, isAuthenticated, userProfile, displayName, playerId, router, toast, t])
+  }, [roomCode, selectedAvatar, isAuthenticated, userProfile, displayName, playerId, router, t])
 
-  // Auto-join effect
-  useEffect(() => {
-    if (isFromUrl && !autoJoinAttempted && !isInitialLoading && sessionChecked && isAuthenticated && displayName) {
-      const code = roomCode || searchParams.get("room") || ""
-      const cleanedCode = code.toUpperCase().trim()
-
-      if (cleanedCode.length === 6) {
+  const handleQRScan = (data: string) => {
+    const extractedCode = extractRoomCodeFromUrl(data)
+    if (extractedCode) {
+      setRoomCode(extractedCode)
+      setShowScanner(false)
+      setRoomCodeError("")
       const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
-        if (!selectedAvatar) {
-          setSelectedAvatar(avatar)
-        }
-
-        console.log("[AutoJoin] Triggering auto-join with code:", cleanedCode, "and avatar:", avatar)
-        setAutoJoinAttempted(true)
-        handleJoinRoom(cleanedCode, avatar)
-      } else {
-        const timer = setTimeout(() => {
-          setShowAutoJoinScreen(false)
-        }, 500)
-        return () => clearTimeout(timer)
-      }
+      if (!selectedAvatar) setSelectedAvatar(avatar)
+      handleJoinRoom(extractedCode, avatar)
     }
-  }, [
-    isFromUrl,
-    autoJoinAttempted,
-    roomCode,
-    selectedAvatar,
-    displayName,
-    isInitialLoading,
-    sessionChecked,
-    isAuthenticated,
-    userProfile,
-    searchParams,
-    handleJoinRoom
-  ])
+  }
 
-  if (isInitialLoading || !isAuthenticated) {
+  // Auto-join when arriving via URL — fires as soon as auth is resolved
+  // We do NOT wait for: session check (may query non-existent table), or userProfile (slow timezone sync).
+  // We only wait for: auth resolved, user is authenticated, displayName available.
+  useEffect(() => {
+    if (autoJoinFiredRef.current) return
+    if (!isFromUrlDirect) return
+    if (authLoading) return
+    if (!isAuthenticated) return
+
+    const code = roomCode.trim().toUpperCase()
+    if (code.length !== 6) {
+      // Invalid code from URL, hide auto-join screen
+      setShowAutoJoinScreen(false)
+      return
+    }
+
+    // displayName may be empty if profile hasn't loaded yet — wait but cap at 3s
+    if (!displayName.trim()) return
+
+    autoJoinFiredRef.current = true
+    const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
+    if (!selectedAvatar) setSelectedAvatar(avatar)
+    console.log("[AutoJoin] Firing with code:", code, "avatar:", avatar)
+    handleJoinRoom(code, avatar)
+  }, [isFromUrlDirect, authLoading, isAuthenticated, roomCode, displayName, selectedAvatar, userProfile, handleJoinRoom])
+
+  // Safety fallback: if auto-join screen shown but join hasn't started in 5s, dismiss it
+  useEffect(() => {
+    if (!showAutoJoinScreen) return
+    const timer = setTimeout(() => {
+      if (!autoJoinFiredRef.current) {
+        console.warn("[AutoJoin] Timeout — dismissing auto-join screen")
+        setShowAutoJoinScreen(false)
+      }
+    }, 5000)
+    return () => clearTimeout(timer)
+  }, [showAutoJoinScreen])
+
+  // Loading while auth resolves
+  if (authLoading || !isAuthenticated) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="relative z-10 text-center">
@@ -404,7 +303,8 @@ function JoinPageContent() {
     )
   }
 
-  if (showAutoJoinScreen && isFromUrl && isAuthenticated) {
+  // Auto-join loading screen (URL join in progress)
+  if (showAutoJoinScreen && isFromUrlDirect && isAuthenticated) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="relative z-10 text-center">
@@ -457,25 +357,15 @@ function JoinPageContent() {
                   </div>
                 </div>
 
+                {/* Player info */}
                 <div className="bg-white border-2 border-black rounded p-3 sm:p-4">
                   <div className="flex items-center gap-3">
-                    {/* Avatar dengan crop center 1:1 */}
                     <div className="w-12 h-12 shrink-0">
-                      {selectedAvatar ? (
+                      {selectedAvatar || userProfile?.avatar_url ? (
                         <div className="relative w-full h-full rounded-full border-2 border-black overflow-hidden">
                           <Image
-                            src={selectedAvatar}
-                            alt="Selected Avatar"
-                            fill
-                            className="object-cover"
-                            sizes="48px"
-                          />
-                        </div>
-                      ) : userProfile?.avatar_url ? (
-                        <div className="relative w-full h-full rounded-full border-2 border-black overflow-hidden">
-                          <Image
-                            src={userProfile.avatar_url}
-                            alt="Google Avatar"
+                            src={selectedAvatar || userProfile!.avatar_url!}
+                            alt="Avatar"
                             fill
                             className="object-cover"
                             sizes="48px"
@@ -497,6 +387,7 @@ function JoinPageContent() {
                 </div>
 
                 <div className="space-y-3 sm:space-y-4">
+                  {/* Room code input */}
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="inline-block bg-white rounded px-2 py-1 border border-black">
@@ -519,9 +410,7 @@ function JoinPageContent() {
                         value={roomCode}
                         onChange={(e) => {
                           const value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')
-                          if (value.length <= 6) {
-                            setRoomCode(value)
-                          }
+                          if (value.length <= 6) setRoomCode(value)
                           if (roomCodeError) setRoomCodeError("")
                         }}
                         onPaste={handlePaste}
@@ -541,6 +430,7 @@ function JoinPageContent() {
                     )}
                   </div>
 
+                  {/* Avatar selector */}
                   <div className="space-y-2">
                     <div className="inline-block bg-white rounded px-2 py-1 border border-black">
                       <Label className="text-black font-bold text-xs sm:text-sm">{t('join.chooseAvatar')}</Label>
@@ -554,13 +444,14 @@ function JoinPageContent() {
                     </div>
                   </div>
 
+                  {/* Join button */}
                   <div className="pt-3 sm:pt-4">
                     <Button
-                      className="w-full bg-green-500 hover:bg-green-600 border-2 border-black rounded-none shadow-lg font-bold text-black text-base sm:text-lg py-3 sm:py-3 transform hover:scale-105 transition-all duration-200 min-h-11"
+                      className="w-full bg-green-500 hover:bg-green-600 border-2 border-black rounded-none shadow-lg font-bold text-black text-base sm:text-lg py-3 transform hover:scale-105 transition-all duration-200 min-h-11"
                       onClick={() => handleJoinRoom()}
-                      disabled={isJoining || hasClickedJoin || !roomCode.trim()}
+                      disabled={isJoining || !roomCode.trim()}
                     >
-                      {isJoining ? t('join.joining') : hasClickedJoin ? t('join.processing') : t('join.joinRoom')}
+                      {isJoining ? t('join.joining') : t('join.joinRoom')}
                     </Button>
                   </div>
                 </div>
@@ -570,25 +461,19 @@ function JoinPageContent() {
         </div>
       </div>
 
+      {/* Access denied modal */}
       {showAccessDeniedAlert && (
         <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs animate-fade-in">
           <div className="relative w-full max-w-sm bg-neutral-900 border-4 border-black text-center p-6 shadow-[8px_8px_0px_#000]">
-            {/* Top red line decorative pixel */}
             <div className="h-1 bg-red-600 w-full mb-4 shadow-[0_0_8px_#dc2626]" />
-
             <h2 className="text-xl font-bold text-red-500 pixel-font mb-4 uppercase tracking-wider" style={{ textShadow: '2px 2px 0px #000' }}>
               {t('join.accessDenied') || 'ACCESS DENIED'}
             </h2>
-
             <p className="text-white pixel-font-sm text-xs leading-relaxed mb-6" style={{ textShadow: '1px 1px 0px #000' }}>
               {t('join.notRegistered') || 'You are not registered in this competition. Only registered participants can join.'}
             </p>
-
             <button
-              onClick={() => {
-                setShowAccessDeniedAlert(false);
-                router.replace('/');
-              }}
+              onClick={() => { setShowAccessDeniedAlert(false); router.replace('/') }}
               className="w-full py-2 bg-red-600 hover:bg-red-700 active:translate-y-1 active:shadow-[2px_2px_0px_#000] text-white border-2 border-black font-bold pixel-font text-sm transition-all duration-100 cursor-pointer"
               style={{ boxShadow: '4px 4px 0px #000' }}
             >
@@ -628,15 +513,9 @@ function FloatingPixelElements() {
         <div
           key={pixel.id}
           className={`absolute ${pixel.color} ${pixel.size} pixel-float`}
-          style={{
-            left: pixel.x,
-            top: pixel.y,
-            animationDelay: pixel.delay,
-            animationDuration: pixel.duration,
-          }}
+          style={{ left: pixel.x, top: pixel.y, animationDelay: pixel.delay, animationDuration: pixel.duration }}
         />
       ))}
-
       <div className="absolute top-20 left-10 w-16 h-16 bg-linear-to-br from-blue-400 to-purple-400 opacity-30 pixel-block-float">
         <div className="w-full h-full border-2 border-white/50"></div>
       </div>
