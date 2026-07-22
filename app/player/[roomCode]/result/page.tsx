@@ -454,20 +454,33 @@ function ResultPageContent() {
               if (playerIndex !== -1) {
                 const playerObj = sortedPlayers[playerIndex]
 
-                // anti-overwrite: jika room sudah finished, jangan menurunkan nilai yang lebih tinggi
-                // (contoh: DB masih partial saat realtime update terjadi)
+                // anti-overwrite: jika room sudah finished, lakukan pemulihan nilai secara monotonik (mencegah downgrade score/correct & menerima duration valid)
                 setPlayerRanking((prev) => {
                   if (prev?.player && updatedRoom?.status === 'finished') {
                     const prevCorrect = prev.player.correctAnswers ?? -1
                     const nextCorrect = playerObj.correctAnswers ?? -1
                     const prevScore = prev.totalScore ?? 0
                     const nextScore = playerObj.quizScore ?? 0
+                    const prevDuration = prev.player.timeSpent ?? 0
+                    const nextDuration = playerObj.timeSpent ?? 0
 
-                    const shouldTakeNext =
-                      nextScore >= prevScore &&
-                      (prevCorrect === -1 || nextCorrect === -1 || nextCorrect >= prevCorrect)
+                    // Resolusi Monotonik: Pertahankan nilai tertinggi untuk skor/jawaban benar, dan terima durasi baru yang valid (> 0)
+                    const resolvedScore = Math.max(prevScore, nextScore)
+                    const resolvedCorrect = (nextCorrect >= 0) ? Math.max(prevCorrect, nextCorrect) : prevCorrect
+                    const resolvedDuration = (nextDuration > 0) ? nextDuration : prevDuration
 
-                    if (!shouldTakeNext) return prev
+                    const resolvedPlayerObj = {
+                      ...playerObj,
+                      quizScore: resolvedScore,
+                      correctAnswers: resolvedCorrect > -1 ? resolvedCorrect : playerObj.correctAnswers,
+                      timeSpent: resolvedDuration
+                    }
+
+                    return {
+                      rank: playerIndex + 1,
+                      totalScore: resolvedScore,
+                      player: resolvedPlayerObj
+                    }
                   }
 
                   return {
