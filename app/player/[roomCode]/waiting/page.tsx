@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next"
 import { PageTitle } from '@/components/PageTitle'
 import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
 import PlayerName from '@/components/player-name'
+import { FullscreenPrompt } from "@/components/fullscreen-prompt"
 
 export default function WaitingRoomPage() {
   const { t, i18n } = useTranslation()
@@ -29,7 +30,69 @@ export default function WaitingRoomPage() {
   const { room, loading } = useRoom(roomCode)
   const [gameStarting, setGameStarting] = useState(false)
   const [forceCountdown, setForceCountdown] = useState(false)
+  const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(false)
   const [broadcastRoomData, setBroadcastRoomData] = useState<any>(null)
+
+  // Helper: check if mobile device
+  const isMobileDevice = () => {
+    if (typeof window === 'undefined') return false
+    return (
+      window.innerWidth < 768 ||
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    )
+  }
+
+  // Helper: check if already fullscreen
+  const isAlreadyFullscreen = () => {
+    if (typeof document === 'undefined') return false
+    return !!(
+      document.fullscreenElement ||
+      (document as any).webkitFullscreenElement ||
+      (document as any).mozFullScreenElement ||
+      (document as any).msFullscreenElement
+    )
+  }
+
+  // Helper: request fullscreen
+  const requestFullscreen = async () => {
+    try {
+      const doc = document.documentElement as any
+      if (doc.requestFullscreen) {
+        await doc.requestFullscreen()
+      } else if (doc.webkitRequestFullscreen) {
+        doc.webkitRequestFullscreen()
+      } else if (doc.mozRequestFullScreen) {
+        doc.mozRequestFullScreen()
+      } else if (doc.msRequestFullscreen) {
+        doc.msRequestFullscreen()
+      }
+    } catch (err) {
+      console.warn('[WaitingRoom] Failed to enter fullscreen:', err)
+    }
+  }
+
+  const proceedToGame = () => {
+    initQuizProgressForSession(roomCode)
+    router.push(`/player/${roomCode}/game/memory-challenge`)
+  }
+
+  const handleCountdownComplete = () => {
+    console.log('[WaitingRoom] ✅ Countdown complete')
+
+    // On mobile: show tap to fullscreen prompt
+    if (isMobileDevice() && !isAlreadyFullscreen()) {
+      setShowFullscreenPrompt(true)
+      return
+    }
+
+    proceedToGame()
+  }
+
+  // Handle tap on fullscreen prompt
+  const handleFullscreenTap = async () => {
+    await requestFullscreen()
+    proceedToGame()
+  }
   const [playerInfo, setPlayerInfo] = useState<{
     nickname: string
     avatar: string
@@ -41,8 +104,7 @@ export default function WaitingRoomPage() {
     avatar: string
     playerId: string
   } | null>(null)
-  const [previousPlayerCount, setPreviousPlayerCount] = useState(0)
-  const [showPlayerJoinedAnimation, setShowPlayerJoinedAnimation] = useState(false)
+
   const [showExitDialog, setShowExitDialog] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
@@ -117,7 +179,7 @@ export default function WaitingRoomPage() {
       console.log('[WaitingRoom] 🕐 Countdown detected — showing timer here, will redirect after it ends')
       setForceCountdown(true)
       // Do NOT redirect here — let CountdownTimer call handleCountdownComplete when done
-    } else if (room?.status === "quiz" && !gameStarting) {
+    } else if (room?.status === "quiz" && !gameStarting && !showFullscreenPrompt) {
       // Game already started (countdown already passed) → go directly
       setGameStarting(true)
       router.push(`/player/${roomCode}/game/memory-challenge`)
@@ -128,20 +190,6 @@ export default function WaitingRoomPage() {
     }
   }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode])
 
-  // Detect new players joining and show animation
-  useEffect(() => {
-    if (room && room.players) {
-      const currentPlayerCount = room.players.length
-
-      if (previousPlayerCount > 0 && currentPlayerCount > previousPlayerCount) {
-        setShowPlayerJoinedAnimation(true)
-        setTimeout(() => {
-          setShowPlayerJoinedAnimation(false)
-        }, 3000)
-      }
-      setPreviousPlayerCount(currentPlayerCount)
-    }
-  }, [room?.players, previousPlayerCount])
 
   // Immediate countdown detection with aggressive polling
   useEffect(() => {
@@ -330,12 +378,6 @@ export default function WaitingRoomPage() {
     router.push("/")
   }
 
-  const handleCountdownComplete = () => {
-    console.log('[WaitingRoom] ✅ Countdown complete — initializing progress and going to memory challenge')
-    initQuizProgressForSession(roomCode)
-    router.push(`/player/${roomCode}/game/memory-challenge`)
-  }
-
   // Measure header and button widths to decide whether to switch layout
   useEffect(() => {
     const measure = () => {
@@ -453,6 +495,11 @@ export default function WaitingRoomPage() {
     )
   }
 
+  // Show tap to fullscreen prompt for mobile players
+  if (showFullscreenPrompt) {
+    return <FullscreenPrompt onFullscreen={handleFullscreenTap} />
+  }
+
   // Show countdown timer if room is in countdown status or force countdown is true
   if ((room && room.status === "countdown") || forceCountdown) {
     const countdownRoom = broadcastRoomData || room
@@ -507,26 +554,6 @@ export default function WaitingRoomPage() {
         <PageCornerLogos memoryQuizNoLink={true} />
 
         <div className={`relative z-10 container mx-auto px-2 sm:px-4 md:px-6 py-4 sm:py-6 md:py-8 ${pageCornerLogoContentPadding}`}>
-          {/* New Player Joined Animation */}
-          {showPlayerJoinedAnimation && (
-            <div className="fixed top-2 sm:top-4 left-1/2 transform -translate-x-1/2 z-50 animate-bounce w-[90%] sm:w-auto max-w-sm">
-              <div className="relative inline-block w-full">
-                <div className="absolute inset-0 bg-linear-to-br from-green-600 to-green-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                <div className="relative bg-linear-to-br from-green-500 to-green-600 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-2 sm:p-3 md:p-4">
-                  <div className="flex items-center gap-2 sm:gap-3">
-                    <div className="w-6 h-6 sm:w-8 sm:h-8 bg-white border-2 border-black rounded flex items-center justify-center shrink-0">
-                      <Users className="h-3 w-3 sm:h-5 sm:w-5 text-black animate-pulse" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-white font-bold text-xs sm:text-sm pixel-font truncate">{t('waitingRoom.newPlayerJoined')}</div>
-                      <div className="text-white/80 text-[10px] sm:text-xs pixel-font-sm truncate">{t('waitingRoom.refreshingPlayerList')}</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
           <div className="max-w-2xl mx-auto space-y-3 sm:space-y-4 md:space-y-6">
             <div className="relative pixel-waiting-container">
               <div className="absolute inset-0 bg-linear-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
