@@ -537,7 +537,7 @@ class SupabaseRoomManager {
             participants = existingPlayers.map(p => ({
               id: p.id,
               nickname: p.nickname,
-              avatar: getRandomAvatar(),
+              avatar: p.avatar || getRandomAvatar(),
               joined_at: p.joined_at,
               is_ready: true,
               is_host: false,
@@ -1570,26 +1570,7 @@ class SupabaseRoomManager {
     }
   ): Promise<boolean> {
     try {
-      // 1. Try to use RPC for atomic update (prevents race conditions)
-      const { error: rpcError } = await supabase.rpc('update_player_progress', {
-        p_game_pin: roomCode,
-        p_player_id: playerId,
-        p_quiz_score: progress.quizScore,
-        p_questions_answered: progress.questionsAnswered,
-        p_memory_progress: progress.memoryProgress || null
-      })
-
-      if (!rpcError && progress.phase === undefined) {
-        return true
-      }
-
-      // If RPC fails (e.g. function doesn't exist), fallback to legacy method
-      // Only log warning if it's not a "function not found" error to avoid noise
-      if (rpcError && rpcError.code !== 'PGRST202') { // PGRST202 is "function not found" usually, but Supabase might return different codes
-        console.warn('[SupabaseRoomManager] RPC update failed, falling back to manual update:', rpcError.message)
-      }
-
-      // 2. Fallback: Get current game session (Legacy Method - Prone to Race Conditions)
+      // Get current game session (JSONB sync)
       const { data: sessionData, error: sessionError } = await supabase
         .from('game_sessions')
         .select('participants')

@@ -54,6 +54,8 @@ function JoinPageContent() {
   // Auto-join state: only relevant for URL-based joins
   const [showAutoJoinScreen, setShowAutoJoinScreen] = useState(isFromUrlDirect)
   const autoJoinFiredRef = useRef(false) // use ref to avoid stale closure issues
+  const isJoiningRef = useRef(false)
+  const stableAutoJoinAvatarRef = useRef<string>("")
 
   // Show toast if player was redirected because host left
   useEffect(() => {
@@ -113,9 +115,9 @@ function JoinPageContent() {
     }
   }, []) // run once on mount — fire and forget, no blocking
 
-  // Sync avatar from user profile (only if user hasn't manually changed it)
+  // Sync avatar from user profile (only if user hasn't manually changed it and auto-join hasn't fired)
   useEffect(() => {
-    if (isAuthenticated && userProfile?.avatar_url && !userChangedAvatar) {
+    if (isAuthenticated && userProfile?.avatar_url && !userChangedAvatar && !autoJoinFiredRef.current) {
       setSelectedAvatar(userProfile.avatar_url)
     }
   }, [isAuthenticated, userProfile, userChangedAvatar])
@@ -136,6 +138,11 @@ function JoinPageContent() {
   }
 
   const handleJoinRoom = useCallback(async (codeToJoin?: string, avatarToUse?: string) => {
+    if (isJoiningRef.current) {
+      console.log("[Join] Join process already in progress, ignoring duplicate trigger.")
+      return
+    }
+    isJoiningRef.current = true
     setRoomCodeError("")
     setRoomError("")
 
@@ -146,11 +153,13 @@ function JoinPageContent() {
         sessionStorage.setItem('pendingRedirect', activeCode ? `/join?room=${activeCode}` : '/join')
       }
       router.push('/login')
+      isJoiningRef.current = false
       return
     }
 
     if (!activeCode) {
       setRoomCodeError(t('join.roomCodeEmpty'))
+      isJoiningRef.current = false
       return
     }
 
@@ -166,12 +175,14 @@ function JoinPageContent() {
       if (!room) {
         setRoomError(t('join.roomNotFound'))
         setShowAutoJoinScreen(false)
+        isJoiningRef.current = false
         return
       }
 
       if (room.gameStarted) {
         setRoomError(t('join.gameStarted'))
         setShowAutoJoinScreen(false)
+        isJoiningRef.current = false
         return
       }
 
@@ -183,6 +194,7 @@ function JoinPageContent() {
           setRoomError(translation && translation !== 'join.notRegistered' ? translation : "Access Denied: You are not registered in this competition.")
           setShowAccessDeniedAlert(true)
           setShowAutoJoinScreen(false)
+          isJoiningRef.current = false
           return
         }
       }
@@ -234,11 +246,13 @@ function JoinPageContent() {
       } else {
         setRoomError(t('join.failedToJoin'))
         setShowAutoJoinScreen(false)
+        isJoiningRef.current = false
       }
     } catch (error) {
       console.error("[Join] Unexpected error:", error)
       setRoomError(t('join.failedToJoin'))
       setShowAutoJoinScreen(false)
+      isJoiningRef.current = false
     } finally {
       setIsJoining(false)
     }
@@ -256,9 +270,7 @@ function JoinPageContent() {
     }
   }
 
-  // Auto-join when arriving via URL — fires as soon as auth is resolved
-  // We do NOT wait for: session check (may query non-existent table), or userProfile (slow timezone sync).
-  // We only wait for: auth resolved, user is authenticated, displayName available.
+  // Auto-join when arriving via URL — fires ONCE as soon as auth is resolved
   useEffect(() => {
     if (autoJoinFiredRef.current) return
     if (!isFromUrlDirect) return
@@ -276,11 +288,14 @@ function JoinPageContent() {
     if (!displayName.trim()) return
 
     autoJoinFiredRef.current = true
-    const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
+    if (!stableAutoJoinAvatarRef.current) {
+      stableAutoJoinAvatarRef.current = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
+    }
+    const avatar = stableAutoJoinAvatarRef.current
     if (!selectedAvatar) setSelectedAvatar(avatar)
-    console.log("[AutoJoin] Firing with code:", code, "avatar:", avatar)
+    console.log("[AutoJoin] Firing ONCE with code:", code, "avatar:", avatar)
     handleJoinRoom(code, avatar)
-  }, [isFromUrlDirect, authLoading, isAuthenticated, roomCode, displayName, selectedAvatar, userProfile, handleJoinRoom])
+  }, [isFromUrlDirect, authLoading, isAuthenticated, roomCode, displayName, handleJoinRoom])
 
   // Safety fallback: if auto-join screen shown but join hasn't started in 5s, dismiss it
   useEffect(() => {

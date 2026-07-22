@@ -666,7 +666,16 @@ export const participantsApi = {
                         }
                     }
                 )
-                .subscribe()
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') {
+                        this.getParticipants(gamePin).then(freshParticipants => {
+                            if (freshParticipants && freshParticipants.length > 0) {
+                                cachedParticipants = freshParticipants
+                                callback(cachedParticipants)
+                            }
+                        })
+                    }
+                })
         })
 
         return () => {
