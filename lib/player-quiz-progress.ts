@@ -87,12 +87,17 @@ export function comparePlayersForLeaderboard(
   const bScore = b.quizScore ?? 0
   if (bScore !== aScore) return bScore - aScore
 
-  // 2. Waktu Tercepat
-  const aTime = a.timeSpent ?? 999999
-  const bTime = b.timeSpent ?? 999999
+  // 2. Pemain yang sudah menjawab semua soal didahulukan daripada yang belum selesai
+  const aDone = hasCompletedAllQuizQuestions(a, room) ? 1 : 0
+  const bDone = hasCompletedAllQuizQuestions(b, room) ? 1 : 0
+  if (bDone !== aDone) return bDone - aDone
+
+  // 3. Waktu Tercepat (hanya waktu valid > 0 yang dihitung, 0/missing dianggap belum selesai = 999999)
+  const aTime = (a.timeSpent && a.timeSpent > 0) ? a.timeSpent : 999999
+  const bTime = (b.timeSpent && b.timeSpent > 0) ? b.timeSpent : 999999
   if (aTime !== bTime) return aTime - bTime
 
-  // 3. Join Terlebih Dahulu
+  // 4. Join Terlebih Dahulu
   const aJoined = a.joinedAt ? Date.parse(a.joinedAt) : Number.MAX_SAFE_INTEGER
   const bJoined = b.joinedAt ? Date.parse(b.joinedAt) : Number.MAX_SAFE_INTEGER
   if (aJoined !== bJoined) return aJoined - bJoined

@@ -1,4 +1,4 @@
-import { getServerNow } from './server-time'
+import { getServerNow, isServerTimeSynced } from './server-time'
 
 /**
  * Utility functions for synchronized timer calculations
@@ -38,11 +38,20 @@ export function calculateTimerState(room: Room): TimerState {
     }
   }
 
-  const now = getServerNow() // Use timestamp for better performance
+  // 0. If server time is not yet synced, return sentinel to prevent clock skew triggering premature timeouts.
+  if (!isServerTimeSynced()) {
+    return {
+      duration: 0,
+      countdown: null,
+      remainingTime: Number.MAX_SAFE_INTEGER
+    }
+  }
 
-  // If status is waiting, return full time
+  const now = getServerNow() // Use timestamp for better performance
+  const totalTimeLimitSeconds = room.settings.totalTimeLimit * 60 // Convert minutes to seconds
+
+  // 1. If status is waiting, return full remaining time
   if (room.status === 'waiting') {
-    const totalTimeLimitSeconds = room.settings.totalTimeLimit * 60
     return {
       duration: 0,
       countdown: null,
@@ -50,29 +59,45 @@ export function calculateTimerState(room: Room): TimerState {
     }
   }
 
-  // Use startedAt for more accurate timing, fallback to createdAt
-  const gameStartTime = room.startedAt ? new Date(room.startedAt).getTime() : new Date(room.createdAt).getTime()
+  // 2. If status is countdown, return full remaining time and calculate countdown value
+  if (room.status === 'countdown') {
+    let countdown: number | null = null
+    if (room.countdownStartTime && room.countdownDuration) {
+      const countdownStart = new Date(room.countdownStartTime).getTime()
+      const countdownEnd = countdownStart + (room.countdownDuration * 1000)
+      // Use Math.ceil for countdown to show the next second immediately
+      countdown = Math.max(0, Math.ceil((countdownEnd - now) / 1000))
+    }
+    return {
+      duration: 0,
+      countdown,
+      remainingTime: totalTimeLimitSeconds
+    }
+  }
+
+  // 3. Quiz / Memory / Finished status: active game
+  // If startedAt is missing, do not fallback to createdAt (which is in the past).
+  // Return sentinel Number.MAX_SAFE_INTEGER to prevent warning flashes until startedAt is synced.
+  if (!room.startedAt) {
+    return {
+      duration: 0,
+      countdown: null,
+      remainingTime: Number.MAX_SAFE_INTEGER
+    }
+  }
+
+  const gameStartTime = new Date(room.startedAt).getTime()
   const elapsedMs = Math.max(0, now - gameStartTime) // guard against negative
   const elapsedSeconds = Math.floor(elapsedMs / 1000)
 
   // Calculate remaining time for quiz (total time limit - elapsed time)
-  const totalTimeLimitSeconds = room.settings.totalTimeLimit * 60 // Convert minutes to seconds
   const remainingMs = Math.max(0, (totalTimeLimitSeconds * 1000) - elapsedMs)
   // Use Math.ceil to prevent the timer from skipping the first second
   const remainingTime = Math.ceil(remainingMs / 1000)
 
-  // Calculate countdown if in countdown phase
-  let countdown: number | null = null
-  if (room.status === "countdown" && room.countdownStartTime && room.countdownDuration) {
-    const countdownStart = new Date(room.countdownStartTime).getTime()
-    const countdownEnd = countdownStart + (room.countdownDuration * 1000)
-    // Use Math.ceil for countdown to show the next second immediately
-    countdown = Math.max(0, Math.ceil((countdownEnd - now) / 1000))
-  }
-
   return {
     duration: elapsedSeconds,
-    countdown,
+    countdown: null,
     remainingTime
   }
 }

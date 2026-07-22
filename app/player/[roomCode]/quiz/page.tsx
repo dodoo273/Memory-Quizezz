@@ -381,14 +381,6 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           actualDurationSeconds
         )
       } else {
-        if (params.roomCode && room?.status !== 'finished') {
-          try {
-            await roomManager.updateGameStatus(params.roomCode, 'finished')
-          } catch (updateError) {
-            console.warn('[Quiz] Non-host failed to update game status on time up:', updateError)
-          }
-        }
-
         console.log('[Quiz] Player redirecting to result page...')
         router.push(`/player/${params.roomCode}/result`)
       }
@@ -428,21 +420,48 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setIsHost(hostStatus)
       setIsHostDetected(true)
 
-      // Sync questionsAnswered with database
+      // Sync questionsAnswered with database or local storage (local storage has priority to prevent rollback on refresh)
       if (currentPlayer && !questionsAnsweredInitialized) {
+        const localProgress = getQuizProgress(params.roomCode)
+        
         const dbQuestionsAnswered = currentPlayer.questionsAnswered || 0
         const dbQuizScore = currentPlayer.quizScore || 0
+        const dbCorrectAnswers = currentPlayer.correctAnswers || 0
 
-        setQuestionsAnswered(dbQuestionsAnswered)
-        setScore(dbQuizScore)
+        const initialQuestionsAnswered = localProgress && localProgress.questionsAnswered > dbQuestionsAnswered
+          ? localProgress.questionsAnswered
+          : dbQuestionsAnswered
+          
+        const initialScore = localProgress && localProgress.quizScore > dbQuizScore
+          ? localProgress.quizScore
+          : dbQuizScore
+
+        const initialCorrectAnswers = localProgress && localProgress.correctAnswers > dbCorrectAnswers
+          ? localProgress.correctAnswers
+          : dbCorrectAnswers
+
+        setQuestionsAnswered(initialQuestionsAnswered)
+        setScore(initialScore)
+        setCorrectAnswers(initialCorrectAnswers)
         // FIX: Pastikan currentQuestion tidak pernah negatif
-        setCurrentQuestion(Math.min(dbQuestionsAnswered, Math.max(0, questions.length - 1)))
+        setCurrentQuestion(Math.min(initialQuestionsAnswered, Math.max(0, questions.length - 1)))
         setQuestionsAnsweredInitialized(true)
+
+        // If local progress is ahead of the database, sync it back to the database immediately
+        if (localProgress && (localProgress.quizScore > dbQuizScore || localProgress.questionsAnswered > dbQuestionsAnswered)) {
+          console.log('[Quiz] Local progress is ahead of DB on mount. Syncing to DB...', localProgress)
+          roomManager.updatePlayerScore(
+            params.roomCode,
+            playerId,
+            initialScore,
+            initialQuestionsAnswered,
+            Math.min(initialQuestionsAnswered, questions.length - 1),
+            initialCorrectAnswers
+          ).catch(err => console.error('[Quiz] Error syncing local progress to DB on mount:', err))
+        }
       }
-
-
     }
-  }, [room, playerId, questionsInitialized, questionsAnsweredInitialized, questions.length])
+  }, [room, playerId, questionsInitialized, questionsAnsweredInitialized, questions.length, params.roomCode])
 
   // Broadcast phase update to host when quiz page loads/resumes
   useEffect(() => {
@@ -1367,13 +1386,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               localStorage.setItem(
                 `quiz-last-result-${params.roomCode}`,
                 JSON.stringify({
-                  at: Date.now(),
+                  at: getServerNow(),
                   id: playerId,
                   nickname: cp?.nickname || "",
                   avatar: cp?.avatar || "",
                   quizScore: latestScore,
                   questionsAnswered: latestQuestionsAnswered,
                   correctAnswers: latestCorrectAnswers,
+                  timeSpent: timeElapsedSeconds,
+                  joinedAt: cp?.joinedAt || null,
                 })
               )
             }
