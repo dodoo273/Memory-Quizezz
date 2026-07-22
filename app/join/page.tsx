@@ -19,6 +19,8 @@ import { useTranslation } from "react-i18next"
 import PlayerName from '@/components/player-name'
 import getDisplayName from '@/lib/display-name'
 import { getRandomAvatar } from '@/lib/avatar-utils'
+import { isPlayersSupabaseConfigured } from "@/lib/supabase-players"
+import { getServerNow } from "@/lib/server-time"
 
 function JoinPageContent() {
   const searchParams = useSearchParams()
@@ -84,7 +86,18 @@ function JoinPageContent() {
   // Initialize player session from localStorage (fast, no DB queries)
   useEffect(() => {
     // Generate player ID immediately — no async DB calls needed
-    const newId = Math.random().toString(36).substr(2, 9)
+    const generateXID = () => {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+      const prefix = '01m'
+      let result = prefix
+      for (let i = 0; i < 20 - prefix.length; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length))
+      }
+      return result
+    }
+    const newId = isPlayersSupabaseConfigured()
+      ? generateXID()
+      : Math.random().toString(36).substr(2, 9)
     setPlayerId(newId)
 
     // Try localStorage for avatar (synchronous, instant)
@@ -199,13 +212,13 @@ function JoinPageContent() {
 
       const success = existingPlayer
         ? await roomManager.rejoinRoom(activeCode, { id: existingPlayer.id, nickname: activeName, avatar: activeAvatar }, profileId || undefined)
-        : await roomManager.joinRoom(activeCode, { nickname: activeName, avatar: activeAvatar }, profileId || undefined)
+        : await roomManager.joinRoom(activeCode, { id: playerId, nickname: activeName, avatar: activeAvatar } as any, profileId || undefined)
 
       if (success) {
         // Use existing player ID or the one we already have — no need for another getRoom fetch
         const finalPlayerId = existingPlayer?.id || playerId
 
-        const playerData = { id: finalPlayerId, nickname: activeName, avatar: activeAvatar, roomCode: activeCode }
+        const playerData = { id: finalPlayerId, nickname: activeName, avatar: activeAvatar, roomCode: activeCode, joinedAt: new Date(getServerNow()).toISOString() }
 
         try {
           await sessionManager.getOrCreateSession('player', playerData, activeCode)

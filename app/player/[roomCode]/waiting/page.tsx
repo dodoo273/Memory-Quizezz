@@ -52,6 +52,18 @@ export default function WaitingRoomPage() {
   const titleRef = useRef<HTMLDivElement | null>(null)
   const [compactHeader, setCompactHeader] = useState(false)
 
+  const remoteLog = (message: string, level = 'info') => {
+    console.log(message)
+    if (typeof window !== 'undefined') {
+      const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'PHONE' : 'LAPTOP'
+      fetch('/api/debug-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `[${device}] ${message}`, level })
+      }).catch(() => {})
+    }
+  }
+
   // Restore player info from localStorage (fast, synchronous) then fallback to session DB
   useEffect(() => {
     const restorePlayerInfo = async () => {
@@ -61,6 +73,7 @@ export default function WaitingRoomPage() {
       if (typeof window !== 'undefined') {
         try {
           const storedPlayer = localStorage.getItem("currentPlayer")
+          remoteLog(`restorePlayerInfo local check storedPlayer: ${storedPlayer}`)
           if (storedPlayer) {
             const player = JSON.parse(storedPlayer)
             if (player.roomCode === roomCode && player.id && player.nickname) {
@@ -72,17 +85,22 @@ export default function WaitingRoomPage() {
               if (isLeavingRef.current) return
               setPlayerInfo(playerData)
               playerInfoRef.current = playerData
+              remoteLog(`restorePlayerInfo successfully restored from local: ${JSON.stringify(playerData)}`)
               return
             }
           }
-        } catch {}
+        } catch (e: any) {
+          remoteLog(`restorePlayerInfo local parse error: ${e.message}`, 'warn')
+        }
       }
 
       // 2. Fallback to Supabase session (slower — queries rooms table)
       try {
         const sessionId = sessionManager.getSessionIdFromStorage()
+        remoteLog(`restorePlayerInfo session fallback sessionId: ${sessionId}`)
         if (sessionId) {
           const sessionData = await sessionManager.getSessionData(sessionId)
+          remoteLog(`restorePlayerInfo session fallback sessionData: ${JSON.stringify(sessionData)}`)
           if (sessionData && sessionData.user_type === 'player' && sessionData.room_code === roomCode) {
             const playerData = {
               nickname: sessionData.user_data.nickname,
@@ -92,15 +110,18 @@ export default function WaitingRoomPage() {
             if (isLeavingRef.current) return
             setPlayerInfo(playerData)
             playerInfoRef.current = playerData
+            remoteLog(`restorePlayerInfo successfully restored from session: ${JSON.stringify(playerData)}`)
             return
           }
         }
-      } catch (err) {
+      } catch (err: any) {
+        remoteLog(`restorePlayerInfo session fallback failed: ${err.message}`, 'warn')
         console.warn("[WaitingRoom] Session DB restore failed:", err)
       }
 
       // 3. No valid player info found — redirect to join page
       if (isLeavingRef.current) return
+      remoteLog(`restorePlayerInfo no valid player info found, redirecting to join page`)
       router.push(`/join?room=${roomCode}`)
     }
 
@@ -165,7 +186,21 @@ export default function WaitingRoomPage() {
 
     kickChannel.onmessage = (event) => {
       const currentPlayerInfo = playerInfoRef.current
-      if (event.data.type === 'player-kicked' && event.data.playerId === currentPlayerInfo?.playerId) {
+      let activePlayerId = currentPlayerInfo?.playerId
+
+      if (!activePlayerId && typeof window !== 'undefined') {
+        try {
+          const stored = localStorage.getItem("currentPlayer")
+          if (stored) {
+            const parsed = JSON.parse(stored)
+            activePlayerId = parsed.id
+          }
+        } catch {}
+      }
+
+      remoteLog(`kickChannel message received: ${JSON.stringify(event.data)}, activePlayerId: ${activePlayerId}`)
+      if (activePlayerId && event.data.type === 'player-kicked' && event.data.playerId === activePlayerId) {
+        remoteLog(`Redirecting to / because player-kicked broadcast matches activePlayerId`)
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
@@ -191,8 +226,21 @@ export default function WaitingRoomPage() {
 
     const handleRealtimeKick = (event: any) => {
       const currentPlayerInfo = playerInfoRef.current
-      if (event.detail.playerId === currentPlayerInfo?.playerId) {
-        console.log('[WaitingRoom] 👢 Kicked via PROFESSIONAL REALTIME SIGNAL')
+      let activePlayerId = currentPlayerInfo?.playerId
+
+      if (!activePlayerId && typeof window !== 'undefined') {
+        try {
+          const stored = localStorage.getItem("currentPlayer")
+          if (stored) {
+            const parsed = JSON.parse(stored)
+            activePlayerId = parsed.id
+          }
+        } catch {}
+      }
+
+      remoteLog(`handleRealtimeKick listener triggered: ${JSON.stringify(event.detail)}, activePlayerId: ${activePlayerId}`)
+      if (activePlayerId && event.detail.playerId === activePlayerId) {
+        remoteLog(`Redirecting to / because handleRealtimeKick matches activePlayerId`)
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') {
           localStorage.removeItem("currentPlayer")
@@ -228,21 +276,24 @@ export default function WaitingRoomPage() {
     const isStillInRoom = room.players?.some(p => p.id === playerInfo.playerId)
     const isLobbyMode = room.status === 'waiting'
     const gracePeriodElapsed = Date.now() - joinTimeRef.current > 5000
+    const hasPlayersInList = room.players && room.players.length > 0
 
-    if (room.players && !isStillInRoom && isLobbyMode && gracePeriodElapsed) {
+    remoteLog(`Reactive kick check: room players count: ${room.players?.length || 0}, playerInfo: ${JSON.stringify(playerInfo)}, isStillInRoom: ${isStillInRoom}, hasPlayersInList: ${hasPlayersInList}`)
+
+    if (hasPlayersInList && !isStillInRoom && isLobbyMode && gracePeriodElapsed) {
       kickCheckRef.current += 1
-      console.warn(`[WaitingRoom] 👢 Kick detected (check ${kickCheckRef.current}): Not in list`)
+      remoteLog(`Kick detected (check ${kickCheckRef.current}): player not in list. Scheduling verification...`, 'warn')
 
       if (!isKickedConfirming.current) {
         isKickedConfirming.current = true
         setTimeout(async () => {
           try {
-            console.log('[WaitingRoom] 👢 Confirmation check: verifies if still kicked...')
+            remoteLog(`Confirmation check: verifying if player is still missing...`)
             const freshRoom = await roomManager.getRoom(roomCode)
-            const stillMissing = !freshRoom || !freshRoom.players?.some((p: any) => p.id === playerInfo.playerId)
-
+            const stillMissing = freshRoom && !freshRoom.players?.some((p: any) => p.id === playerInfo.playerId)
+            remoteLog(`Confirmation check results. freshRoom players: ${JSON.stringify(freshRoom?.players?.map(p => p.id))}, looking for: ${playerInfo.playerId}, stillMissing: ${stillMissing}`)
             if (stillMissing) {
-              console.log('[WaitingRoom] 👢 KICK CONFIRMED by confirmation check')
+              remoteLog(`Redirecting to / because kick confirmation is positive`, 'error')
               sessionManager.clearSession().catch(console.error)
               if (typeof window !== 'undefined') {
                 localStorage.removeItem("currentPlayer")
@@ -250,12 +301,16 @@ export default function WaitingRoomPage() {
               // Langsung redirect ke homepage tanpa dialog
               window.location.href = "/"
             }
-          } catch (e) {
+          } catch (e: any) {
+            remoteLog(`Confirmation check encountered error: ${e.message}`, 'error')
             isKickedConfirming.current = false
           }
         }, 3000)
       }
     } else if (isStillInRoom) {
+      if (isKickedConfirming.current) {
+        remoteLog(`Player is still in room. Cancelling kick confirmation.`)
+      }
       kickCheckRef.current = 0
       isKickedConfirming.current = false
     }
@@ -264,26 +319,9 @@ export default function WaitingRoomPage() {
   // Detect when host deletes the room — useRoom subscription handles this via realtime
   // No separate polling needed; if room becomes null from useRoom, the UI handles it
 
-  // Automatically leave room if the player closes the tab or navigates away while in waiting status
-  useEffect(() => {
-    const handleUnload = () => {
-      if (playerInfo && roomCode && !isLeavingRef.current && (!room || room.status === 'waiting')) {
-        // Fire-and-forget leaving room call
-        roomManager.leaveRoom(roomCode, playerInfo.playerId)
-        sessionManager.clearSession()
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem("currentPlayer")
-        }
-      }
-    }
-
-    window.addEventListener("beforeunload", handleUnload)
-    window.addEventListener("pagehide", handleUnload)
-    return () => {
-      window.removeEventListener("beforeunload", handleUnload)
-      window.removeEventListener("pagehide", handleUnload)
-    }
-  }, [roomCode, playerInfo, room?.status])
+  // We removed the beforeunload and pagehide automatic leaveRoom trigger to prevent
+  // players from being kicked out when they refresh the page or switch browser tabs.
+  // Players can still leave the lobby cleanly using the manual "Leave Room" button.
 
   // Handle mobile back button / browser back button
   useEffect(() => {
@@ -311,7 +349,7 @@ export default function WaitingRoomPage() {
     isLeavingRef.current = true
     if (playerInfo) {
       try {
-        await roomManager.leaveRoom(roomCode, playerInfo.playerId)
+        await roomManager.leaveRoom(roomCode, playerInfo.playerId, playerInfo.nickname)
       } catch (error) {
         console.error("[WaitingRoom] Error leaving room:", error)
       }

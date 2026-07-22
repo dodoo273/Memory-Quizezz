@@ -55,12 +55,30 @@ interface Room {
 function ResultPageContent() {
   const { t } = useTranslation()
   const [room, setRoom] = useState<Room | null>(null)
+
+  const remoteLog = (message: string, level = 'info') => {
+    console.log(message)
+    if (typeof window !== 'undefined') {
+      const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'PHONE' : 'LAPTOP'
+      fetch('/api/debug-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `[${device}] ${message}`, level })
+      }).catch(() => {})
+    }
+  }
+
   const [loading, setLoading] = useState(true)
   const [playerRanking, setPlayerRanking] = useState<{
     rank: number
     totalScore: number
     player: Player
   } | null>(null)
+
+  useEffect(() => {
+    remoteLog(`[ResultPage] State updated: room=${!!room}, playerRanking=${!!playerRanking}, loading=${loading}`)
+  }, [room, playerRanking, loading])
+
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
   const [sessionId, setSessionId] = useState<string | null>(null)
@@ -140,11 +158,14 @@ function ResultPageContent() {
 
           // Pemain yang selesai duluan bisa sampai ke /result sebelum baris mereka muncul di getRoom — gabung snapshot lokal
           let finishSnap: {
+            at?: number
             id: string
             nickname: string
             avatar: string
             quizScore: number
             questionsAnswered: number
+            timeSpent?: number
+            joinedAt?: string
           } | null = null
           let localProgress: { quizScore?: number; questionsAnswered?: number; timeSpent?: number } | null = null
 
@@ -179,9 +200,11 @@ function ResultPageContent() {
                 avatar: finishSnap.avatar || player.avatar || getRandomAvatar(),
                 quizScore: finishSnap.quizScore ?? 0,
                 isHost: false,
-                timeSpent: 0,
+                // Use real elapsed time from snapshot — never 0 — to keep sort deterministic
+                timeSpent: finishSnap.timeSpent ?? 0,
                 questionsAnswered: finishSnap.questionsAnswered ?? 0,
-                joinedAt: new Date().toISOString(),
+                // Use real room-join timestamp from snapshot — never new Date() — to keep sort deterministic
+                joinedAt: finishSnap.joinedAt || new Date(finishSnap.at ?? Date.now()).toISOString(),
                 isReady: true
               }
             ]
@@ -340,6 +363,25 @@ function ResultPageContent() {
     }
 
     sendPhaseUpdate()
+  }, [roomCode])
+
+  // Listen for game-ended broadcast to trigger rank recalculation
+  useEffect(() => {
+    if (!roomCode) return
+
+    const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
+    const channel = client.channel(`game-end-listener-${roomCode}`)
+
+    channel
+      .on('broadcast', { event: 'game-ended' }, (payload) => {
+        remoteLog(`Received game-ended broadcast. Refetching room and ranking...`)
+        fetchRoom()
+      })
+      .subscribe()
+
+    return () => {
+      client.removeChannel(channel)
+    }
   }, [roomCode])
 
   useEffect(() => {

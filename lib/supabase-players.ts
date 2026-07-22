@@ -555,8 +555,19 @@ export const participantsApi = {
     /**
      * Remove a participant
      */
-    async removeParticipant(gamePin: string, playerId: string): Promise<boolean> {
+    async removeParticipant(gamePin: string, playerId: string, nickname?: string): Promise<boolean> {
         try {
+            if (nickname) {
+                const session = await sessionsApi.getSession(gamePin)
+                if (session) {
+                    const { error } = await supabasePlayers
+                        .from('participants')
+                        .delete()
+                        .or(`id.eq.${playerId},and(session_id.eq.${session.id},nickname.eq.${nickname})`)
+                    return !error
+                }
+            }
+
             const { error } = await supabasePlayers
                 .from('participants')
                 .delete()
@@ -780,25 +791,29 @@ export const sessionsApi = {
     /**
      * Update session status
      */
-    async updateStatus(gamePin: string, status: GameSessionB['status']): Promise<boolean> {
+    async updateStatus(gamePin: string, status: GameSessionB['status'], customTime?: string): Promise<boolean> {
         try {
             const updates: any = { status }
 
             if (status === 'active') {
-                // 🔑 FIX: Fetch server time via RPC to get accurate DB-side timestamp
-                // This eliminates client-side clock skew that causes 2s timer corruption
-                let serverTimestamp: string
-                try {
-                    const { data: serverTimeData } = await supabasePlayers.rpc('get_server_time')
-                    serverTimestamp = serverTimeData
-                        ? new Date(serverTimeData).toISOString()
-                        : new Date(getServerNow()).toISOString()
-                } catch {
-                    serverTimestamp = new Date(getServerNow()).toISOString()
+                if (customTime) {
+                    updates.started_at = customTime
+                } else {
+                    // 🔑 FIX: Fetch server time via RPC to get accurate DB-side timestamp
+                    // This eliminates client-side clock skew that causes 2s timer corruption
+                    let serverTimestamp: string
+                    try {
+                        const { data: serverTimeData } = await supabasePlayers.rpc('get_server_time')
+                        serverTimestamp = serverTimeData
+                            ? new Date(serverTimeData).toISOString()
+                            : new Date(getServerNow()).toISOString()
+                    } catch {
+                        serverTimestamp = new Date(getServerNow()).toISOString()
+                    }
+                    updates.started_at = serverTimestamp
                 }
-                updates.started_at = serverTimestamp
             } else if (status === 'finished') {
-                updates.ended_at = new Date(getServerNow()).toISOString()
+                updates.ended_at = customTime || new Date(getServerNow()).toISOString()
             }
 
             const { error } = await supabasePlayers
@@ -821,11 +836,11 @@ export const sessionsApi = {
     /**
      * Start countdown
      */
-    async startCountdown(gamePin: string, duration: number = 10): Promise<boolean> {
+    async startCountdown(gamePin: string, duration: number = 10, customTime?: string): Promise<boolean> {
         try {
             if (!gamePin) return false
 
-            const startTime = new Date(getServerNow()).toISOString()
+            const startTime = customTime || new Date(getServerNow()).toISOString()
             const { error } = await supabasePlayers
                 .from('sessions')
                 .update({

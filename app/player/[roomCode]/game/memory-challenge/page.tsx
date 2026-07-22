@@ -293,7 +293,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
   // Removed timer countdown - memory game is now an obstacle without time pressure
 
   // Timer realtime: hitung mundur berdasarkan setting host (totalTimeLimit)
-  // display tetap mm:ss. Jika tidak ada room.startedAt, fallback pakai Date.now() saat ini.
+  // display tetap mm:ss. Jika tidak ada room.startedAt, set ke Number.MAX_SAFE_INTEGER agar tidak flash.
   useEffect(() => {
     if (gameCompleted) return
     if (!room) return
@@ -303,7 +303,11 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
     const interval = setInterval(() => {
       const now = getServerNow()
-      const startedAtMs = room.startedAt ? new Date(room.startedAt).getTime() : new Date(room.createdAt).getTime()
+      if (!room.startedAt) {
+        setTimeElapsedMs(Number.MAX_SAFE_INTEGER)
+        return
+      }
+      const startedAtMs = new Date(room.startedAt).getTime()
       const totalTimeLimitSeconds = (room.settings?.totalTimeLimit ?? 0) * 60
       const elapsedMs = now - startedAtMs
       const remainingMsExact = Math.max(0, (totalTimeLimitSeconds * 1000) - elapsedMs)

@@ -60,8 +60,8 @@ class RoomManager {
     return await supabaseRoomManager.updateGameStatus(roomCode, status)
   }
 
-  async leaveRoom(roomCode: string, playerId: string): Promise<boolean> {
-    return await supabaseRoomManager.leaveRoom(roomCode, playerId)
+  async leaveRoom(roomCode: string, playerId: string, nickname?: string): Promise<boolean> {
+    return await supabaseRoomManager.leaveRoom(roomCode, playerId, nickname)
   }
 
   async kickPlayer(roomCode: string, playerId: string, hostId: string): Promise<boolean> {

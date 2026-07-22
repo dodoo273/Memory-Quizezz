@@ -490,8 +490,6 @@
       "game_ended_host": "Permainan dihentikan oleh host.",
       "game_ended_timeout": "Waktu habis. Permainan berakhir.",
       "game_started": "Permainan dimulai oleh host.",
-      "connecting_bots": "Menghubungkan {{count}} bot...",
-      "connected_bots": "Berhasil menghubungkan {{count}} bot.",
       "join_failed": "Bot \"{{nickname}}\" gagal masuk: {{error}}",
       "waiting_host": "Menunggu host memulai...",
       "simulation_stopped": "Simulasi dihentikan.",

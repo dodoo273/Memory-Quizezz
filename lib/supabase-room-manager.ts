@@ -46,6 +46,8 @@ export interface Room {
 }
 
 class SupabaseRoomManager {
+  private roomCallbacks: Map<string, Set<(room: Room | null) => void>> = new Map()
+  private activeUnsubscribers: Map<string, () => void> = new Map()
   private listeners: Set<(room: Room | null) => void> = new Set()
   private subscriptions: Map<string, any> = new Map()
   private connectionStatus: boolean = true
@@ -584,10 +586,10 @@ class SupabaseRoomManager {
       // This handles the case when a player leaves and rejoins with the same nickname
       // The cleanup is done in addParticipant for Supabase B, and below for Supabase A (JSONB)
 
-      // Generate player ID using XID format if Players DB configured, otherwise use short ID
-      const playerId = isPlayersSupabaseConfigured()
+      // Use provided ID or generate player ID using XID format if Players DB configured, otherwise use short ID
+      const playerId = (player as any).id || (isPlayersSupabaseConfigured()
         ? participantsApi.generatePlayerId()
-        : Math.random().toString(36).substr(2, 9)
+        : Math.random().toString(36).substr(2, 9))
 
       // Create player object for JSONB (matches Supabase A schema)
       const newPlayer = {
@@ -786,9 +788,12 @@ class SupabaseRoomManager {
         this.lastRoomData.set(roomCode, updatedRoom)
 
         // Trigger all active hooks/subscriptions immediately
-        this.listeners.forEach(cb => {
-          try { cb(updatedRoom) } catch (e) { console.error('Subscription error', e) }
-        })
+        const activeCallbacks = this.roomCallbacks.get(roomCode)
+        if (activeCallbacks) {
+          activeCallbacks.forEach(cb => {
+            try { cb(updatedRoom) } catch (e) { console.error('Subscription error', e) }
+          })
+        }
       }
     } else if (lastRoom) {
       // If lastRoom exists but players list is empty/null, initialize it
@@ -813,9 +818,13 @@ class SupabaseRoomManager {
         players: [newPlayer]
       }
       this.lastRoomData.set(roomCode, updatedRoom)
-      this.listeners.forEach(cb => {
-        try { cb(updatedRoom) } catch (e) { console.error('Subscription error', e) }
-      })
+      
+      const activeCallbacks = this.roomCallbacks.get(roomCode)
+      if (activeCallbacks) {
+        activeCallbacks.forEach(cb => {
+          try { cb(updatedRoom) } catch (e) { console.error('Subscription error', e) }
+        })
+      }
     } else {
       console.warn('[SupabaseRoomManager] ⚠️ lastRoomData not found for', roomCode)
     }
@@ -1173,7 +1182,7 @@ class SupabaseRoomManager {
     }
   }
 
-  async leaveRoom(roomCode: string, playerId: string): Promise<boolean> {
+  async leaveRoom(roomCode: string, playerId: string, nickname?: string): Promise<boolean> {
     try {
       // 🔄 WRITE TO SUPABASE A (JSONB) - For Realtime updates to host
       const { data: sessionData } = await supabase
@@ -1184,7 +1193,7 @@ class SupabaseRoomManager {
 
       if (sessionData) {
         const participants = Array.isArray(sessionData.participants)
-          ? sessionData.participants.filter((p: any) => p.id !== playerId)
+          ? sessionData.participants.filter((p: any) => p.id !== playerId && (!nickname || p.nickname !== nickname))
           : []
 
         const { error } = await supabase
@@ -1200,8 +1209,8 @@ class SupabaseRoomManager {
       // 🚀 ALSO REMOVE FROM SUPABASE B (Players DB)
       if (isPlayersSupabaseConfigured()) {
         try {
-          await participantsApi.removeParticipant(roomCode, playerId)
-          console.log(`[SupabaseRoomManager] Player ${playerId} removed from both databases`)
+          await participantsApi.removeParticipant(roomCode, playerId, nickname)
+          console.log(`[SupabaseRoomManager] Player ${playerId} (${nickname || ''}) removed from both databases`)
         } catch (error) {
           console.warn('[SupabaseRoomManager] Players DB remove failed (non-critical):', error)
         }
@@ -1298,24 +1307,45 @@ class SupabaseRoomManager {
   }
 
   async subscribe(roomCode: string, callback: (room: Room | null) => void) {
-    // Initialize lastRoomData with current room state (only if not already cached)
-    if (!this.lastRoomData.has(roomCode)) {
-      const initialRoom = await this.getRoom(roomCode)
-      if (initialRoom) {
-        this.lastRoomData.set(roomCode, initialRoom)
-        callback(initialRoom)
-      }
-    } else {
-      // Already cached — fire callback immediately with cached data
+    // 1. Initialize callback registry for this roomCode
+    if (!this.roomCallbacks.has(roomCode)) {
+      this.roomCallbacks.set(roomCode, new Set())
+    }
+    const callbacks = this.roomCallbacks.get(roomCode)!
+    callbacks.add(callback)
+
+    // 2. If it is already subscribed, just trigger callback with current cached room data and exit
+    if (callbacks.size > 1) {
       const cached = this.lastRoomData.get(roomCode)
-      if (cached) callback(cached)
+      if (cached) {
+        callback(cached)
+      }
+      // Return a unsubscribe function that only removes this callback
+      return () => {
+        callbacks.delete(callback)
+        if (callbacks.size === 0) {
+          this.roomCallbacks.delete(roomCode)
+          const cleanup = this.activeUnsubscribers.get(roomCode)
+          if (cleanup) {
+            cleanup()
+            this.activeUnsubscribers.delete(roomCode)
+          }
+          this.lastRoomData.delete(roomCode)
+        }
+      }
     }
 
-    // 🚀 INSTANT: No debounce - immediate callback for realtime updates
+    // 3. Otherwise, this is the FIRST subscriber. Do the initial fetch
+    const initialRoom = await this.getRoom(roomCode)
+    if (initialRoom) {
+      this.lastRoomData.set(roomCode, initialRoom)
+      // Notify all current registered callbacks
+      callbacks.forEach(cb => cb(initialRoom))
+    }
+
+    // 4. Setup instant callback helper
     const instantCallback = (updatedRoom: Room | null) => {
       const lastRoom = this.lastRoomData.get(roomCode)
-
-      // Deep comparison to avoid unnecessary updates
       const hasChanged = !lastRoom ||
         lastRoom.status !== updatedRoom?.status ||
         lastRoom.players?.length !== updatedRoom?.players?.length ||
@@ -1336,11 +1366,15 @@ class SupabaseRoomManager {
 
       if (hasChanged && updatedRoom) {
         this.lastRoomData.set(roomCode, updatedRoom)
-        callback(updatedRoom) // Immediate callback - no delay!
+        // Notify all registered callbacks!
+        const activeCallbacks = this.roomCallbacks.get(roomCode)
+        if (activeCallbacks) {
+          activeCallbacks.forEach(cb => cb(updatedRoom))
+        }
       }
     }
 
-    // Subscribe to game_sessions changes (Supabase A - for status, settings)
+    // 5. Setup subscriptions
     const roomSubscription = supabase
       .channel(`room-${roomCode}`)
       .on('postgres_changes',
@@ -1352,7 +1386,6 @@ class SupabaseRoomManager {
         },
         async (payload) => {
           try {
-            // Use cached room data and update fields from the payload directly
             const lastRoom = this.lastRoomData.get(roomCode)
             if (lastRoom && payload.new) {
               const newData = payload.new as any
@@ -1370,7 +1403,6 @@ class SupabaseRoomManager {
               }
               instantCallback(updatedRoom)
             } else {
-              // Fallback: no cached data, do full fetch
               const updatedRoom = await this.getRoom(roomCode)
               if (updatedRoom) {
                 instantCallback(updatedRoom)
@@ -1381,8 +1413,6 @@ class SupabaseRoomManager {
           }
         }
       )
-      // 🚀 PROFESSIONAL KICK LISTENER: Catch active kick signals from Host
-      // ⚠️ IMPORTANT: Must be registered BEFORE .subscribe() — Supabase forbids adding listeners after subscribe
       .on('broadcast', { event: 'player-kicked' }, (payload) => {
         console.log('[SupabaseRoomManager] 👢 Realtime Kick Signal received:', payload)
         const kickEvent = new CustomEvent(`kick-detected-${roomCode}`, {
@@ -1404,17 +1434,14 @@ class SupabaseRoomManager {
 
     this.subscriptions.set(roomCode, roomSubscription)
 
-    // 🚀 SUPABASE B: Subscribe to sessions table for realtime session updates - INSTANT UPDATE
     let sessionsUnsubscribe: (() => void) | null = null
     if (isPlayersSupabaseConfigured()) {
       sessionsUnsubscribe = sessionsApi.subscribeToSession(
         roomCode,
         async (session) => {
-          // 🚀 INSTANT UPDATE: Update session data directly from realtime payload
           try {
             const lastRoom = this.lastRoomData.get(roomCode)
             if (lastRoom && session) {
-              // Update room with new session data directly - NO FULL FETCH!
               const updatedRoom: Room = {
                 ...lastRoom,
                 status: this.mapSessionStatusToRoomStatus(session.status, session.countdown_started_at, session.started_at),
@@ -1422,10 +1449,8 @@ class SupabaseRoomManager {
                 startedAt: session.started_at || undefined,
                 gameStarted: session.status !== 'waiting'
               }
-
               instantCallback(updatedRoom)
             } else {
-              // Fallback to full fetch if no lastRoom
               const updatedRoom = await this.getRoom(roomCode)
               if (updatedRoom) {
                 instantCallback(updatedRoom)
@@ -1438,28 +1463,21 @@ class SupabaseRoomManager {
       )
     }
 
-    // 🚀 SUPABASE B: Subscribe to participants table for score updates - INSTANT UPDATE
     let playersUnsubscribe: (() => void) | null = null
     if (isPlayersSupabaseConfigured()) {
       playersUnsubscribe = participantsApi.subscribeToParticipants(
         roomCode,
         async (participants) => {
-          // 🚀 INSTANT UPDATE: Use lastRoomData and update players directly from realtime data
           try {
             const lastRoom = this.lastRoomData.get(roomCode)
             if (lastRoom) {
-              // 🔧 FIX: Always update players, even if empty (all players kicked)
-              // Convert participants to players directly - NO FETCH!
               const updatedPlayers = participants.map(p => this._convertParticipantToPlayer(p))
-
               const updatedRoom: Room = {
                 ...lastRoom,
                 players: updatedPlayers
               }
-
               instantCallback(updatedRoom)
             } else {
-              // Fallback to fetch if no lastRoom
               const updatedRoom = await this.getRoom(roomCode)
               if (updatedRoom) {
                 instantCallback(updatedRoom)
@@ -1472,29 +1490,37 @@ class SupabaseRoomManager {
       )
     }
 
-    this.listeners.add(callback)
-
-    return () => {
+    // Save the cleanup function for this roomCode
+    const cleanup = () => {
       const timer = this.debounceTimers.get(roomCode)
       if (timer) {
         clearTimeout(timer)
         this.debounceTimers.delete(roomCode)
       }
 
-      this.lastRoomData.delete(roomCode)
-
       roomSubscription.unsubscribe()
       this.subscriptions.delete(roomCode)
-      this.listeners.delete(callback)
 
-      // Unsubscribe from Supabase B sessions
       if (sessionsUnsubscribe) {
         sessionsUnsubscribe()
       }
-
-      // Unsubscribe from Supabase B participants
       if (playersUnsubscribe) {
         playersUnsubscribe()
+      }
+    }
+    this.activeUnsubscribers.set(roomCode, cleanup)
+
+    // Return the unsubscribe function for this specific subscriber
+    return () => {
+      callbacks.delete(callback)
+      if (callbacks.size === 0) {
+        this.roomCallbacks.delete(roomCode)
+        const cleanupFn = this.activeUnsubscribers.get(roomCode)
+        if (cleanupFn) {
+          cleanupFn()
+          this.activeUnsubscribers.delete(roomCode)
+        }
+        this.lastRoomData.delete(roomCode)
       }
     }
   }
