@@ -179,3 +179,167 @@
 [2026-07-22T08:34:10.108Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
 [2026-07-22T08:34:10.239Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
 [2026-07-22T08:34:10.418Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:34:17.647Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01mfgska631s3qiwj0yh","nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","roomCode":"913425","joinedAt":"2026-07-22T13:34:18.253Z"}
+[2026-07-22T13:34:17.666Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}
+[2026-07-22T13:34:17.846Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:34:29.538Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:34:30.015Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mpxehdr42pzcbtzv3v","nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"/ava15.webp","roomCode":"913425","joinedAt":"2026-07-22T13:34:30.239Z"}
+[2026-07-22T13:34:30.031Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"/ava15.webp","playerId":"01mpxehdr42pzcbtzv3v"}
+[2026-07-22T13:34:30.383Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"/ava15.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:34:34.594Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:34:34.783Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"/ava15.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:34:44.951Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T13:36:28.920Z] [INFO] [PHONE] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T13:36:29.295Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:36:29.629Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:36:33.314Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:36:39.432Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:37:01.804Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:37:05.906Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:37:06.291Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T13:37:06.526Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:37:06.797Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T13:37:06.815Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:00:52.612Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mpxehdr42pzcbtzv3v","nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","roomCode":"845872","joinedAt":"2026-07-22T14:00:52.897Z"}
+[2026-07-22T14:00:52.644Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01mpxehdr42pzcbtzv3v"}
+[2026-07-22T14:00:52.936Z] [INFO] [PHONE] Reactive kick check: room players count: 1, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:00:58.774Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:00:58.976Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01mfgska631s3qiwj0yh","nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","roomCode":"845872","joinedAt":"2026-07-22T14:00:59.918Z"}
+[2026-07-22T14:00:58.992Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}
+[2026-07-22T14:00:59.154Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:01:04.980Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Kizuko Mellbringer","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/eb01daf6-f0ee-4012-ad76-f40e0831b21f.webp","playerId":"01mfgska631s3qiwj0yh"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:01:05.149Z] [INFO] [PHONE] Reactive kick check: room players count: 1, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:01:07.864Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01mpxehdr42pzcbtzv3v"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:02:15.205Z] [INFO] [PHONE] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:02:15.554Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:02:16.065Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:02:44.148Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:02:46.580Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:02:49.526Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:03:14.571Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:03:21.614Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:03:21.694Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:03:21.719Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:03:21.782Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:03:21.931Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:11:11.615Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mvh39vuvkfqqcedf60","nickname":"cxr1r","avatar":"/ava2.webp","roomCode":"120229","joinedAt":"2026-07-22T14:11:11.447Z"}
+[2026-07-22T14:11:11.781Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"cxr1r","avatar":"/ava2.webp","playerId":"01mvh39vuvkfqqcedf60"}
+[2026-07-22T14:11:11.881Z] [INFO] [PHONE] Reactive kick check: room players count: 1, playerInfo: {"nickname":"cxr1r","avatar":"/ava2.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:11:19.253Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava2.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:11:19.283Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava15.webp","roomCode":"120229","joinedAt":"2026-07-22T14:11:20.307Z"}
+[2026-07-22T14:11:19.309Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T14:11:19.442Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:11:26.281Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:11:26.357Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava2.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:11:36.730Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava2.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:13:15.579Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:13:15.812Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:15.942Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:45.166Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:48.235Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:48.751Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:49.504Z] [INFO] [PHONE] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:13:49.931Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:13:50.704Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:15:18.149Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava4.webp","roomCode":"799378","joinedAt":"2026-07-22T14:15:19.319Z"}
+[2026-07-22T14:15:18.163Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T14:15:18.333Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:28:50.179Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:28:52.638Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava4.webp","roomCode":"799378","joinedAt":"2026-07-22T14:15:19.319Z"}
+[2026-07-22T14:28:52.651Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T14:28:52.832Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:28:59.832Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava4.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:29:14.068Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:29:14.221Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:29:14.349Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:46:13.100Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava15.webp","roomCode":"698365","joinedAt":"2026-07-22T14:46:14.030Z"}
+[2026-07-22T14:46:13.121Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T14:46:13.252Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:46:16.468Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:46:52.422Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:46:52.580Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:46:52.711Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:47:52.413Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava15.webp","roomCode":"529526","joinedAt":"2026-07-22T14:47:53.596Z"}
+[2026-07-22T14:47:52.428Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T14:47:52.639Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:47:54.782Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava15.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T14:48:39.143Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T14:48:39.516Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T14:48:40.123Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:03:11.181Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"474743","joinedAt":"2026-07-22T15:03:12.140Z"}
+[2026-07-22T15:03:11.203Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:03:11.314Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:28.711Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mvh39vuvkfqqcedf60","nickname":"cxr1r","avatar":"/ava15.webp","roomCode":"474743","joinedAt":"2026-07-22T15:03:29.026Z"}
+[2026-07-22T15:03:28.784Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}
+[2026-07-22T15:03:29.081Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:29.409Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:31.682Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:31.750Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:32.276Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:03:41.824Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:04:55.526Z] [INFO] [PHONE] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:04:55.824Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:04:56.225Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:04:59.543Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:02.144Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:31.173Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:34.096Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:05:34.380Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:34.396Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:34.540Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:34.657Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:05:56.198Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"677968","joinedAt":"2026-07-22T15:05:57.364Z"}
+[2026-07-22T15:05:56.212Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:05:56.368Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:05:59.692Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:00.009Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mvh39vuvkfqqcedf60","nickname":"cxr1r","avatar":"/ava15.webp","roomCode":"677968","joinedAt":"2026-07-22T15:06:00.316Z"}
+[2026-07-22T15:06:00.060Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}
+[2026-07-22T15:06:01.359Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:01.570Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:04.247Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:05.783Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:11.462Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:12.596Z] [INFO] [PHONE] restorePlayerInfo local check storedPlayer: {"id":"01mvh39vuvkfqqcedf60","nickname":"cxr1r","avatar":"/ava15.webp","roomCode":"677968","joinedAt":"2026-07-22T15:06:00.316Z"}
+[2026-07-22T15:06:12.605Z] [INFO] [PHONE] restorePlayerInfo successfully restored from local: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}
+[2026-07-22T15:06:14.167Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:15.261Z] [INFO] [PHONE] Reactive kick check: room players count: 2, playerInfo: {"nickname":"cxr1r","avatar":"/ava15.webp","playerId":"01mvh39vuvkfqqcedf60"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:06:52.674Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:06:52.937Z] [INFO] [PHONE] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:06:53.365Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:06:53.774Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:06:54.433Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:06:54.520Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:06:54.716Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:06:55.207Z] [INFO] [PHONE] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:07:22.375Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"650823","joinedAt":"2026-07-22T15:07:23.543Z"}
+[2026-07-22T15:07:22.390Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:07:22.539Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:07:26.895Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:08:08.181Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:08:08.354Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:08:08.499Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:08:08.646Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:08:08.723Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:14:34.556Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"518550","joinedAt":"2026-07-22T15:14:35.494Z"}
+[2026-07-22T15:14:34.571Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:14:34.682Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:14:36.988Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:15:36.202Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:15:36.445Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:15:36.614Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:15:49.846Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"196158","joinedAt":"2026-07-22T15:15:50.998Z"}
+[2026-07-22T15:15:49.859Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:15:50.071Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:15:52.645Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:16:45.326Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:16:45.541Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:16:45.678Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:17:09.557Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m73v2c73sz91hlkoh3","nickname":"shanino","avatar":"/ava7.webp","roomCode":"089051","joinedAt":"2026-07-22T15:17:10.692Z"}
+[2026-07-22T15:17:09.567Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}
+[2026-07-22T15:17:09.734Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:17:12.894Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"shanino","avatar":"/ava7.webp","playerId":"01m73v2c73sz91hlkoh3"}, isStillInRoom: true, hasPlayersInList: true
+[2026-07-22T15:17:33.288Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-07-22T15:17:33.444Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:17:33.574Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:17:33.780Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-07-22T15:17:33.801Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false

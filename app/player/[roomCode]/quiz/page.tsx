@@ -357,15 +357,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // 🚀 OPTIMIZED: Flush all pending queue updates before game ends
       await scoreUpdateQueue.flushNow()
 
+      const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+      const actualDurationSeconds = gameStartMs > 0
+        ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
+        : Math.max(1, Math.floor((room?.settings?.totalTimeLimit || 5) * 60))
+
       if (isHost) {
         setGameFinished(true)
-        
-        // Hitung durasi aktual berdasarkan waktu game dimulai sampai sekarang
-        const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
-        const actualDurationSeconds = gameStartMs > 0
-          ? Math.floor((getServerNow() - gameStartMs) / 1000)
-          : Math.floor((room?.settings?.totalTimeLimit || 0) * 60)
-          
         void finishGameAsHost(
           score,
           questionsAnswered,
@@ -373,7 +371,39 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           actualDurationSeconds
         )
       } else {
-        console.log('[Quiz] Player redirecting to result page...')
+        console.log('[Quiz] Player handling time up — marking finished and redirecting to result page...')
+        if (playerId) {
+          try {
+            await roomManager.markPlayerFinished(
+              params.roomCode,
+              playerId,
+              score,
+              questionsAnswered,
+              correctAnswers,
+              actualDurationSeconds
+            )
+            const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
+            const cp = raw ? JSON.parse(raw) : null
+            if (typeof window !== "undefined") {
+              localStorage.setItem(
+                `quiz-last-result-${params.roomCode}`,
+                JSON.stringify({
+                  at: getServerNow(),
+                  id: playerId,
+                  nickname: cp?.nickname || "",
+                  avatar: cp?.avatar || "",
+                  quizScore: score,
+                  questionsAnswered: questionsAnswered,
+                  correctAnswers: correctAnswers,
+                  timeSpent: actualDurationSeconds,
+                  joinedAt: cp?.joinedAt || null,
+                })
+              )
+            }
+          } catch (syncErr) {
+            console.warn('[Quiz] Error persisting time-up results:', syncErr)
+          }
+        }
         router.push(`/player/${params.roomCode}/result`)
       }
     } catch (error) {
@@ -384,7 +414,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
       }
     }
-  }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost])
+  }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost, playerId, score, questionsAnswered, correctAnswers, room])
 
   const timerState = useSynchronizedTimer(room, undefined, handleTimeUp)
 
@@ -1436,21 +1466,27 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     )
   }
 
-  // CRITICAL: Update kondisi rendering untuk handle currentQuestion negatif
-  if (!gameStarted || questions.length === 0 || !room || currentQuestion < 0) { // <-- FIX: Tambahkan currentQuestion < 0
-
+  // CRITICAL: Pemisahan validasi room vs loading state lokal
+  if (!gameStarted || questions.length === 0 || !room || currentQuestion < 0) {
+    const isRoomActive = !!room && String(room.status) !== 'finished'
     return (
-      <div className="min-h-screen bg-linear-to-br from-background via-card to-muted flex items-center justify-center">
-        <Card className="max-w-md mx-auto text-center">
-          <CardContent className="py-8">
-            <div className="text-lg">
-              {!gameStarted ? t('lobby.invalidGameSession') :
-                questions.length === 0 ? t('common.loadingQuestions') :
-                  currentQuestion < 0 ? t('common.syncingProgress') : // <-- FIX: Tambahkan pesan ini
-                    t('lobby.loadingQuiz')}
+      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20">
+          <div className="pixel-grid"></div>
+        </div>
+        <div className="relative z-10 flex items-center justify-center min-h-screen">
+          <div className="text-center">
+            <div className="w-12 h-12 bg-linear-to-r from-blue-400 to-purple-400 rounded-lg border-2 border-white shadow-xl flex items-center justify-center pixel-brain mb-4 mx-auto animate-pulse">
+              <Users className="w-6 h-6 text-white" />
             </div>
-          </CardContent>
-        </Card>
+            <h2 className="text-xl font-bold text-white mb-2">
+              {isRoomActive ? t('common.loadingQuiz') : t('lobby.invalidGameSession')}
+            </h2>
+            <p className="text-sm text-blue-200">
+              {questions.length === 0 ? t('common.preparingQuestions') : t('common.syncingProgress')}
+            </p>
+          </div>
+        </div>
       </div>
     )
   }

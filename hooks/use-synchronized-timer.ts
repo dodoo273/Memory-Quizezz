@@ -52,8 +52,10 @@ export function useSynchronizedTimer(room: Room | null, timeLimit?: number, onTi
       const newTimerState = calculateTimerState(roomWithSettings)
       setTimerState(newTimerState)
       
-      // Check if time is up and trigger callback
-      if (newTimerState.remainingTime <= 0 && !timeUpTriggered.current && onTimeUp) {
+      // Check if time is up and trigger callback (only if game is explicitly active and timer data is valid)
+      const isGameActive = room.status === 'quiz' || room.status === 'memory'
+      const isTimerValid = newTimerState.remainingTime !== Number.MAX_SAFE_INTEGER
+      if (isGameActive && isTimerValid && newTimerState.remainingTime <= 0 && !timeUpTriggered.current && onTimeUp) {
         timeUpTriggered.current = true
         onTimeUp()
       }

@@ -79,11 +79,14 @@ function MonitorPageContent() {
       }
     })
 
-    // Fire-and-forget: update game status in background (don't block redirect)
-    roomManager.updateGameStatus(roomCode, "finished")
-      .catch((error) => console.error(`[Monitor] Error updating game status (${reason}):`, error))
+    // Await status update and player finalization BEFORE redirecting to Leaderboard
+    try {
+      await roomManager.updateGameStatus(roomCode, "finished")
+    } catch (error) {
+      console.error(`[Monitor] Error updating game status (${reason}):`, error)
+    }
 
-    // Redirect immediately — don't wait for background tasks
+    // Redirect to Leaderboard AFTER finalization completed
     console.log(`[Monitor] Redirecting to leaderboard: ${reason}`)
     try {
       router.push(`/host/leaderboard?roomCode=${roomCode}`)
