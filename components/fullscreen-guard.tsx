@@ -1,83 +1,90 @@
 "use client"
 
 import { useFullscreenManager } from "@/hooks/use-fullscreen"
-import { Maximize } from "lucide-react"
-import { useTranslation } from "react-i18next"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef, useCallback } from "react"
 
 /**
- * Fullscreen guard that forces fullscreen mode on mobile devices.
- * Shows a blocking overlay when fullscreen is not active on mobile,
- * preventing any game interaction until the user enters fullscreen.
- * Supports RTL (Arabic) and is fully responsive.
+ * Silent fullscreen enforcer for mobile devices during active quiz/game.
+ *
+ * Two-layer defense:
+ * 1. Auto re-enter via fullscreenchange event (useFullscreenManager "enforced" mode)
+ * 2. Invisible tap intercept: when NOT in fullscreen, the very first tap on any part
+ *    of the screen triggers requestFullscreen(). The tap is then immediately forwarded
+ *    to the real element beneath (via elementFromPoint + simulated pointer event),
+ *    so the user's intended action (e.g. tapping an answer button) still goes through.
+ *
+ * When fullscreen IS active: pointer-events-none → zero interference with game UI.
  */
 export function FullscreenGuard() {
-  const { isFullscreen, isMobile, requestFullscreen, showPrompt } = useFullscreenManager()
-  const { t, i18n } = useTranslation()
+  const { isFullscreen, isMobile, requestFullscreen } = useFullscreenManager("enforced")
   const [mounted, setMounted] = useState(false)
+  // Ref to track whether we're in a "pass-through" moment so we don't recurse
+  const isForwarding = useRef(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  if (!mounted || !showPrompt) return null
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isFullscreen || isForwarding.current) return
 
-  const isRtl = i18n.language === "ar"
+      // 1. Trigger fullscreen
+      requestFullscreen()
+
+      // 2. Forward the tap to the real element beneath this transparent overlay
+      const x = e.clientX
+      const y = e.clientY
+
+      // Temporarily disable this layer so elementFromPoint finds what's under it
+      const overlay = e.currentTarget as HTMLDivElement
+      overlay.style.pointerEvents = "none"
+      isForwarding.current = true
+
+      try {
+        const target = document.elementFromPoint(x, y)
+        if (target && target !== overlay) {
+          // Dispatch a synthetic pointerdown → pointerup → click chain
+          const makeEvent = (type: string) =>
+            new PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              clientX: x,
+              clientY: y,
+              pointerId: e.pointerId,
+              pointerType: e.pointerType,
+            })
+          target.dispatchEvent(makeEvent("pointerdown"))
+          target.dispatchEvent(makeEvent("pointerup"))
+          ;(target as HTMLElement).click?.()
+        }
+      } finally {
+        // Restore pointer-events after a microtask so the forwarded events
+        // finish processing before we re-enable interception
+        requestAnimationFrame(() => {
+          overlay.style.pointerEvents = isFullscreen ? "none" : "all"
+          isForwarding.current = false
+        })
+      }
+    },
+    [isFullscreen, requestFullscreen]
+  )
+
+  // No-op on desktop or SSR
+  if (!mounted || !isMobile) return null
 
   return (
     <div
-      dir={isRtl ? "rtl" : "ltr"}
-      className="fixed inset-0 z-[99999] flex items-center justify-center"
       style={{
-        background: "linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)",
-        backdropFilter: "blur(8px)",
-        WebkitBackdropFilter: "blur(8px)",
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        // Active interceptor when not in fullscreen, invisible pass-through when fullscreen
+        pointerEvents: isFullscreen ? "none" : "all",
+        background: "transparent",
       }}
-    >
-      {/* Pixel grid background */}
-      <div className="absolute inset-0 opacity-20">
-        <div className="pixel-grid"></div>
-      </div>
-      <div className="absolute inset-0 opacity-10">
-        <div className="scanlines"></div>
-      </div>
-
-      <div className="relative z-10 text-center w-full max-w-sm px-6">
-        <div className="relative inline-block w-full">
-          {/* Shadow layer */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-          {/* Card */}
-          <div className="relative bg-gradient-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6 sm:p-8">
-            {/* Icon */}
-            <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto bg-white border-2 border-black rounded-lg flex items-center justify-center mb-4 sm:mb-6">
-              <Maximize className="w-8 h-8 sm:w-10 sm:h-10 text-blue-500" />
-            </div>
-
-            <h3 className="text-lg sm:text-xl font-bold text-white mb-2 pixel-font">
-              {t("lobby.fullscreenTitle", "LAYAR PENUH")}
-            </h3>
-            <p className="text-white/80 pixel-font-sm text-xs sm:text-sm mb-6 sm:mb-8">
-              {t("lobby.fullscreenDesc", "Ketuk untuk masuk mode layar penuh")}
-            </p>
-
-            {/* Enter Fullscreen Button */}
-            <button
-              onClick={async () => {
-                await requestFullscreen()
-              }}
-              className="w-full relative mb-3"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-green-600 to-cyan-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-              <div className="relative bg-gradient-to-br from-green-500 to-cyan-500 border-4 border-black rounded-lg py-3 sm:py-4 px-6 text-white font-bold pixel-font text-sm sm:text-base hover:scale-105 active:scale-95 transition-transform shadow-[4px_4px_0px_rgba(0,0,0,1)]">
-                <span className="flex items-center justify-center gap-2">
-                  <Maximize className="w-4 h-4 sm:w-5 sm:h-5" />
-                  {t("lobby.tapFullscreen", "TAP UNTUK LAYAR PENUH")}
-                </span>
-              </div>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+      onPointerDown={handlePointerDown}
+    />
   )
 }
+

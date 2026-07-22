@@ -24,6 +24,7 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import Image from "next/image"
 import { PageTitle } from '@/components/PageTitle'
+import { FullscreenGuard } from "@/components/fullscreen-guard"
 import { getServerNow } from "@/lib/server-time"
 import {
   getQuizProgress,
@@ -76,39 +77,35 @@ const QUIZ_LOAD_TIMEOUT = 5000 // 5 detik timeout untuk load quiz
  * Count sentences in a text string
  * Handles common sentence delimiters: . ! ? and their Indonesian equivalents
  */
-function countSentences(text: string): number {
-  if (!text || !text.trim()) return 0
-  const trimmed = text.trim()
-  // Split by sentence-ending punctuation, filter out empty strings
-  const sentences = trimmed.split(/[.!?]+(?:\s|$)/).filter(s => s.trim().length > 0)
-  return sentences.length || 1
-}
-
 /**
- * Check if the question is short enough for center alignment
- * Short = <= 2 sentences AND reasonable length
+ * Check if text has an explicit newline (\n) with actual content after it.
+ * - No \n at all → false
+ * - \n with only whitespace/empty after → false
+ * - \n with real text content after → true
  */
-function isShortQuestion(text: string): boolean {
-  if (!text) return true
-  const sentenceCount = countSentences(text)
-  const charLength = text.trim().length
-  // Short if <= 2 sentences AND <= 200 chars (to avoid very long single sentences)
-  return sentenceCount <= 2 && charLength <= 200
+function hasNewlineWithContent(text: string): boolean {
+  if (!text) return false
+  const lastNewlineIndex = text.lastIndexOf('\n')
+  if (lastNewlineIndex === -1) return false
+  const afterNewline = text.slice(lastNewlineIndex + 1)
+  return afterNewline.trim().length > 0
 }
 
 /**
- * Get text alignment class based on question length and RTL setting
+ * Get text alignment class based on explicit \n and content after it.
+ * - No \n, or \n with no content after → center (LTR) / text-right (RTL)
+ * - \n with actual content after → text-justify
+ * Alignment is consistent across the entire text block.
  */
 function getQuestionAlignment(text: string, isRTL: boolean): string {
-  if (isShortQuestion(text)) {
-    return 'text-center'
+  if (hasNewlineWithContent(text)) {
+    return 'text-justify'
   }
-  return isRTL ? 'text-right' : 'text-left'
+  return isRTL ? 'text-right' : 'text-center'
 }
 
 /**
- * Render text with proper line break handling
- * Converts \n to <br /> elements
+ * Render text with \n converted to <br /> elements.
  */
 function renderTextWithLineBreaks(text: string): React.ReactNode[] {
   if (!text) return [text]
@@ -127,20 +124,15 @@ function getQuestionFontSize(text: string): string {
   const length = text?.length || 0
 
   if (length < 80) {
-    // Short questions - large font
-    return 'text-xl sm:text-2xl'
-  } else if (length < 150) {
-    // Medium questions
-    return 'text-lg sm:text-xl'
-  } else if (length < 250) {
-    // Longer questions
-    return 'text-base sm:text-lg'
-  } else if (length < 400) {
-    // Very long questions
     return 'text-sm sm:text-base'
+  } else if (length < 150) {
+    return 'text-xs sm:text-sm'
+  } else if (length < 250) {
+    return 'text-xs sm:text-sm'
+  } else if (length < 400) {
+    return 'text-xs'
   } else {
-    // Extremely long questions - smallest readable font with max height
-    return 'text-sm'
+    return 'text-xs'
   }
 }
 
@@ -158,11 +150,11 @@ function getOptionFontSize(text: string): string {
   const length = text?.length || 0
 
   if (length < 50) {
-    return 'text-sm sm:text-base'
-  } else if (length < 100) {
-    return 'text-sm'
-  } else {
     return 'text-xs sm:text-sm'
+  } else if (length < 100) {
+    return 'text-xs sm:text-sm'
+  } else {
+    return 'text-xs'
   }
 }
 
@@ -1524,6 +1516,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   return (
     <>
+      <FullscreenGuard />
       <PageTitle title="Game" />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20">
@@ -1556,7 +1549,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           <div className="mb-6">
             <div className="w-full max-w-xl mx-auto">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs sm:text-sm font-bold text-white">PROGRESS</span>
+                <span className="text-xs sm:text-sm font-bold text-white">{t('quiz.progress') || 'PROGRESS'}</span>
                 <span className="text-xs sm:text-sm text-blue-300">{Math.round(progress)}%</span>
               </div>
               <div className="w-full bg-black/30 border border-white/30 rounded-lg h-2">
@@ -1641,7 +1634,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   )}
                 </div>
               </div>
-              <div className="grid gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {currentShuffled.shuffled.map((option, index) => {
                   const originalIndex = currentShuffled.originalIndices[index]
                   const isCorrectAnswer = originalIndex === question.correct
@@ -1649,7 +1642,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   return (
                     <button
                       key={index}
-                      className={`w-full p-4 text-left rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
+                      className={`w-full p-4 text-start rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
                         ? selectedAnswer === index
                           ? isCorrectAnswer
                             ? "bg-green-500/20 border-green-400 text-green-300"
@@ -1682,17 +1675,17 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                             const imgUrl = typeof option === 'object' ? option.image : (isImageUrl(option) ? option : null)
 
                             if (imgUrl) return (
-                              <div className="relative group w-full flex justify-start">
+                              <div className="relative group w-fit flex justify-start">
                                 <img
                                   src={imgUrl}
                                   alt={`Option ${index + 1}`}
-                                  className="h-24 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
+                                  className="h-32 sm:h-40 w-auto rounded object-contain bg-white/5 cursor-zoom-in hover:brightness-110 transition-all"
                                   onClick={(e) => {
                                     e.stopPropagation()
                                     setZoomedImage(imgUrl)
                                   }}
                                 />
-                                <div className="absolute top-1 left-20 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
+                                <div className="absolute top-1 end-2 opacity-0 group-hover:opacity-100 transition-opacity bg-black/50 rounded-full p-1 pointer-events-none">
                                   <Maximize2 className="w-3 h-3 text-white" />
                                 </div>
                               </div>
@@ -1707,7 +1700,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
                             // Display text if it's NOT just an image URL, or if it's an object with explicit text
                             if (text && (!isImg || (typeof option === 'object' && (option as any).text))) {
-                              return <span className={`font-medium break-words text-left ${getOptionFontSize(text)}`}>{text}</span>
+                              return <span className={`font-medium break-words text-start ${getOptionFontSize(text)}`}>{text}</span>
                             }
                             return null
                           })()}

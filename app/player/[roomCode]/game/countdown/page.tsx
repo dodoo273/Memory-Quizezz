@@ -10,6 +10,8 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { initQuizProgressForSession, memoryChallengePath } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
 
+import { FullscreenPrompt } from "@/components/fullscreen-prompt"
+
 interface CountdownPageProps {
   params: {
     roomCode: string
@@ -91,7 +93,10 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
   // Helper: check if mobile device
   const isMobileDevice = () => {
     if (typeof window === 'undefined') return false
-    return window.innerWidth < 768
+    return (
+      window.innerWidth < 768 ||
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    )
   }
 
   // Helper: check if already fullscreen
@@ -136,24 +141,19 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
     // Clean up any event listeners that might trigger beforeunload
     window.removeEventListener('beforeunload', () => { })
 
-    // On mobile: show fullscreen prompt (requires user tap)
-    if (isMobileDevice() && !isAlreadyFullscreen()) {
+    // On mobile player: show tap to fullscreen prompt
+    if (!isHost && isMobileDevice() && !isAlreadyFullscreen()) {
       setShowFullscreenPrompt(true)
       return
     }
 
-    // On desktop or already fullscreen: redirect immediately
+    // On desktop or host or already fullscreen: redirect immediately
     redirectToGame()
   }
 
   // Handle tap on fullscreen prompt
   const handleFullscreenTap = async () => {
     await requestFullscreen()
-    redirectToGame()
-  }
-
-  // Handle skip (proceed without fullscreen)
-  const handleSkipFullscreen = () => {
     redirectToGame()
   }
 
@@ -181,48 +181,9 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
     )
   }
 
-  // Show fullscreen prompt for mobile players
+  // Show tap to fullscreen prompt for mobile players
   if (showFullscreenPrompt) {
-    return (
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
-        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
-
-        <div className="relative z-10 text-center w-full max-w-xs px-6">
-          {/* Icon */}
-          <div className="w-14 h-14 mx-auto bg-white/10 border-2 border-white/20 rounded-xl flex items-center justify-center mb-5 backdrop-blur-sm">
-            <Maximize className="w-7 h-7 text-white" />
-          </div>
-
-          {/* Title */}
-          <h3 className="text-base sm:text-lg font-bold text-white mb-1.5 pixel-font">
-            {t('lobby.fullscreenTitle', 'LAYAR PENUH')}
-          </h3>
-          <p className="text-white/60 text-xs mb-6">
-            {t('lobby.fullscreenDesc', 'Ketuk untuk masuk mode layar penuh')}
-          </p>
-
-          {/* Fullscreen Button */}
-          <button
-            onClick={handleFullscreenTap}
-            className="w-full bg-white text-slate-900 font-bold text-sm py-3 rounded-xl active:scale-95 transition-transform mb-3 shadow-lg"
-          >
-            <span className="flex items-center justify-center gap-2">
-              <Maximize className="w-4 h-4" />
-              {t('lobby.tapFullscreen', 'TAP UNTUK LAYAR PENUH')}
-            </span>
-          </button>
-
-          {/* Skip */}
-          <button
-            onClick={handleSkipFullscreen}
-            className="text-white/40 hover:text-white/60 text-xs py-2 transition-colors"
-          >
-            {t('common.skip', 'LEWATI')}
-          </button>
-        </div>
-      </div>
-    )
+    return <FullscreenPrompt onFullscreen={handleFullscreenTap} />
   }
 
   // Show countdown timer if room is in countdown status

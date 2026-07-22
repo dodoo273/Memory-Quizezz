@@ -32,12 +32,9 @@ function QuizSettingsPageContent() {
   const [isLoadingQuiz, setIsLoadingQuiz] = useState(true)
 
   const questionOptions = (() => {
-    if (availableQuestionCount <= 0) return [5]
-    const values = [5, 10, 20].filter(v => v <= availableQuestionCount)
-    if (!values.includes(availableQuestionCount)) {
-      values.push(availableQuestionCount)
-    }
-    return [...new Set(values)]
+    const allOptions = [5, 10, 15, 20]
+    if (availableQuestionCount <= 0) return allOptions
+    return allOptions.filter(v => v <= availableQuestionCount)
   })()
 
   useEffect(() => {
@@ -46,7 +43,7 @@ function QuizSettingsPageContent() {
     if (!questionOptions.includes(parsed)) {
       setQuestionCount(String(questionOptions[questionOptions.length - 1]))
     }
-  }, [availableQuestionCount, questionCount])
+  }, [availableQuestionCount, questionCount, questionOptions])
 
   // Set default time limit based on selected game mode (difficulty)
   useEffect(() => {

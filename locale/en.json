@@ -209,6 +209,8 @@
     "fullscreenTitle": "FULLSCREEN",
     "fullscreenDesc": "Tap to enter fullscreen mode",
     "tapFullscreen": "TAP FOR FULLSCREEN",
+    "tapForFullscreen": "Tap for Full Screen",
+    "tapAnywhere": "Tap anywhere",
     "exitRoom": "EXIT",
     "playersWaiting": "PLAYERS WAITING",
     "player": "PLAYER",
@@ -432,7 +434,8 @@
   },
   "quiz": {
     "wrongAnswer": "WRONG ANSWER",
-    "correctAnswerWas": "THE CORRECT ANSWER WAS"
+    "correctAnswerWas": "THE CORRECT ANSWER WAS",
+    "progress": "PROGRESS"
   },
   "result": {
     "roomCodeNotFound": "Room code not found",
