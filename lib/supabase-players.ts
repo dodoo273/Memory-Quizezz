@@ -349,17 +349,28 @@ export const participantsApi = {
 
             const session = await sessionsApi.getSession(gamePin)
 
-            if (typeof forcedDurationSeconds === 'number') {
+            if (typeof forcedDurationSeconds === 'number' && forcedDurationSeconds > 0) {
                 duration = Math.max(0, Math.floor(forcedDurationSeconds))
             } else if (session?.started_at) {
                 duration = Math.max(0, Math.floor((nowMs - new Date(session.started_at).getTime()) / 1000))
             } else if (current?.started_at) {
-                duration = Math.floor((nowMs - new Date(current.started_at).getTime()) / 1000)
+                duration = Math.max(0, Math.floor((nowMs - new Date(current.started_at).getTime()) / 1000))
+            } else if (session?.countdown_started_at) {
+                // Fallback: If started_at is missing, calculate duration using countdown_started_at + 10s offset
+                const countStartMs = new Date(session.countdown_started_at).getTime()
+                const countDurationMs = ((session.countdown_duration_seconds || 10) * 1000)
+                const estimatedStartMs = countStartMs + countDurationMs
+                duration = Math.max(1, Math.floor((nowMs - estimatedStartMs) / 1000))
             } else if (current && Array.isArray(current.answers) && current.answers.length > 0) {
                 const firstTs = current.answers[0]?.timestamp
                 if (typeof firstTs === 'number' && firstTs > 0) {
                     duration = Math.max(0, Math.floor((nowMs - firstTs) / 1000))
                 }
+            }
+
+            // Monotonic duration - never decrease existing positive duration
+            if (current?.duration && current.duration > 0 && duration <= 0) {
+                duration = current.duration
             }
 
             const { error } = await supabasePlayers

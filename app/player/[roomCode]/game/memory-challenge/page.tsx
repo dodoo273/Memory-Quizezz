@@ -382,8 +382,46 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
           await roomManager.updateGameStatus(params.roomCode, "finished")
           router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
         } else {
-          // Player: Just redirect, don't update game status
-          console.log('[Memory Challenge] Player redirecting to result...')
+          // Player: Mark finished in DB with calculated duration & set local snapshot before redirecting
+          console.log('[Memory Challenge] Player marking finished and redirecting to result...')
+          if (playerId) {
+            try {
+              const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+              const actualDurationSeconds = gameStartMs > 0
+                ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
+                : undefined
+
+              await roomManager.markPlayerFinished(
+                params.roomCode,
+                playerId,
+                updatedProgress.quizScore || 0,
+                questionsAnswered,
+                updatedProgress.correctAnswers || 0,
+                actualDurationSeconds
+              )
+
+              const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
+              const cp = raw ? JSON.parse(raw) : null
+              if (typeof window !== "undefined") {
+                localStorage.setItem(
+                  `quiz-last-result-${params.roomCode}`,
+                  JSON.stringify({
+                    at: getServerNow(),
+                    id: playerId,
+                    nickname: cp?.nickname || "",
+                    avatar: cp?.avatar || "",
+                    quizScore: updatedProgress.quizScore || 0,
+                    questionsAnswered: questionsAnswered,
+                    correctAnswers: updatedProgress.correctAnswers || 0,
+                    timeSpent: actualDurationSeconds || 0,
+                    joinedAt: cp?.joinedAt || null,
+                  })
+                )
+              }
+            } catch (err) {
+              console.warn('[Memory Challenge] Error marking player finished:', err)
+            }
+          }
           router.push(`/player/${params.roomCode}/result`)
         }
       } catch (error) {

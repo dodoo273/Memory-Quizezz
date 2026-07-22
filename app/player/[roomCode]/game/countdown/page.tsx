@@ -8,6 +8,7 @@ import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { initQuizProgressForSession, memoryChallengePath } from "@/lib/quiz-memory-flow"
+import { roomManager } from "@/lib/room-manager"
 import { useTranslation } from "react-i18next"
 
 interface CountdownPageProps {
@@ -124,7 +125,11 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
   // Helper: redirect to game
   const redirectToGame = () => {
-    if (isHost) {
+    if (isHost && params.roomCode) {
+      const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || ""
+      void roomManager.startGame(params.roomCode, savedHostId).catch(() => {
+        void roomManager.updateGameStatus(params.roomCode, 'quiz')
+      })
       router.replace(`/host/${params.roomCode}/monitor`)
     } else {
       initQuizProgressForSession(params.roomCode)

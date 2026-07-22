@@ -14,6 +14,7 @@ import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import { sortPlayersForLeaderboard, getPlayerScoreStatus } from "@/lib/player-quiz-progress"
 import { PlayerName } from '@/components/player-name'
+import { getRandomAvatar } from '@/lib/avatar-utils'
 
 interface Player {
   id: string
@@ -58,6 +59,48 @@ function formatPlayerName(nickname: string): string {
 }
 
 
+
+function renderPlayerAvatar(
+  avatarUrl: string | undefined | null,
+  nickname: string,
+  size: number,
+  fallbackBgClass: string,
+  fontSizeClass: string
+) {
+  const avatar = avatarUrl?.trim()
+  if (avatar && /^https?:\/\//.test(avatar)) {
+    return (
+      <RobustGoogleAvatar
+        avatarUrl={avatar}
+        alt={nickname}
+        width={size}
+        height={size}
+        className="w-full h-full object-cover"
+      />
+    )
+  }
+  if (avatar) {
+    return (
+      <img
+        src={avatar}
+        alt={nickname}
+        width={size}
+        height={size}
+        className="w-full h-full object-cover"
+        onError={(e) => {
+          e.currentTarget.src = getRandomAvatar()
+        }}
+      />
+    )
+  }
+  return (
+    <div className={`w-full h-full ${fallbackBgClass} flex items-center justify-center`}>
+      <span className={`${fontSizeClass} font-bold text-white`}>
+        {nickname ? nickname.charAt(0).toUpperCase() : '?'}
+      </span>
+    </div>
+  )
+}
 
 function formatTime(seconds: number): string {
   if (!seconds || seconds <= 0) return "00:00"
@@ -628,13 +671,7 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-14 h-14 rounded-full border-2 border-slate-400 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
-                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (
-                          <RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={56} height={56} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
-                            <span className="text-lg font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span>
-                          </div>
-                        )}
+                        {renderPlayerAvatar(sortedPlayers[1].avatar, sortedPlayers[1].nickname, 56, 'bg-gradient-to-br from-slate-500 to-slate-600', 'text-lg')}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -654,13 +691,7 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-18 h-18 rounded-full border-2 border-yellow-400 overflow-hidden shadow-xl mb-1.5 flex-shrink-0" style={{ width: '4.5rem', height: '4.5rem' }}>
-                        {/^https?:\/\//.test(sortedPlayers[0].avatar) ? (
-                          <RobustGoogleAvatar avatarUrl={sortedPlayers[0].avatar} alt={sortedPlayers[0].nickname} width={72} height={72} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
-                            <span className="text-xl font-bold text-white">{sortedPlayers[0].nickname.charAt(0).toUpperCase()}</span>
-                          </div>
-                        )}
+                        {renderPlayerAvatar(sortedPlayers[0].avatar, sortedPlayers[0].nickname, 72, 'bg-gradient-to-br from-yellow-400 to-amber-500', 'text-xl')}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -680,13 +711,7 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-14 h-14 rounded-full border-2 border-amber-500 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
-                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (
-                          <RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={56} height={56} className="w-full h-full object-cover" />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
-                            <span className="text-lg font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span>
-                          </div>
-                        )}
+                        {renderPlayerAvatar(sortedPlayers[2].avatar, sortedPlayers[2].nickname, 56, 'bg-gradient-to-br from-amber-500 to-orange-600', 'text-lg')}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -773,7 +798,7 @@ function LeaderboardHostPageContent() {
                     <div className="relative bg-gradient-to-br from-slate-500/40 to-slate-700/40 border-4 border-slate-400/70 rounded-3xl p-3 md:p-4 lg:p-5 xl:p-8 backdrop-blur-sm shadow-2xl min-w-[180px] max-w-[180px] w-[180px] md:min-w-[200px] md:max-w-[200px] md:w-[200px] lg:min-w-[220px] lg:max-w-[220px] lg:w-[220px] xl:min-w-[280px] xl:max-w-[280px] xl:w-[280px]">
                       <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-slate-300 to-slate-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-sm md:text-base xl:text-lg font-bold text-white">2</span></div>
                       <div className="w-16 h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-24 xl:h-24 rounded-full border-4 border-slate-400 overflow-hidden mx-auto mb-4 lg:mb-5 xl:mb-6 shadow-2xl">
-                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-xl lg:text-2xl xl:text-3xl font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span></div>)}
+                        {renderPlayerAvatar(sortedPlayers[1].avatar, sortedPlayers[1].nickname, 96, 'bg-gradient-to-br from-slate-500 to-slate-600', 'text-xl lg:text-2xl xl:text-3xl')}
                       </div>
                       <div className="relative text-center w-full">
                         <PlayerName name={sortedPlayers[1].nickname} className="text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-white mb-3 lg:mb-4 xl:mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
@@ -795,7 +820,7 @@ function LeaderboardHostPageContent() {
                       <div className="relative w-24 h-24 md:w-28 md:h-28 lg:w-30 lg:h-30 xl:w-36 xl:h-36 mx-auto mb-4 lg:mb-5 xl:mb-6">
                         <div className="w-full h-full rounded-full bg-white p-1.5 md:p-2 shadow-2xl border-4 border-yellow-100">
                           <div className="w-full h-full rounded-full overflow-hidden bg-white">
-                            {/^https?:\/\//.test(champion.avatar) ? (<RobustGoogleAvatar avatarUrl={champion.avatar} alt={champion.nickname} width={128} height={128} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center"><span className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-white">{champion.nickname.charAt(0).toUpperCase()}</span></div>)}
+                            {renderPlayerAvatar(champion.avatar, champion.nickname, 128, 'bg-gradient-to-br from-yellow-400 to-amber-500', 'text-xl md:text-2xl lg:text-3xl xl:text-4xl')}
                           </div>
                         </div>
                       </div>
@@ -818,7 +843,7 @@ function LeaderboardHostPageContent() {
                     <div className="relative bg-gradient-to-br from-amber-600/40 to-orange-700/40 border-4 border-amber-500/70 rounded-3xl p-3 md:p-4 lg:p-5 xl:p-8 backdrop-blur-sm shadow-2xl min-w-[180px] max-w-[180px] w-[180px] md:min-w-[200px] md:max-w-[200px] md:w-[200px] lg:min-w-[220px] lg:max-w-[220px] lg:w-[220px] xl:min-w-[280px] xl:max-w-[280px] xl:w-[280px]">
                       <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-sm md:text-base xl:text-lg font-bold text-white">3</span></div>
                       <div className="w-16 h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-24 xl:h-24 rounded-full border-4 border-amber-500 overflow-hidden mx-auto mb-4 lg:mb-5 xl:mb-6 shadow-2xl">
-                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><span className="text-xl lg:text-2xl xl:text-3xl font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span></div>)}
+                        {renderPlayerAvatar(sortedPlayers[2].avatar, sortedPlayers[2].nickname, 96, 'bg-gradient-to-br from-amber-500 to-orange-600', 'text-xl lg:text-2xl xl:text-3xl')}
                       </div>
                       <div className="relative text-center w-full">
                         <PlayerName name={sortedPlayers[2].nickname} className="text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-white mb-3 lg:mb-4 xl:mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />

@@ -48,7 +48,11 @@ export function calculateTimerState(room: Room): TimerState {
   }
 
   const now = getServerNow() // Use timestamp for better performance
-  const totalTimeLimitSeconds = room.settings.totalTimeLimit * 60 // Convert minutes to seconds
+  const rawTimeLimit = room.settings?.totalTimeLimit
+  const totalTimeLimitMinutes = (typeof rawTimeLimit === 'number' && rawTimeLimit > 0)
+    ? (rawTimeLimit > 120 ? rawTimeLimit / 60 : rawTimeLimit)
+    : 5
+  const totalTimeLimitSeconds = Math.max(60, Math.floor(totalTimeLimitMinutes * 60)) // Convert minutes to seconds (minimum 60s)
 
   // 1. If status is waiting, return full remaining time
   if (room.status === 'waiting') {

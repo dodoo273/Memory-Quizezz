@@ -905,8 +905,16 @@ class SupabaseRoomManager {
       if (incomplete.length === 0) return
 
       const session = await sessionsApi.getSession(roomCode)
-      const startedAt = session?.started_at || session?.countdown_started_at || room.startedAt || null
-      const startMs = startedAt ? new Date(startedAt).getTime() : 0
+      const rawStart = session?.started_at || room.startedAt || null
+      let startMs = rawStart ? new Date(rawStart).getTime() : 0
+
+      // If started_at is missing, fallback to countdown_started_at + 10s countdown duration offset
+      if (startMs <= 0 && session?.countdown_started_at) {
+        const countStartMs = new Date(session.countdown_started_at).getTime()
+        const countDurationMs = ((session.countdown_duration_seconds || 10) * 1000)
+        startMs = countStartMs + countDurationMs
+      }
+
       const forcedDurationSeconds = startMs > 0
         ? Math.max(1, Math.floor((getServerNow() - startMs) / 1000))
         : 1
@@ -1054,15 +1062,13 @@ class SupabaseRoomManager {
       }
       console.log('[SupabaseRoomManager] ✅ Status successfully updated in Supabase A')
 
-      // Now finalize incomplete players & sync in background AFTER session status is already marked finished
+      // Now finalize incomplete players AFTER session status is already marked finished
       if (status === 'finished') {
-        (async () => {
-          try {
-            await this.finalizeIncompleteQuizPlayers(roomCode)
-          } catch (e) {
-            console.error('[SupabaseRoomManager] Error finalizing incomplete players:', e)
-          }
-        })()
+        try {
+          await this.finalizeIncompleteQuizPlayers(roomCode)
+        } catch (e) {
+          console.error('[SupabaseRoomManager] Error finalizing incomplete players:', e)
+        }
       }
 
       // 🚀 GAME FINISHED: Sync all player data from Supabase B to Supabase A as a separate step (background task)
