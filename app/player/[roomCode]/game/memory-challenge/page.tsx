@@ -20,6 +20,7 @@ import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page
 import { supabase } from "@/lib/supabase"
 import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 import { getServerNow, syncServerTime } from "@/lib/server-time"
+import { FullscreenGuard } from "@/components/fullscreen-guard"
 
 interface MemoryChallengePageProps {
   params: {
@@ -539,6 +540,7 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+      <FullscreenGuard />
       {/* Pixel Grid Background */}
       <div className="absolute inset-0 opacity-20">
         <div className="pixel-grid"></div>

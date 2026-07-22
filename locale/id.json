@@ -203,6 +203,8 @@
     "fullscreenTitle": "LAYAR PENUH",
     "fullscreenDesc": "Ketuk untuk masuk mode layar penuh",
     "tapFullscreen": "TAP UNTUK LAYAR PENUH",
+    "tapForFullscreen": "Ketuk untuk Layar Penuh",
+    "tapAnywhere": "Ketuk di mana saja",
     "exitRoom": "KELUAR",
     "playersWaiting": "PEMAIN MENUNGGU",
     "player": "PEMAIN",
@@ -426,7 +428,8 @@
   },
   "quiz": {
     "wrongAnswer": "JAWABAN SALAH",
-    "correctAnswerWas": "JAWABAN YANG BENAR ADALAH"
+    "correctAnswerWas": "JAWABAN YANG BENAR ADALAH",
+    "progress": "PROGRES"
   },
   "result": {
     "roomCodeNotFound": "Kode room tidak ditemukan",

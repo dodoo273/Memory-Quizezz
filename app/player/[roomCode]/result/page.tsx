@@ -90,6 +90,34 @@ function ResultPageContent() {
   // 🔑 FIX: roomCode berasal dari path /player/[roomCode]/result, bukan query string
   const roomCode = params.roomCode as string
 
+  // Exit fullscreen when result page mounts — quiz is over
+  useEffect(() => {
+    const exitFs = async () => {
+      try {
+        const isFs = !!(
+          document.fullscreenElement ||
+          (document as any).webkitFullscreenElement ||
+          (document as any).mozFullScreenElement ||
+          (document as any).msFullscreenElement
+        )
+        if (!isFs) return
+
+        if (document.exitFullscreen) {
+          await document.exitFullscreen()
+        } else if ((document as any).webkitExitFullscreen) {
+          (document as any).webkitExitFullscreen()
+        } else if ((document as any).mozCancelFullScreen) {
+          (document as any).mozCancelFullScreen()
+        } else if ((document as any).msExitFullscreen) {
+          (document as any).msExitFullscreen()
+        }
+      } catch (err) {
+        console.warn("[ResultPage] Failed to exit fullscreen:", err)
+      }
+    }
+    exitFs()
+  }, [])
+
   // 🚀 PROFESSIONAL RETRY SYSTEM: Increase to 10 attempts for slow syncs
   const fetchRoom = async (attempt = 1, maxAttempts = 10) => {
     try {
