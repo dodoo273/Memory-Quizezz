@@ -24,6 +24,7 @@ import { CountdownTimer } from "@/components/countdown-timer"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
 import Image from "next/image"
 import { PageTitle } from '@/components/PageTitle'
+import { FullscreenGuard } from "@/components/fullscreen-guard"
 import { getServerNow } from "@/lib/server-time"
 import {
   getQuizProgress,
@@ -76,36 +77,35 @@ const QUIZ_LOAD_TIMEOUT = 5000 // 5 detik timeout untuk load quiz
  * Count sentences in a text string
  * Handles common sentence delimiters: . ! ? and their Indonesian equivalents
  */
-function countSentences(text: string): number {
-  if (!text || !text.trim()) return 0
-  const trimmed = text.trim()
-  // Split by sentence-ending punctuation OR newline, filter out empty strings
-  const sentences = trimmed.split(/[.!?]+(?:\s|$)|\n+/).filter(s => s.trim().length > 0)
-  return sentences.length || 1
-}
-
 /**
- * Check if the question is short enough for center alignment
- * Short = <= 2 sentences AND reasonable length
+ * Check if text has an explicit newline (\n) with actual content after it.
+ * - No \n at all → false
+ * - \n with only whitespace/empty after → false
+ * - \n with real text content after → true
  */
-function isShortQuestion(text: string): boolean {
-  if (!text) return true
-  return countSentences(text) <= 2
+function hasNewlineWithContent(text: string): boolean {
+  if (!text) return false
+  const lastNewlineIndex = text.lastIndexOf('\n')
+  if (lastNewlineIndex === -1) return false
+  const afterNewline = text.slice(lastNewlineIndex + 1)
+  return afterNewline.trim().length > 0
 }
 
 /**
- * Get text alignment class based on question length and RTL setting
+ * Get text alignment class based on explicit \n and content after it.
+ * - No \n, or \n with no content after → center (LTR) / text-right (RTL)
+ * - \n with actual content after → text-justify
+ * Alignment is consistent across the entire text block.
  */
 function getQuestionAlignment(text: string, isRTL: boolean): string {
-  if (isShortQuestion(text)) {
-    return 'text-center'
+  if (hasNewlineWithContent(text)) {
+    return 'text-justify'
   }
-  return isRTL ? 'text-right' : 'text-left'
+  return isRTL ? 'text-right' : 'text-center'
 }
 
 /**
- * Render text with proper line break handling
- * Converts \n to <br /> elements
+ * Render text with \n converted to <br /> elements.
  */
 function renderTextWithLineBreaks(text: string): React.ReactNode[] {
   if (!text) return [text]
@@ -124,13 +124,13 @@ function getQuestionFontSize(text: string): string {
   const length = text?.length || 0
 
   if (length < 80) {
-    return 'text-base sm:text-lg'
-  } else if (length < 150) {
     return 'text-sm sm:text-base'
-  } else if (length < 250) {
-    return 'text-xs sm:text-base'
-  } else if (length < 400) {
+  } else if (length < 150) {
     return 'text-xs sm:text-sm'
+  } else if (length < 250) {
+    return 'text-xs sm:text-sm'
+  } else if (length < 400) {
+    return 'text-xs'
   } else {
     return 'text-xs'
   }
@@ -1495,6 +1495,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   return (
     <>
+      <FullscreenGuard />
       <PageTitle title="Game" />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20">

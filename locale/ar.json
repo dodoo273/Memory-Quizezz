@@ -202,6 +202,8 @@
         "fullscreenTitle": "ملء الشاشة",
         "fullscreenDesc": "اضغط للدخول إلى وضع ملء الشاشة",
         "tapFullscreen": "اضغط لملء الشاشة",
+        "tapForFullscreen": "انقر للشاشة الكاملة",
+        "tapAnywhere": "انقر في أي مكان",
         "exitRoom": "مغادرة",
         "playersWaiting": "لاعبين في الانتظار",
         "player": "لاعب",

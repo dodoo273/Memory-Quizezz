@@ -1,15 +1,20 @@
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 
 /**
  * Hook to manage fullscreen state on mobile devices.
+ * 
+ * Modes:
+ * - "prompt": Shows overlay when fullscreen is lost (default behavior)
+ * - "enforced": Automatically re-enters fullscreen when lost (no overlay)
+ * 
  * Tracks fullscreen changes and provides functions to enter/exit fullscreen.
- * On mobile, if fullscreen is lost, shows a floating prompt to re-enter.
  */
-export function useFullscreenManager() {
+export function useFullscreenManager(mode: "prompt" | "enforced" = "prompt") {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [isMobile, setIsMobile] = useState(false)
+  const enforcedModeActive = useRef(false)
 
   useEffect(() => {
     if (typeof window === "undefined") return
@@ -21,35 +26,6 @@ export function useFullscreenManager() {
     checkMobile()
     window.addEventListener("resize", checkMobile)
     return () => window.removeEventListener("resize", checkMobile)
-  }, [])
-
-  useEffect(() => {
-    if (typeof document === "undefined") return
-
-    const handleFullscreenChange = () => {
-      const active = !!(
-        document.fullscreenElement ||
-        (document as any).webkitFullscreenElement ||
-        (document as any).mozFullScreenElement ||
-        (document as any).msFullscreenElement
-      )
-      setIsFullscreen(active)
-    }
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange)
-    document.addEventListener("webkitfullscreenchange", handleFullscreenChange)
-    document.addEventListener("mozfullscreenchange", handleFullscreenChange)
-    document.addEventListener("MSFullscreenChange", handleFullscreenChange)
-
-    // Initial check
-    handleFullscreenChange()
-
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange)
-      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange)
-      document.removeEventListener("mozfullscreenchange", handleFullscreenChange)
-      document.removeEventListener("MSFullscreenChange", handleFullscreenChange)
-    }
   }, [])
 
   const requestFullscreen = useCallback(async () => {
@@ -89,11 +65,54 @@ export function useFullscreenManager() {
     }
   }, [])
 
+  useEffect(() => {
+    if (typeof document === "undefined") return
+
+    const handleFullscreenChange = () => {
+      const active = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      )
+      setIsFullscreen(active)
+
+      // Auto re-enter fullscreen in enforced mode (mobile only)
+      if (mode === "enforced" && !active && isMobile && enforcedModeActive.current) {
+        console.log("[FullscreenManager] Enforced mode: re-entering fullscreen automatically")
+        // Small delay to avoid rapid re-entry loops
+        setTimeout(() => {
+          requestFullscreen()
+        }, 100)
+      }
+    }
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange)
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange)
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange)
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange)
+
+    // Initial check
+    handleFullscreenChange()
+
+    // Activate enforced mode if mode is enforced and mobile
+    if (mode === "enforced" && isMobile) {
+      enforcedModeActive.current = true
+    }
+
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange)
+      document.removeEventListener("webkitfullscreenchange", handleFullscreenChange)
+      document.removeEventListener("mozfullscreenchange", handleFullscreenChange)
+      document.removeEventListener("MSFullscreenChange", handleFullscreenChange)
+      enforcedModeActive.current = false
+    }
+  }, [mode, isMobile, requestFullscreen])
+
   return {
     isFullscreen,
     isMobile,
     requestFullscreen,
     exitFullscreen,
-    showPrompt: isMobile && !isFullscreen,
   }
 }
