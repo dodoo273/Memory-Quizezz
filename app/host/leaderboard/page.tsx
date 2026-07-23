@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Maximize2, Minimize2 } from "lucide-react"
+import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
@@ -14,7 +14,6 @@ import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
 import { sortPlayersForLeaderboard, getPlayerScoreStatus } from "@/lib/player-quiz-progress"
 import { PlayerName } from '@/components/player-name'
-import { getRandomAvatar } from '@/lib/avatar-utils'
 
 interface Player {
   id: string
@@ -59,48 +58,6 @@ function formatPlayerName(nickname: string): string {
 }
 
 
-
-function renderPlayerAvatar(
-  avatarUrl: string | undefined | null,
-  nickname: string,
-  size: number,
-  fallbackBgClass: string,
-  fontSizeClass: string
-) {
-  const avatar = avatarUrl?.trim()
-  if (avatar && /^https?:\/\//.test(avatar)) {
-    return (
-      <RobustGoogleAvatar
-        avatarUrl={avatar}
-        alt={nickname}
-        width={size}
-        height={size}
-        className="w-full h-full object-cover"
-      />
-    )
-  }
-  if (avatar) {
-    return (
-      <img
-        src={avatar}
-        alt={nickname}
-        width={size}
-        height={size}
-        className="w-full h-full object-cover"
-        onError={(e) => {
-          e.currentTarget.src = getRandomAvatar()
-        }}
-      />
-    )
-  }
-  return (
-    <div className={`w-full h-full ${fallbackBgClass} flex items-center justify-center`}>
-      <span className={`${fontSizeClass} font-bold text-white`}>
-        {nickname ? nickname.charAt(0).toUpperCase() : '?'}
-      </span>
-    </div>
-  )
-}
 
 function formatTime(seconds: number): string {
   if (!seconds || seconds <= 0) return "00:00"
@@ -671,7 +628,13 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-14 h-14 rounded-full border-2 border-slate-400 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
-                        {renderPlayerAvatar(sortedPlayers[1].avatar, sortedPlayers[1].nickname, 56, 'bg-gradient-to-br from-slate-500 to-slate-600', 'text-lg')}
+                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center">
+                            <span className="text-lg font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -691,7 +654,13 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-18 h-18 rounded-full border-2 border-yellow-400 overflow-hidden shadow-xl mb-1.5 flex-shrink-0" style={{ width: '4.5rem', height: '4.5rem' }}>
-                        {renderPlayerAvatar(sortedPlayers[0].avatar, sortedPlayers[0].nickname, 72, 'bg-gradient-to-br from-yellow-400 to-amber-500', 'text-xl')}
+                        {/^https?:\/\//.test(sortedPlayers[0].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[0].avatar} alt={sortedPlayers[0].nickname} width={72} height={72} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center">
+                            <span className="text-xl font-bold text-white">{sortedPlayers[0].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -711,7 +680,13 @@ function LeaderboardHostPageContent() {
                     <>
                       {/* Avatar */}
                       <div className="w-14 h-14 rounded-full border-2 border-amber-500 overflow-hidden shadow-lg mb-1.5 flex-shrink-0">
-                        {renderPlayerAvatar(sortedPlayers[2].avatar, sortedPlayers[2].nickname, 56, 'bg-gradient-to-br from-amber-500 to-orange-600', 'text-lg')}
+                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (
+                          <RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={56} height={56} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center">
+                            <span className="text-lg font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span>
+                          </div>
+                        )}
                       </div>
                       {/* Name with tooltip */}
                       <div className="relative w-full text-center px-1">
@@ -732,11 +707,11 @@ function LeaderboardHostPageContent() {
           {/* Mobile Leaderboard Table */}
           <div className="bg-blue-900/80 border border-blue-700/80 rounded-sm p-3 backdrop-blur-xl relative z-10 shadow-[0_30px_80px_rgba(15,23,42,0.45)] mt-4 flex-initial min-h-0 flex flex-col max-h-full">
             {/* Table Header */}
-            <div className="grid grid-cols-[42px_1fr_40px_45px] gap-2 items-center px-1 pb-3 mb-3 border-b border-blue-700/60 flex-shrink-0">
-              <div className="text-[7.5px] uppercase text-yellow-400 font-semibold text-left">{t('leaderboard.rank') || 'JUARA'}</div>
-              <div className="text-[7.5px] uppercase text-yellow-400 font-semibold text-left">{t('leaderboard.player') || 'PEMAIN'}</div>
-              <div className="text-[7.5px] uppercase text-yellow-400 font-semibold text-right">{t('leaderboard.score') || 'SKOR'}</div>
-              <div className="text-[7.5px] uppercase text-yellow-400 font-semibold text-right">{t('leaderboard.time') || 'WAKTU'}</div>
+            <div className="grid grid-cols-[minmax(36px,auto)_1.2fr_auto_auto] gap-3 items-center px-1 pb-3 mb-3 border-b border-blue-700/60 flex-shrink-0">
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-left">{t('leaderboard.rank') || 'JUARA'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-left">{t('leaderboard.player') || 'NAMA'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-right">{t('leaderboard.score') || 'SKOR'}</div>
+              <div className="text-[9px] uppercase tracking-[0.35em] text-yellow-400 font-bold text-right">{t('leaderboard.time') || 'WAKTU'}</div>
             </div>
             {/* Table Rows */}
             <div className="space-y-3 flex-1 min-h-0 overflow-y-auto pr-1">
@@ -750,21 +725,32 @@ function LeaderboardHostPageContent() {
                 return (
                   <div key={player.id} className="relative group">
 
-                    <div className="grid grid-cols-[42px_1fr_40px_45px] items-center gap-2">
-                      <div className={`text-[9px] font-bold text-left ${rankStyle}`}>
+                    <div className="grid grid-cols-[minmax(36px,auto)_1.4fr_auto_auto] items-center gap-8">
+                      <div className={`flex items-center justify-center text-[9px] font-bold ${rankStyle}`}>
                         #{rank}
                       </div>
 
-                      <div className="min-w-0">
-                        <PlayerName name={player.nickname} className="text-[9px] font-semibold text-white truncate block" uppercase={false} />
+                      <div className="flex items-center gap-3 min-w-0">
+                        {/* <div className="h-10 w-10 rounded-full border border-slate-700 bg-slate-900 overflow-hidden flex-shrink-0 shadow-inner">
+                          {/^https?:\/\//.test(player.avatar) ? (
+                            <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-slate-600 to-slate-800 flex items-center justify-center text-white font-bold text-base">
+                              {player.nickname.charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                        </div> */}
+                        <div className="min-w-0">
+                          <PlayerName name={player.nickname} className="text-[9px] font-semibold text-white" uppercase={false} />
+                        </div>
                       </div>
 
-                      <div className={`text-right ${isLowScore ? 'text-red-500' : 'text-green-500'} font-bold text-[9px]`}>
-                        {Math.min(player.quizScore || 0, 100)}
+                      <div className="text-right">
+                        <div className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-bold text-[9px] `}>{Math.min(player.quizScore || 0, 100)}</div>
                       </div>
 
-                      <div className={`text-right ${isLowScore ? 'text-red-500' : 'text-green-500'} font-semibold text-[9px] tracking-wide`}>
-                        {formatTime(player.timeSpent || 0)}
+                      <div className="text-right flex flex-col items-end gap-0">
+                        <span className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-semibold text-[9px] tracking-wide`}>{formatTime(player.timeSpent || 0)}</span>
                       </div>
                     </div>
                   </div>
@@ -785,18 +771,14 @@ function LeaderboardHostPageContent() {
                   <div className="relative transform group-hover:scale-105 transition-all duration-500">
                     <div className="absolute inset-0 bg-gradient-to-br from-slate-400/30 to-slate-600/30 blur-xl group-hover:blur-2xl"></div>
                     <div className="relative bg-gradient-to-br from-slate-500/40 to-slate-700/40 border-4 border-slate-400/70 rounded-3xl p-3 md:p-4 lg:p-5 xl:p-8 backdrop-blur-sm shadow-2xl min-w-[180px] max-w-[180px] w-[180px] md:min-w-[200px] md:max-w-[200px] md:w-[200px] lg:min-w-[220px] lg:max-w-[220px] lg:w-[220px] xl:min-w-[280px] xl:max-w-[280px] xl:w-[280px]">
-                      <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-slate-300 to-slate-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-                        <span className="text-sm md:text-base xl:text-lg font-bold text-white">2</span>
-                      </div>
+                      <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-slate-300 to-slate-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-sm md:text-base xl:text-lg font-bold text-white">2</span></div>
                       <div className="w-16 h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-24 xl:h-24 rounded-full border-4 border-slate-400 overflow-hidden mx-auto mb-4 lg:mb-5 xl:mb-6 shadow-2xl">
-                        {renderPlayerAvatar(sortedPlayers[1].avatar, sortedPlayers[1].nickname, 96, 'bg-gradient-to-br from-slate-500 to-slate-600', 'text-xl lg:text-2xl xl:text-3xl')}
+                        {/^https?:\/\//.test(sortedPlayers[1].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[1].avatar} alt={sortedPlayers[1].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-xl lg:text-2xl xl:text-3xl font-bold text-white">{sortedPlayers[1].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
                       <div className="relative text-center w-full">
                         <PlayerName name={sortedPlayers[1].nickname} className="text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-white mb-3 lg:mb-4 xl:mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
                       </div>
-                      <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-2 py-2 md:px-4 md:py-3 lg:px-6 lg:py-4 xl:px-8 xl:py-6 shadow-2xl">
-                        <div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div>
-                      </div>
+                      <div className="bg-gradient-to-r from-slate-400 to-slate-600 rounded-2xl px-2 py-2 md:px-4 md:py-3 lg:px-6 lg:py-4 xl:px-8 xl:py-6 shadow-2xl"><div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center">{sortedPlayers[1].quizScore || 0}</div></div>
                     </div>
                   </div>
                 </div>
@@ -808,28 +790,19 @@ function LeaderboardHostPageContent() {
                   <div className="relative transform group-hover:scale-[1.02] transition-all duration-300">
                     <div className="absolute -inset-4 bg-gradient-to-br from-yellow-400/30 via-amber-400/20 to-yellow-500/30 rounded-3xl blur-2xl opacity-60 group-hover:opacity-80"></div>
                     <div className="relative bg-gradient-to-b from-yellow-300 via-yellow-200 to-yellow-400 rounded-3xl p-4 md:p-5 lg:p-6 xl:p-12 shadow-[0_25px_70px_rgba(251,191,36,0.5)] min-w-[240px] max-w-[240px] w-[240px] md:min-w-[260px] md:max-w-[260px] md:w-[260px] lg:min-w-[280px] lg:max-w-[280px] lg:w-[280px] xl:min-w-[360px] xl:max-w-[360px] xl:w-[360px] border-4 border-yellow-100/70">
-                      <div className="absolute top-4 left-4 lg:top-6 lg:left-6 opacity-60">
-                        <Sparkles className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-600" />
-                      </div>
-                      <div className="absolute top-4 right-4 lg:top-6 lg:right-6 flex items-start justify-center gap-0">
-                        <Star className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-600 -mt-1.5 -mr-1 z-10" fill="currentColor" />
-                        <div className="w-10 h-10 md:w-12 md:h-12 xl:w-14 xl:h-14 bg-gradient-to-br from-yellow-500 to-amber-600 rounded-full border-3 border-white shadow-lg flex items-center justify-center relative">
-                          <span className="text-lg md:text-xl xl:text-2xl font-bold text-white">1</span>
-                        </div>
-                      </div>
+                      <div className="absolute top-4 left-4 lg:top-6 lg:left-6 opacity-60"><Sparkles className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-600" /></div>
+                      <div className="absolute top-4 right-4 lg:top-6 lg:right-6 flex items-start justify-center gap-0"><Star className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-600 -mt-1.5 -mr-1 z-10" fill="currentColor" /><div className="w-10 h-10 md:w-12 md:h-12 xl:w-14 xl:h-14 bg-gradient-to-br from-yellow-500 to-amber-600 rounded-full border-3 border-white shadow-lg flex items-center justify-center relative"><span className="text-lg md:text-xl xl:text-2xl font-bold text-white">1</span></div></div>
                       <div className="relative w-24 h-24 md:w-28 md:h-28 lg:w-30 lg:h-30 xl:w-36 xl:h-36 mx-auto mb-4 lg:mb-5 xl:mb-6">
                         <div className="w-full h-full rounded-full bg-white p-1.5 md:p-2 shadow-2xl border-4 border-yellow-100">
                           <div className="w-full h-full rounded-full overflow-hidden bg-white">
-                            {renderPlayerAvatar(champion.avatar, champion.nickname, 128, 'bg-gradient-to-br from-yellow-400 to-amber-500', 'text-xl md:text-2xl lg:text-3xl xl:text-4xl')}
+                            {/^https?:\/\//.test(champion.avatar) ? (<RobustGoogleAvatar avatarUrl={champion.avatar} alt={champion.nickname} width={128} height={128} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center"><span className="text-xl md:text-2xl lg:text-3xl xl:text-4xl font-bold text-white">{champion.nickname.charAt(0).toUpperCase()}</span></div>)}
                           </div>
                         </div>
                       </div>
                       <div className="relative text-center w-full">
                         <PlayerName name={champion.nickname} className="text-lg md:text-xl lg:text-2xl font-bold text-white mb-1 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
                       </div>
-                      <div className="mt-4 lg:mt-6 xl:mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-3 py-2 md:px-6 md:py-4 lg:px-8 lg:py-5 xl:px-10 xl:py-7 shadow-lg border-2 border-amber-700/40">
-                        <div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center leading-none">{Math.min(champion.quizScore || 0, 100)}</div>
-                      </div>
+                      <div className="mt-4 lg:mt-6 xl:mt-8 bg-gradient-to-br from-amber-600 to-yellow-700 rounded-2xl px-3 py-2 md:px-6 md:py-4 lg:px-8 lg:py-5 xl:px-10 xl:py-7 shadow-lg border-2 border-amber-700/40"><div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center leading-none">{Math.min(champion.quizScore || 0, 100)}</div></div>
                       <div className="absolute bottom-4 left-4 lg:bottom-6 lg:left-6 opacity-50"><Zap className="w-4 h-4 lg:w-5 lg:h-5 text-yellow-700" /></div>
                       <div className="absolute bottom-4 right-4 lg:bottom-6 lg:right-6 opacity-50"><Award className="w-4 h-4 lg:w-5 lg:h-5 text-amber-700" /></div>
                     </div>
@@ -843,18 +816,14 @@ function LeaderboardHostPageContent() {
                   <div className="relative transform group-hover:scale-105 transition-all duration-500">
                     <div className="absolute inset-0 bg-gradient-to-br from-amber-500/30 to-orange-600/30 blur-xl group-hover:blur-2xl"></div>
                     <div className="relative bg-gradient-to-br from-amber-600/40 to-orange-700/40 border-4 border-amber-500/70 rounded-3xl p-3 md:p-4 lg:p-5 xl:p-8 backdrop-blur-sm shadow-2xl min-w-[180px] max-w-[180px] w-[180px] md:min-w-[200px] md:max-w-[200px] md:w-[200px] lg:min-w-[220px] lg:max-w-[220px] lg:w-[220px] xl:min-w-[280px] xl:max-w-[280px] xl:w-[280px]">
-                      <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
-                        <span className="text-sm md:text-base xl:text-lg font-bold text-white">3</span>
-                      </div>
+                      <div className="absolute top-3 right-3 w-8 h-8 md:top-3.5 md:right-3.5 md:w-9 md:h-9 xl:top-4 xl:right-4 xl:w-10 xl:h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-full border-2 border-white shadow-lg flex items-center justify-center"><span className="text-sm md:text-base xl:text-lg font-bold text-white">3</span></div>
                       <div className="w-16 h-16 md:w-18 md:h-18 lg:w-20 lg:h-20 xl:w-24 xl:h-24 rounded-full border-4 border-amber-500 overflow-hidden mx-auto mb-4 lg:mb-5 xl:mb-6 shadow-2xl">
-                        {renderPlayerAvatar(sortedPlayers[2].avatar, sortedPlayers[2].nickname, 96, 'bg-gradient-to-br from-amber-500 to-orange-600', 'text-xl lg:text-2xl xl:text-3xl')}
+                        {/^https?:\/\//.test(sortedPlayers[2].avatar) ? (<RobustGoogleAvatar avatarUrl={sortedPlayers[2].avatar} alt={sortedPlayers[2].nickname} width={96} height={96} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center"><span className="text-xl lg:text-2xl xl:text-3xl font-bold text-white">{sortedPlayers[2].nickname.charAt(0).toUpperCase()}</span></div>)}
                       </div>
                       <div className="relative text-center w-full">
                         <PlayerName name={sortedPlayers[2].nickname} className="text-base md:text-lg lg:text-xl xl:text-2xl font-bold text-white mb-3 lg:mb-4 xl:mb-6 block leading-tight drop-shadow-[0_1.2px_1.2px_rgba(0,0,0,0.8)] mx-auto truncate w-full" uppercase={false} />
                       </div>
-                      <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-2 py-2 md:px-4 md:py-3 lg:px-6 lg:py-4 xl:px-8 xl:py-6 shadow-2xl">
-                        <div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div>
-                      </div>
+                      <div className="bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl px-2 py-2 md:px-4 md:py-3 lg:px-6 lg:py-4 xl:px-8 xl:py-6 shadow-2xl"><div className="text-xl md:text-2xl lg:text-3xl xl:text-5xl font-bold text-white text-center">{sortedPlayers[2].quizScore || 0}</div></div>
                     </div>
                   </div>
                 </div>
@@ -867,11 +836,11 @@ function LeaderboardHostPageContent() {
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-400/10 to-purple-400/10 rounded-3xl blur-xl"></div>
             <div className="relative z-10">
               {/* Table Header */}
-              <div className="grid grid-cols-[60px_1fr_85px_85px] gap-6 px-4 py-3 mb-2 border-b-2 border-indigo-400/30">
-                <div className="text-yellow-400 font-semibold text-[10px] pixel-font whitespace-nowrap text-left">{t('leaderboard.rank') || 'RANK'}</div>
-                <div className="text-yellow-400 font-semibold text-[10px] pixel-font whitespace-nowrap text-left">{t('leaderboard.player') || 'PLAYER'}</div>
-                <div className="text-yellow-400 font-semibold text-[10px] pixel-font text-right whitespace-nowrap">{t('leaderboard.score') || 'SCORE'}</div>
-                <div className="text-yellow-400 font-semibold text-[10px] pixel-font text-right whitespace-nowrap">{t('leaderboard.time') || 'TIME'}</div>
+              <div className="grid grid-cols-[100px_1.5fr_100px_100px] gap-3 px-4 py-3 mb-2 border-b-2 border-indigo-400/30">
+                <div className="text-yellow-400 font-bold text-sm pixel-font whitespace-nowrap">{t('leaderboard.rank') || 'RANK'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font whitespace-nowrap">{t('leaderboard.player') || 'PLAYER'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font text-center whitespace-nowrap">{t('leaderboard.score') || 'SCORE'}</div>
+                <div className="text-yellow-400 font-bold text-sm pixel-font text-center whitespace-nowrap">{t('leaderboard.time') || 'TIME'}</div>
               </div>
 
               {/* Table Rows */}
@@ -884,34 +853,29 @@ function LeaderboardHostPageContent() {
                     <div key={player.id} className="group relative">
                       <div className="absolute inset-0 bg-gradient-to-r from-indigo-400/20 to-purple-400/20 rounded-lg blur-md group-hover:blur-lg transition-all duration-500 opacity-0 group-hover:opacity-100"></div>
                       <div className="relative bg-gradient-to-r from-slate-800/60 to-slate-900/60 rounded-lg p-3 border border-slate-600/50 backdrop-blur-sm hover:shadow-lg transition-all duration-300 hover:scale-[1.01] hover:border-indigo-400/60">
-                        <div className="grid grid-cols-[60px_1fr_85px_85px] items-center gap-6 px-2">
+                        <div className="grid grid-cols-[100px_1.5fr_100px_100px] items-center gap-3 px-2">
                           {/* Rank */}
-                          <div className={`font-bold text-sm text-left ${rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-400' : 'text-white'} whitespace-nowrap`}>
-                            #{rank}
-                          </div>
+                          <div className={`font-bold text-base ${rank === 1 ? 'text-yellow-400' : rank === 2 ? 'text-slate-300' : rank === 3 ? 'text-amber-400' : 'text-white'} whitespace-nowrap`}>#{rank}</div>
+
                           {/* Player Info */}
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-full border-2 border-slate-400 overflow-hidden shadow-md flex-shrink-0">
-                              {/^https?:\/\//.test(player.avatar) ? (
-                                <RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />
-                              ) : (
-                                <img src={player.avatar || "/ava1.webp"} alt={player.nickname} className="w-full h-full object-cover" />
-                              )}
-                            </div>
+                            {/* <div className="w-10 h-10 rounded-full border-2 border-slate-400 overflow-hidden shadow-md flex-shrink-0">
+                              {/^https?:\/\//.test(player.avatar) ? (<RobustGoogleAvatar avatarUrl={player.avatar} alt={player.nickname} width={40} height={40} className="w-full h-full object-cover" />) : (<div className="w-full h-full bg-gradient-to-br from-slate-500 to-slate-600 flex items-center justify-center"><span className="text-white font-bold text-sm">{player.nickname.charAt(0).toUpperCase()}</span></div>)}
+                            </div> */}
                             <div className="relative min-w-0 flex-1">
-                              <PlayerName name={player.nickname} className="font-bold text-[13px] text-white truncate w-full block text-left" uppercase={false} />
+                              <PlayerName name={player.nickname} className="font-bold text-sm text-white truncate w-full block" uppercase={false} />
                             </div>
                           </div>
 
                           {/* Score */}
-                          <div className={`text-right font-bold text-base ${isLowScore ? 'text-red-500' : 'text-green-500'}`}>
-                            {Math.min(player.quizScore || 0, 100)}
+                          <div className="text-center">
+                            <span className={`font-bold text-base ${isLowScore ? 'text-red-500' : 'text-green-500'}`}>
+                              {Math.min(player.quizScore || 0, 100)}
+                            </span>
                           </div>
 
                           {/* Time */}
-                          <div className={`text-right font-bold text-sm ${isLowScore ? 'text-red-500' : 'text-green-500'} whitespace-nowrap`}>
-                            {formatTime(player.timeSpent || 0)}
-                          </div>
+                          <div className="text-center flex items-center justify-center gap-1 whitespace-nowrap"><Clock className={`w-3.5 h-3.5 ${isLowScore ? 'text-red-500' : 'text-green-500'}`} /><span className={`${isLowScore ? 'text-red-500' : 'text-green-500'} font-bold text-sm`}>{formatTime(player.timeSpent || 0)}</span></div>
                         </div>
                       </div>
                     </div>

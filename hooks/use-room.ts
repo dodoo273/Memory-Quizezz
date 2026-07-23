@@ -66,7 +66,6 @@ export function useRoom(roomCode: string | null) {
     const setupSubscription = async () => {
       try {
         unsubscribe = await roomManager.subscribe(roomCode, (updatedRoom) => {
-          console.log('[JOIN_TIMELINE]', Date.now(), '[useRoom] Realtime callback received | players:', updatedRoom?.players?.map(p => ({ id: p.id, nickname: p.nickname, avatar: p.avatar })))
           const previousRoom = roomRef.current
 
           // Monotonic merge: never roll back to older progress or status
