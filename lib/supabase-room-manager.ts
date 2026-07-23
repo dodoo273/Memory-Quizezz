@@ -515,6 +515,7 @@ class SupabaseRoomManager {
   }
 
   async joinRoom(roomCode: string, player: Omit<Player, "id" | "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
+    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] ENTER | roomCode:', roomCode, '| player:', player.nickname, '| avatar:', player.avatar, '| id:', (player as any).id)
     try {
       if (!isSupabaseConfigured() && !isPlayersSupabaseConfigured()) return false
 
@@ -668,14 +669,17 @@ class SupabaseRoomManager {
       }
 
       console.log(`[SupabaseRoomManager] Player ${player.nickname} joined room ${roomCode} successfully`)
+      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] EXIT | success: true')
       return true
     } catch (error) {
       console.error('[SupabaseRoomManager] Error in joinRoom:', error)
+      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] EXIT | success: false')
       return false
     }
   }
 
   async rejoinRoom(roomCode: string, player: Omit<Player, "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
+    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.rejoinRoom] ENTER | roomCode:', roomCode, '| player:', player.nickname, '| avatar:', player.avatar, '| id:', (player as any).id)
     try {
       const { data: sessionData, error: sessionError } = await supabase
         .from('game_sessions')

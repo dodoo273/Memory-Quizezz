@@ -95,6 +95,7 @@ export const participantsApi = {
         isHost: boolean = false,
         userId: string | null = null
     ): Promise<GameParticipant | null> {
+        console.log('[JOIN_TIMELINE]', Date.now(), '[participantsApi.addParticipant] called | pin:', gamePin, '| player:', nickname, '| avatar:', avatar, '| id:', playerId)
         try {
             // First, get the session_id from sessions table
             const session = await sessionsApi.getSession(gamePin)
@@ -121,9 +122,11 @@ export const participantsApi = {
         avatar: string,
         userId: string | null = null
     ): Promise<GameParticipant | null> {
+        console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[participantsApi.addParticipantDirect] ENTER |', { sessionId, playerId, nickname, avatar, userId })
         try {
             // Cleanup existing participant with same nickname in this session
             try {
+                console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[participantsApi.addParticipantDirect] Executing DELETE for nickname:', nickname)
                 await supabasePlayers
                     .from('participants')
                     .delete()
@@ -133,6 +136,7 @@ export const participantsApi = {
                 console.warn('[PlayersDB] Exception during nickname cleanup:', cleanupError)
             }
 
+            console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[participantsApi.addParticipantDirect] Executing UPSERT |', { id: playerId, session_id: sessionId, nickname, avatar })
             const { data, error } = await supabasePlayers
                 .from('participants')
                 .upsert({
@@ -159,6 +163,7 @@ export const participantsApi = {
                 return null
             }
 
+            console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[participantsApi.addParticipantDirect] EXIT (Success) | participant:', data ? { id: data.id, nickname: data.nickname, avatar: data.avatar, session_id: data.session_id } : null)
             return data
         } catch (error) {
             console.error('[PlayersDB] Exception adding participant:', error)
@@ -650,6 +655,14 @@ export const participantsApi = {
                         filter: `session_id=eq.${session.id}`
                     },
                     (payload) => {
+                        const participantData = (payload.new || payload.old) as any
+                        console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[Supabase Realtime] participants table event:', payload.eventType, '| participant:', participantData ? {
+                          id: participantData.id,
+                          nickname: participantData.nickname,
+                          avatar: participantData.avatar,
+                          session_id: participantData.session_id,
+                          updated_at: participantData.updated_at || participantData.joined_at
+                        } : null)
                         if (payload.eventType === 'INSERT' && payload.new) {
                             const newParticipant = payload.new as GameParticipant
                             cachedParticipants = cachedParticipants.filter(p => p.id !== newParticipant.id && p.nickname !== newParticipant.nickname)

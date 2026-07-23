@@ -141,6 +141,8 @@ export function RobustGoogleAvatar({ avatarUrl, alt, className = "", width = 32,
     loadAvatar()
   }, [avatarUrl])
 
+  console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[RobustGoogleAvatar Render] |', { avatarUrl, imageSrc, error, loading, fallbackAvatar })
+
   if (error && !imageSrc) {
     return (
       <img
