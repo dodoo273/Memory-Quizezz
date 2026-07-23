@@ -1371,9 +1371,7 @@ function LobbyPageContent() {
                 ) : (
                   <div className="space-y-4">
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {currentPlayers.map((player: any) => {
-                        console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[Host Lobby Player Card Render] | player.id:', player.id, '| player.nickname:', player.nickname, '| player.avatar:', player.avatar)
-                        return (
+                      {currentPlayers.map((player: any) => (
                         <div key={player.id} className="bg-white border-2 border-black rounded p-2 relative group">
                           {hostId && (
                             <button
@@ -1390,7 +1388,7 @@ function LobbyPageContent() {
                             </div>
                           </div>
                         </div>
-                      )})}
+                      ))}
                     </div>
 
                     {totalPages > 1 && (

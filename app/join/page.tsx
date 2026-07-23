@@ -115,25 +115,8 @@ function JoinPageContent() {
     }
   }, []) // run once on mount — fire and forget, no blocking
 
-  useEffect(() => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] Page mount')
-  }, [])
-
-  useEffect(() => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] authLoading changed:', authLoading)
-  }, [authLoading])
-
-  useEffect(() => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] userProfile changed:', userProfile ? { id: userProfile.id, avatar_url: userProfile.avatar_url } : null)
-  }, [userProfile])
-
-  useEffect(() => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] selectedAvatar changed:', selectedAvatar)
-  }, [selectedAvatar])
-
   // Sync avatar from user profile (only if user hasn't manually changed it and auto-join hasn't fired)
   useEffect(() => {
-    console.log('[JOIN_TIMELINE]', Date.now(), '[app/join] userProfile sync useEffect |', { isAuthenticated, userProfileAvatar: userProfile?.avatar_url, userChangedAvatar, autoJoinFired: autoJoinFiredRef.current })
     if (isAuthenticated && userProfile?.avatar_url && !userChangedAvatar && !autoJoinFiredRef.current) {
       setSelectedAvatar(userProfile.avatar_url)
     }
@@ -155,7 +138,6 @@ function JoinPageContent() {
   }
 
   const handleJoinRoom = useCallback(async (codeToJoin?: string, avatarToUse?: string) => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] handleJoinRoom() ENTER | codeToJoin:', codeToJoin || roomCode, '| avatarToUse:', avatarToUse || selectedAvatar, '| isJoiningRef:', isJoiningRef.current)
     if (isJoiningRef.current) {
       console.log("[Join] Join process already in progress, ignoring duplicate trigger.")
       return
@@ -217,7 +199,7 @@ function JoinPageContent() {
         }
       }
 
-      const activeAvatar = avatarToUse || selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
+      const activeAvatar = avatarToUse !== undefined ? avatarToUse : (selectedAvatar || userProfile?.avatar_url || "")
       const activeName = displayName.trim()
 
       const existingPlayer = room.players.find((p: any) =>
@@ -260,7 +242,6 @@ function JoinPageContent() {
           localStorage.setItem("currentPlayer", JSON.stringify(playerData))
         }
 
-        console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] router.push() EXECUTING to:', `/player/${activeCode}/waiting`)
         router.push(`/player/${activeCode}/waiting`)
       } else {
         setRoomError(t('join.failedToJoin'))
@@ -274,7 +255,6 @@ function JoinPageContent() {
       isJoiningRef.current = false
     } finally {
       setIsJoining(false)
-      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] handleJoinRoom() EXIT')
     }
   }, [roomCode, selectedAvatar, isAuthenticated, userProfile, displayName, playerId, router, t])
 
@@ -284,15 +264,14 @@ function JoinPageContent() {
       setRoomCode(extractedCode)
       setShowScanner(false)
       setRoomCodeError("")
-      const avatar = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
-      if (!selectedAvatar) setSelectedAvatar(avatar)
+      const avatar = selectedAvatar || userProfile?.avatar_url || ""
+      if (!selectedAvatar && avatar) setSelectedAvatar(avatar)
       handleJoinRoom(extractedCode, avatar)
     }
   }
 
   // Auto-join when arriving via URL — fires ONCE as soon as auth is resolved
   useEffect(() => {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] autoJoin useEffect START |', { autoJoinFired: autoJoinFiredRef.current, isFromUrlDirect, authLoading, isAuthenticated, displayName, roomCode })
     if (autoJoinFiredRef.current) return
     if (!isFromUrlDirect) return
     if (authLoading) return
@@ -310,12 +289,10 @@ function JoinPageContent() {
 
     autoJoinFiredRef.current = true
     if (!stableAutoJoinAvatarRef.current) {
-      stableAutoJoinAvatarRef.current = selectedAvatar || userProfile?.avatar_url || getRandomAvatar()
-      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] stableAutoJoinAvatarRef initialized:', stableAutoJoinAvatarRef.current)
+      stableAutoJoinAvatarRef.current = userProfile?.avatar_url || selectedAvatar || ""
     }
     const avatar = stableAutoJoinAvatarRef.current
-    if (!selectedAvatar) setSelectedAvatar(avatar)
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[app/join] autoJoin useEffect FINISH -> calling handleJoinRoom() | code:', code, '| avatar:', avatar)
+    if (!selectedAvatar && avatar) setSelectedAvatar(avatar)
     handleJoinRoom(code, avatar)
   }, [isFromUrlDirect, authLoading, isAuthenticated, roomCode, displayName, handleJoinRoom])
 

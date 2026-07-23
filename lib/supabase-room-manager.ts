@@ -299,19 +299,17 @@ class SupabaseRoomManager {
     }
   }
 
-  private _convertParticipantToPlayer(p: GameParticipant, hostId?: string): Player {
-    const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
-    // Prefer explicit answers array length when available, but fallback to current_question
-    // to prevent stuck progress due to race conditions or slow/delayed answer array updates.
-    const questionsAnswered = Math.max(answerCount, p.current_question ?? 0)
-
-    const isHost = !!hostId && (p.user_id === hostId || p.id === hostId)
+  private _convertParticipantToPlayer(p: GameParticipant, hostIdOrIsHost?: string | boolean): Player {
+    const questionsAnswered = getAnsweredQuestionCount({ answers: p.answers, currentQuestion: p.current_question || 0 })
+    const isHost = typeof hostIdOrIsHost === 'boolean'
+      ? hostIdOrIsHost
+      : (!!hostIdOrIsHost && (p.user_id === hostIdOrIsHost || p.id === hostIdOrIsHost))
 
     return {
       id: p.id,  // XID format
       user_id: p.user_id || undefined,
       nickname: p.nickname,
-      avatar: p.avatar || getRandomAvatar(),
+      avatar: p.avatar || '',
       joinedAt: p.joined_at,
       isReady: true,
       isHost,
@@ -348,7 +346,7 @@ class SupabaseRoomManager {
           id: p.id || '',
           user_id: p.user_id || null,
           nickname: p.nickname || 'Guest',
-          avatar: p.avatar || getRandomAvatar(),
+          avatar: p.avatar || '',
           joinedAt: p.joined_at || new Date().toISOString(),
           isReady: true,
           isHost: false,
@@ -515,7 +513,6 @@ class SupabaseRoomManager {
   }
 
   async joinRoom(roomCode: string, player: Omit<Player, "id" | "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] ENTER | roomCode:', roomCode, '| player:', player.nickname, '| avatar:', player.avatar, '| id:', (player as any).id)
     try {
       if (!isSupabaseConfigured() && !isPlayersSupabaseConfigured()) return false
 
@@ -538,7 +535,7 @@ class SupabaseRoomManager {
             participants = existingPlayers.map(p => ({
               id: p.id,
               nickname: p.nickname,
-              avatar: p.avatar || getRandomAvatar(),
+              avatar: p.avatar || '',
               joined_at: p.joined_at,
               is_ready: true,
               is_host: false,
@@ -669,17 +666,14 @@ class SupabaseRoomManager {
       }
 
       console.log(`[SupabaseRoomManager] Player ${player.nickname} joined room ${roomCode} successfully`)
-      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] EXIT | success: true')
       return true
     } catch (error) {
       console.error('[SupabaseRoomManager] Error in joinRoom:', error)
-      console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.joinRoom] EXIT | success: false')
       return false
     }
   }
 
   async rejoinRoom(roomCode: string, player: Omit<Player, "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
-    console.log('[RUNTIME_INSTRUMENTATION]', Date.now(), '[roomManager.rejoinRoom] ENTER | roomCode:', roomCode, '| player:', player.nickname, '| avatar:', player.avatar, '| id:', (player as any).id)
     try {
       const { data: sessionData, error: sessionError } = await supabase
         .from('game_sessions')
