@@ -28,6 +28,14 @@ class RoomManager {
     return await supabaseRoomManager.getRoom(roomCode)
   }
 
+  getCachedRoom(roomCode: string): Room | null {
+    return supabaseRoomManager.getCachedRoom(roomCode)
+  }
+
+  setCachedRoom(roomCode: string, room: Room) {
+    supabaseRoomManager.setCachedRoom(roomCode, room)
+  }
+
   async joinRoom(roomCode: string, player: Omit<Player, "id" | "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
     return await supabaseRoomManager.joinRoom(roomCode, player, userId)
   }

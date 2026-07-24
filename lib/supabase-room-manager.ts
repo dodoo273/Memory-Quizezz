@@ -388,6 +388,80 @@ class SupabaseRoomManager {
     }
   }
 
+  setCachedRoom(roomCode: string, room: Room) {
+    if (!roomCode || !room) return
+    const code = roomCode.trim().toUpperCase()
+    this.lastRoomData.set(code, room)
+
+    console.log(`[SupabaseRoomManager] 💾 [CACHE WRITE] Room ${code} saved to Memory & sessionStorage. Players count: ${room.players?.length || 0}`)
+
+    if (typeof window !== 'undefined') {
+      try {
+        const snapshot = {
+          code: room.code || code,
+          hostId: room.hostId || '',
+          status: room.status || 'waiting',
+          gameStarted: !!room.gameStarted,
+          settings: room.settings || { questionCount: 0, totalTimeLimit: 5, gameMode: 'easy' },
+          quizTitle: room.quizTitle || '',
+          quizId: room.quizId || '',
+          players: (room.players || []).map(p => ({
+            id: p.id,
+            nickname: p.nickname,
+            avatar: p.avatar,
+            joinedAt: p.joinedAt,
+            isReady: p.isReady,
+            isHost: p.isHost,
+            quizScore: p.quizScore || 0,
+            questionsAnswered: p.questionsAnswered || 0,
+            memoryScore: p.memoryScore || 0,
+            phase: p.phase
+          })),
+          createdAt: room.createdAt || new Date().toISOString()
+        }
+        sessionStorage.setItem('mq_cached_room', JSON.stringify(snapshot))
+      } catch (err) {
+        console.warn('[SupabaseRoomManager] Failed to write to sessionStorage:', err)
+      }
+    }
+  }
+
+  getCachedRoom(roomCode: string): Room | null {
+    if (!roomCode) return null
+    const code = roomCode.trim().toUpperCase()
+
+    // 1. Check memory cache first
+    const memoryRoom = this.lastRoomData.get(code)
+    if (memoryRoom) {
+      console.log(`[SupabaseRoomManager] ⚡ [CACHE HIT - MEMORY] Room ${code} found in memory. Players: ${memoryRoom.players?.length || 0}`)
+      return memoryRoom
+    }
+
+    // 2. Check sessionStorage fallback (e.g. F5 refresh)
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = sessionStorage.getItem('mq_cached_room')
+        if (stored) {
+          const parsed = JSON.parse(stored)
+          if (parsed && parsed.code === code) {
+            console.log(`[SupabaseRoomManager] 💾 [CACHE HIT - SESSIONSTORAGE] Room ${code} restored from sessionStorage. Players: ${parsed.players?.length || 0}`)
+            // Sync memory cache
+            this.lastRoomData.set(code, parsed as Room)
+            return parsed as Room
+          } else {
+            console.log(`[SupabaseRoomManager] 🧹 [CACHE INVALIDATED] Stored room code (${parsed?.code}) differs from requested (${code}). Clearing sessionStorage.`)
+            sessionStorage.removeItem('mq_cached_room')
+          }
+        }
+      } catch (err) {
+        console.warn('[SupabaseRoomManager] Error reading sessionStorage:', err)
+      }
+    }
+
+    console.log(`[SupabaseRoomManager] ❌ [CACHE MISS] Room ${code} not in memory or sessionStorage.`)
+    return null
+  }
+
   async getRoom(roomCode: string): Promise<Room | null> {
     try {
       if (!isSupabaseConfigured()) {
@@ -485,7 +559,7 @@ class SupabaseRoomManager {
       const questionLimit = sessionB ? sessionB.question_limit : (sessionDataA?.question_limit === 'all' ? 0 : parseInt(sessionDataA?.question_limit || '0'))
       const timeLimit = sessionB ? (sessionB.total_time_minutes || 5) : (sessionDataA?.total_time_minutes || 30)
 
-      return {
+      const roomResult: Room = {
         code: roomCode,
         hostId: sessionData.host_id || '',
         players,
@@ -506,11 +580,19 @@ class SupabaseRoomManager {
         competitionId: sessionData.competition_id || undefined,
         allowedUserIds: sessionData.allowed_user_ids || undefined
       }
+
+      if (roomCode) {
+        this.setCachedRoom(roomCode, roomResult)
+      }
+
+      return roomResult
     } catch (error) {
       console.error('[SupabaseRoomManager] Error getting room:', error)
       return null
     }
   }
+
+
 
   async joinRoom(roomCode: string, player: Omit<Player, "id" | "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
     try {
@@ -666,6 +748,8 @@ class SupabaseRoomManager {
       }
 
       console.log(`[SupabaseRoomManager] Player ${player.nickname} joined room ${roomCode} successfully`)
+      // 🚀 Refresh cache (Memory + sessionStorage) so waiting room has latest player list immediately
+      await this.getRoom(roomCode)
       return true
     } catch (error) {
       console.error('[SupabaseRoomManager] Error in joinRoom:', error)
@@ -711,7 +795,12 @@ class SupabaseRoomManager {
         .update({ participants })
         .eq('game_pin', roomCode)
 
-      return !updateError
+      if (!updateError) {
+        // 🚀 Refresh cache (Memory + sessionStorage) so waiting room has latest player list immediately
+        await this.getRoom(roomCode)
+        return true
+      }
+      return false
     } catch (error) {
       console.error('[SupabaseRoomManager] Error in rejoinRoom:', error)
       return false
@@ -1234,29 +1323,25 @@ class SupabaseRoomManager {
       // 1. Remove from database (A & B) using existing leaveRoom logic
       const removed = await this.leaveRoom(roomCode, playerId)
 
-      // 2. 🚀 PROFESSIONAL BROADCAST: Send an active kick signal via Supabase Realtime
-      // ⚠️ CRITICAL: Must use a UNIQUE channel name - never reuse 'room-${roomCode}' which is
-      // already subscribed in subscribe(). Supabase returns the same channel object for the same
-      // name and calling .subscribe() on an already-subscribed channel throws the error:
-      // "cannot add postgres_changes callbacks after subscribe()"
-      const kickChannelName = `room-kick-${roomCode}-${Date.now()}`
-      const kickChannel = supabase.channel(kickChannelName)
-      await kickChannel.subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await kickChannel.send({
-            type: 'broadcast',
-            event: 'player-kicked',
-            payload: { playerId }
-          })
-          console.log(`[SupabaseRoomManager] 📡 Kick signal broadcasted for ${playerId}`)
-          // Clean up the temporary channel after sending
-          setTimeout(() => supabase.removeChannel(kickChannel), 500)
-        }
-      })
+      // 2. 🚀 REALTIME BROADCAST: Send kick signal directly on room-${roomCode} channel
+      try {
+        const roomChannel = supabase.channel(`room-${roomCode}`)
+        await roomChannel.send({
+          type: 'broadcast',
+          event: 'player-kicked',
+          payload: { playerId }
+        })
+        console.log(`[SupabaseRoomManager] 📡 Kick signal broadcasted on room-${roomCode} for player ${playerId}`)
+      } catch (bcErr) {
+        console.warn('[SupabaseRoomManager] Broadcast kick signal warning:', bcErr)
+      }
+
+      // Refresh local room cache
+      await this.getRoom(roomCode)
 
       return removed
     } catch (error) {
-      console.error('[SupabaseRoomManager] Error in professional kick:', error)
+      console.error('[SupabaseRoomManager] Error in kickPlayer:', error)
       return false
     }
   }
@@ -1390,27 +1475,10 @@ class SupabaseRoomManager {
         },
         async (payload) => {
           try {
-            const lastRoom = this.lastRoomData.get(roomCode)
-            if (lastRoom && payload.new) {
-              const newData = payload.new as any
-              const updatedRoom: Room = {
-                ...lastRoom,
-                status: this.mapSessionStatusToRoomStatus(newData.status, newData.countdown_started_at, newData.started_at),
-                countdownStartTime: newData.countdown_started_at || lastRoom.countdownStartTime,
-                startedAt: newData.started_at || lastRoom.startedAt,
-                gameStarted: newData.status !== 'waiting' && newData.status !== null,
-                settings: newData.total_time_minutes ? {
-                  ...lastRoom.settings,
-                  totalTimeLimit: newData.total_time_minutes,
-                  questionCount: newData.question_limit === 'all' ? 0 : parseInt(newData.question_limit || '0'),
-                } : lastRoom.settings,
-              }
+            // 🚀 Always fetch fresh room data (including updated players list) on DB changes
+            const updatedRoom = await this.getRoom(roomCode)
+            if (updatedRoom) {
               instantCallback(updatedRoom)
-            } else {
-              const updatedRoom = await this.getRoom(roomCode)
-              if (updatedRoom) {
-                instantCallback(updatedRoom)
-              }
             }
           } catch (err) {
             console.error('[SupabaseRoomManager] Error handling session update:', err)

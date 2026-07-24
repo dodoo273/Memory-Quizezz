@@ -41,7 +41,7 @@ class SupabaseSessionManager {
     // First time — try a lightweight probe query
     try {
       const { error } = await supabase
-        .from('rooms')
+        .from('game_sessions')
         .select('id')
         .limit(1)
 

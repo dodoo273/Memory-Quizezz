@@ -165,6 +165,12 @@ function JoinPageContent() {
 
     setIsJoining(true)
 
+    // Flag to track whether we triggered navigation on success.
+    // If true, we intentionally keep isJoining=true so the spinner
+    // stays visible until the component unmounts (navigation completes),
+    // preventing the brief flash to the idle "checking" state.
+    let didNavigate = false
+
     try {
       // Fetch room (profileId is already available locally via userProfile?.id)
       const [room, profileId] = await Promise.all([
@@ -206,14 +212,37 @@ function JoinPageContent() {
         p.nickname === activeName && p.avatar === activeAvatar
       )
 
+      // Ensure valid, non-empty player ID is available synchronously
+      const getOrGeneratePlayerId = (currentId: string): string => {
+        if (currentId && currentId.trim() !== '') return currentId
+        if (typeof window !== 'undefined') {
+          try {
+            const stored = localStorage.getItem('currentPlayer')
+            if (stored) {
+              const p = JSON.parse(stored)
+              if (p.id && p.id.trim() !== '') return p.id
+            }
+          } catch {}
+        }
+        const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
+        const prefix = '01m'
+        let res = prefix
+        for (let i = 0; i < 20 - prefix.length; i++) {
+          res += chars.charAt(Math.floor(Math.random() * chars.length))
+        }
+        return isPlayersSupabaseConfigured() ? res : Math.random().toString(36).substr(2, 9)
+      }
+
+      const validPlayerId = existingPlayer?.id || getOrGeneratePlayerId(playerId)
+      setPlayerId(validPlayerId)
+
       if (existingPlayer) {
-        setPlayerId(existingPlayer.id)
         try {
           const existingSessionId = sessionManager.getSessionIdFromStorage()
           if (existingSessionId) {
             await sessionManager.getOrCreateSession(
               'player',
-              { id: existingPlayer.id, nickname: activeName, avatar: activeAvatar, roomCode: activeCode },
+              { id: validPlayerId, nickname: activeName, avatar: activeAvatar, roomCode: activeCode },
               activeCode
             )
           }
@@ -223,14 +252,22 @@ function JoinPageContent() {
       }
 
       const success = existingPlayer
-        ? await roomManager.rejoinRoom(activeCode, { id: existingPlayer.id, nickname: activeName, avatar: activeAvatar }, profileId || undefined)
-        : await roomManager.joinRoom(activeCode, { id: playerId, nickname: activeName, avatar: activeAvatar } as any, profileId || undefined)
+        ? await roomManager.rejoinRoom(activeCode, { id: validPlayerId, nickname: activeName, avatar: activeAvatar }, profileId || undefined)
+        : await roomManager.joinRoom(activeCode, { id: validPlayerId, nickname: activeName, avatar: activeAvatar } as any, profileId || undefined)
 
       if (success) {
-        // Use existing player ID or the one we already have — no need for another getRoom fetch
-        const finalPlayerId = existingPlayer?.id || playerId
+        // 🚀 SERVER-CONFIRMED ID: Get the exact player ID confirmed by Supabase DB
+        const updatedRoom = roomManager.getCachedRoom(activeCode) || await roomManager.getRoom(activeCode)
+        const confirmedPlayer = updatedRoom?.players?.find((p: any) => p.nickname === activeName)
+        const finalPlayerId = confirmedPlayer?.id || validPlayerId
 
-        const playerData = { id: finalPlayerId, nickname: activeName, avatar: activeAvatar, roomCode: activeCode, joinedAt: new Date(getServerNow()).toISOString() }
+        const playerData = {
+          id: finalPlayerId,
+          nickname: activeName,
+          avatar: activeAvatar,
+          roomCode: activeCode,
+          joinedAt: new Date(getServerNow()).toISOString()
+        }
 
         try {
           await sessionManager.getOrCreateSession('player', playerData, activeCode)
@@ -240,8 +277,12 @@ function JoinPageContent() {
 
         if (typeof window !== 'undefined') {
           localStorage.setItem("currentPlayer", JSON.stringify(playerData))
+          console.log(`[Join] 🎯 [ID SERVER-CONFIRMED] Stored currentPlayer to localStorage. ID: "${finalPlayerId}", Nickname: "${activeName}", Room: "${activeCode}"`)
         }
 
+        // Mark as navigating BEFORE router.push so the finally block
+        // knows to skip setIsJoining(false) — spinner stays until unmount.
+        didNavigate = true
         router.push(`/player/${activeCode}/waiting`)
       } else {
         setRoomError(t('join.failedToJoin'))
@@ -254,7 +295,12 @@ function JoinPageContent() {
       setShowAutoJoinScreen(false)
       isJoiningRef.current = false
     } finally {
-      setIsJoining(false)
+      // Only reset the joining state if we did NOT navigate away.
+      // If we did navigate, keep isJoining=true so the auto-join spinner
+      // stays alive without flashing to the idle state before unmount.
+      if (!didNavigate) {
+        setIsJoining(false)
+      }
     }
   }, [roomCode, selectedAvatar, isAuthenticated, userProfile, displayName, playerId, router, t])
 
@@ -312,6 +358,10 @@ function JoinPageContent() {
   if (authLoading || !isAuthenticated) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><FloatingPixelElements /></div>
+        <PageCornerLogos />
         <div className="relative z-10 text-center">
           <div className="relative inline-block mb-6">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
@@ -332,19 +382,19 @@ function JoinPageContent() {
   if (showAutoJoinScreen && isFromUrlDirect && isAuthenticated) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
+        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
+        <div className="absolute inset-0 overflow-hidden"><FloatingPixelElements /></div>
+        <PageCornerLogos />
         <div className="relative z-10 text-center">
           <div className="relative inline-block mb-6">
             <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
             <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-4 border-black shadow-2xl p-6">
               <div className="w-16 h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-4">
-                {isJoining ? (
-                  <Play className="h-8 w-8 text-black animate-spin" />
-                ) : (
-                  <div className="h-8 w-8 text-black animate-bounce">🔍</div>
-                )}
+                <Play className="h-8 w-8 text-black animate-spin" />
               </div>
               <h3 className="text-lg font-bold text-white mb-2 pixel-font">
-                {isJoining ? t('join.joining') : t('join.checkingRoom')}
+                {t('join.joining')}
               </h3>
               <p className="text-white/80 pixel-font-sm">{t('join.welcome')}, {displayName.toUpperCase()}</p>
             </div>

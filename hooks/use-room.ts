@@ -28,10 +28,16 @@ function hasRoomChanged(prev: Room | null, next: Room | null): boolean {
 }
 
 export function useRoom(roomCode: string | null) {
-  const [room, setRoom] = useState<Room | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [room, setRoom] = useState<Room | null>(() => {
+    if (!roomCode) return null
+    return roomManager.getCachedRoom(roomCode)
+  })
+  const [loading, setLoading] = useState<boolean>(() => {
+    if (!roomCode) return false
+    return !roomManager.getCachedRoom(roomCode)
+  })
   const [isConnected, setIsConnected] = useState(true)
-  const roomRef = useRef<Room | null>(null)
+  const roomRef = useRef<Room | null>(room)
 
   useEffect(() => {
     if (!roomCode) {
@@ -41,7 +47,10 @@ export function useRoom(roomCode: string | null) {
       return
     }
 
-    setLoading(true)
+    const cached = roomManager.getCachedRoom(roomCode)
+    if (!cached) {
+      setLoading(true)
+    }
 
     // Load room immediately — single fetch, subscribe() will NOT double-fetch
     const loadRoom = async () => {
