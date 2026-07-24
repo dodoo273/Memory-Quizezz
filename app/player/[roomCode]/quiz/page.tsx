@@ -202,6 +202,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const lastAnswerUpdateRef = useRef<Promise<boolean> | null>(null)
   const { room, loading } = useRoom(params.roomCode)
   const questionsInitialized = useRef(false)
+  // 🔑 FIX BUG A: Track the granular session key (roomCode + startedAt) so that replaying
+  // the same room without a full page reload properly re-initialises all quiz state.
+  // Previously only roomCode was checked — identical on replay — causing stale state to linger.
+  const lastSessionKeyRef = useRef<string | null>(null)
 
   // Lock body scroll when image is zoomed
   useEffect(() => {
@@ -215,11 +219,18 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [zoomedImage])
 
-  // CRITICAL: Reset initialization flag on room change
+  // 🔑 FIX BUG A: Reset initialization flag when the session key changes.
+  // Session key = roomCode + room.startedAt — unique per actual game attempt, NOT just per roomCode.
+  // This guarantees re-init even when the same room is replayed without a full page reload.
   useEffect(() => {
-    questionsInitialized.current = false
-
-  }, [params.roomCode])
+    if (!room?.startedAt) return
+    const sessionKey = `${params.roomCode}:${room.startedAt}`
+    if (lastSessionKeyRef.current !== sessionKey) {
+      console.log(`[Quiz] 🆕 New session detected (key=${sessionKey}). Resetting questionsInitialized.`)
+      questionsInitialized.current = false
+      lastSessionKeyRef.current = sessionKey
+    }
+  }, [params.roomCode, room?.startedAt])
 
   // Load player data from session manager
   useEffect(() => {
@@ -434,9 +445,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [timerState.remainingTime, timeUpHandled, room])
 
-  // CRITICAL: Host detection and initial sync with race condition fix
+  // CRITICAL: Host detection and initial sync with session-guard
   useEffect(() => {
-    if (room && playerId && questions.length > 0 && !questionsAnsweredInitialized) { // <-- FIX: Tambahkan questions.length > 0
+    if (room && playerId && questions.length > 0 && !questionsAnsweredInitialized) {
       const currentPlayer = room.players.find((p) => p.id === playerId)
       const hostStatus = currentPlayer?.isHost || false
       setIsHost(hostStatus)
@@ -445,22 +456,36 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       // Sync questionsAnswered with database or local storage (local storage has priority to prevent rollback on refresh)
       if (currentPlayer && !questionsAnsweredInitialized) {
         const localProgress = getQuizProgress(params.roomCode)
-        
+
         const dbQuestionsAnswered = currentPlayer.questionsAnswered || 0
         const dbQuizScore = currentPlayer.quizScore || 0
         const dbCorrectAnswers = currentPlayer.correctAnswers || 0
 
-        const initialQuestionsAnswered = localProgress && localProgress.questionsAnswered > dbQuestionsAnswered
-          ? localProgress.questionsAnswered
+        // 🔑 FIX BUG B: Validate that localProgress belongs to the CURRENT session.
+        // If localProgress was written by initQuizProgressForSession() for THIS session,
+        // it will have questionsAnswered = 0 (freshly reset). Only trust a non-zero
+        // localProgress if it was written during this session (sessionKey matches).
+        const currentSessionKey = room.startedAt ? `${params.roomCode}:${room.startedAt}` : null
+        const storedSessionKey = typeof window !== 'undefined' ? localStorage.getItem(`quiz-session-key-${params.roomCode}`) : null
+        const localSessionKey = localProgress ? ((localProgress as any)._sessionKey || storedSessionKey) : storedSessionKey
+        const localIsCurrentSession = currentSessionKey && localSessionKey ? localSessionKey === currentSessionKey : true
+
+        // Only use localProgress values from the current session to prevent stale sesi-1 data
+        const trustLocal = localIsCurrentSession && localProgress !== null
+
+        const initialQuestionsAnswered = trustLocal && localProgress!.questionsAnswered > dbQuestionsAnswered
+          ? localProgress!.questionsAnswered
           : dbQuestionsAnswered
-          
-        const initialScore = localProgress && localProgress.quizScore > dbQuizScore
-          ? localProgress.quizScore
+
+        const initialScore = trustLocal && localProgress!.quizScore > dbQuizScore
+          ? localProgress!.quizScore
           : dbQuizScore
 
-        const initialCorrectAnswers = localProgress && localProgress.correctAnswers > dbCorrectAnswers
-          ? localProgress.correctAnswers
+        const initialCorrectAnswers = trustLocal && localProgress!.correctAnswers > dbCorrectAnswers
+          ? localProgress!.correctAnswers
           : dbCorrectAnswers
+
+        console.log(`[Quiz] 🔑 Init state — sessionKey: ${currentSessionKey}, localIsCurrentSession: ${localIsCurrentSession}, initialQ: ${initialQuestionsAnswered}, initialScore: ${initialScore}`)
 
         setQuestionsAnswered(initialQuestionsAnswered)
         setScore(initialScore)
@@ -470,7 +495,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         setQuestionsAnsweredInitialized(true)
 
         // If local progress is ahead of the database, sync it back to the database immediately
-        if (localProgress && (localProgress.quizScore > dbQuizScore || localProgress.questionsAnswered > dbQuestionsAnswered)) {
+        if (trustLocal && localProgress && (localProgress.quizScore > dbQuizScore || localProgress.questionsAnswered > dbQuestionsAnswered)) {
           console.log('[Quiz] Local progress is ahead of DB on mount. Syncing to DB...', localProgress)
           roomManager.updatePlayerScore(
             params.roomCode,
@@ -531,18 +556,26 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [playerId, params.roomCode, questionsAnsweredInitialized, playerData])
 
-  // CRITICAL: Real-time sync with race condition fix
+  // CRITICAL: Real-time sync with session-guard against stale DB data from previous session
   useEffect(() => {
-    if (room && playerId && questionsAnsweredInitialized && questions.length > 0) { // <-- FIX: Tambahkan questions.length > 0
+    if (room && playerId && questionsAnsweredInitialized && questions.length > 0) {
       const currentPlayer = room.players.find((p) => p.id === playerId)
       if (currentPlayer) {
         const dbQuestionsAnswered = currentPlayer.questionsAnswered || 0
         const dbQuizScore = currentPlayer.quizScore || 0
 
+        // 🔑 FIX BUG B: Only apply DB values if they belong to the CURRENT game session.
+        // DB still stores values from session 1 when session 2 starts — comparing only
+        // numeric magnitude (dbQ > localQ) without a session check caused stale values
+        // from session 1 to overwrite fresh session-2 state (score jump, question jump).
+        const currentSessionKey = `${params.roomCode}:${room.startedAt}`
+        if (lastSessionKeyRef.current !== null && lastSessionKeyRef.current !== currentSessionKey) {
+          console.warn(`[Quiz] ⚠️ Realtime sync skipped — session key mismatch. expected=${lastSessionKeyRef.current}, got=${currentSessionKey}. Stale data ignored.`)
+          return
+        }
+
         // Sync jika nilai database berbeda dengan local
         if (dbQuestionsAnswered !== questionsAnswered || dbQuizScore !== score) {
-
-
           if (dbQuestionsAnswered > questionsAnswered) {
             setQuestionsAnswered(dbQuestionsAnswered)
             // FIX: Pastikan currentQuestion tidak pernah negatif
@@ -575,6 +608,19 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       }
     }
   }, [room?.status, isHost, params.roomCode, redirectHostToLeaderboard])
+
+  // 🔑 FIX BUG D: Aggressive host leaderboard redirect — fires even before isHostDetected settles.
+  // When a player finishes on HP and updates room.status = "finished" in Supabase, the host
+  // needs to redirect. Previously this was blocked if isHost wasn't set yet. Now we check
+  // directly from room.players to determine host status without depending on isHostDetected state.
+  useEffect(() => {
+    if (room?.status !== "finished" || !params.roomCode || !playerId) return
+    const meInRoom = room.players.find(p => p.id === playerId)
+    if (meInRoom?.isHost) {
+      console.log('[Quiz] 🏁 Room finished — host redirect to leaderboard (aggressive path)')
+      redirectHostToLeaderboard()
+    }
+  }, [room?.status, room?.players, playerId, params.roomCode, redirectHostToLeaderboard])
 
   // Fallback: jangan stuck di layar loading setelah quiz selesai
   useEffect(() => {
@@ -676,6 +722,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     const initQuestions = async () => {
       questionsInitialized.current = true
+
+      if (typeof window !== 'undefined' && room?.startedAt) {
+        try {
+          const currentSessionKey = `${params.roomCode}:${room.startedAt}`
+          localStorage.setItem(`quiz-session-key-${params.roomCode}`, currentSessionKey)
+        } catch { /* ignore storage errors */ }
+      }
 
       // FIX: Use room.quizId as primary source, fallback to searchParams or default
       const quizId = room.quizId || searchParams.quizId || "math-basic"
@@ -987,7 +1040,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             questionsAnswered: data.questionsAnswered ?? 0,
             memoryGamesCompleted: data.memoryGamesCompleted ?? 0,
             questionsSinceLastMemory: data.questionsSinceLastMemory ?? 0,
-            pendingMemoryGame: false
+            pendingMemoryGame: false,
+            _sessionKey: room?.startedAt ? `${params.roomCode}:${room.startedAt}` : undefined
           }
           saveQuizProgress(params.roomCode, restored)
         }

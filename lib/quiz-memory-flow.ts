@@ -9,6 +9,8 @@ export interface QuizMemoryProgress {
   memoryGamesCompleted: number
   questionsSinceLastMemory: number
   pendingMemoryGame?: boolean
+  /** Internal: session key (roomCode:startedAt) used to detect stale data across replays */
+  _sessionKey?: string
 }
 
 const defaultProgress = (): QuizMemoryProgress => ({
@@ -32,19 +34,22 @@ export function getQuizProgress(roomCode: string): QuizMemoryProgress | null {
   }
 }
 
-export function saveQuizProgress(roomCode: string, progress: QuizMemoryProgress): void {
+export function saveQuizProgress(roomCode: string, progress: QuizMemoryProgress, sessionKey?: string): void {
   if (typeof window === "undefined") return
-  localStorage.setItem(`quiz-progress-${roomCode}`, JSON.stringify(progress))
+  const existingKey = progress._sessionKey || sessionKey || (getQuizProgress(roomCode)?._sessionKey)
+  const toSave = existingKey ? { ...progress, _sessionKey: existingKey } : progress
+  localStorage.setItem(`quiz-progress-${roomCode}`, JSON.stringify(toSave))
 }
 
-export function initQuizProgressForSession(roomCode: string): QuizMemoryProgress {
+export function initQuizProgressForSession(roomCode: string, sessionKey?: string): QuizMemoryProgress {
   const progress: QuizMemoryProgress = {
     ...defaultProgress(),
     pendingMemoryGame: true
   }
-  saveQuizProgress(roomCode, progress)
+  saveQuizProgress(roomCode, progress, sessionKey)
   return progress
 }
+
 
 /** Memory game wajib di awal (belum selesai memory pertama) */
 export function shouldRedirectToInitialMemory(roomCode: string): boolean {

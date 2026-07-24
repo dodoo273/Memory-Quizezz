@@ -72,7 +72,26 @@ export default function WaitingRoomPage() {
   }
 
   const proceedToGame = () => {
-    initQuizProgressForSession(roomCode)
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(`quiz-progress-${roomCode}`)
+        localStorage.removeItem(`memory-cards-state-${roomCode}`)
+        localStorage.removeItem(`memory-return-${roomCode}`)
+        localStorage.removeItem(`memory-progress-${roomCode}`)
+        localStorage.removeItem(`quiz-last-result-${roomCode}`)
+      } catch { /* ignore storage errors */ }
+    }
+
+    const sessionKey = room?.startedAt ? `${roomCode}:${room.startedAt}` : undefined
+    initQuizProgressForSession(roomCode, sessionKey)
+
+    if (sessionKey && typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(`quiz-session-key-${roomCode}`, sessionKey)
+      } catch { /* ignore */ }
+    }
+
+    setGameStarting(true)
     router.push(`/player/${roomCode}/game/memory-challenge`)
   }
 
@@ -93,26 +112,45 @@ export default function WaitingRoomPage() {
     await requestFullscreen()
     proceedToGame()
   }
+  // Synchronous init from localStorage — avoids the loading-screen flash on navigation.
+  // On first render (client-side nav from join page), localStorage already has the
+  // player data written by the join flow, so we can skip the loading state entirely.
+  // Falls back to null on server or if localStorage doesn't match this roomCode.
   const [playerInfo, setPlayerInfo] = useState<{
     nickname: string
     avatar: string
     playerId: string
-  } | null>(null)
+  } | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const stored = localStorage.getItem('currentPlayer')
+      if (stored) {
+        const player = JSON.parse(stored)
+        // roomCode is already defined above via useParams() — safe to reference here
+        if (player.id && player.nickname && (!roomCode || !player.roomCode || player.roomCode.toUpperCase() === roomCode.toUpperCase())) {
+          return { nickname: player.nickname, avatar: player.avatar || '', playerId: player.id }
+        }
+      }
+    } catch { }
+    return null
+  })
   // Use ref to avoid stale closure in BroadcastChannel and subscription callbacks
   const playerInfoRef = useRef<{
     nickname: string
     avatar: string
     playerId: string
   } | null>(null)
+  // Immediately sync ref with the lazy-initialised state so that kick detection
+  // (BroadcastChannel handlers) works correctly before restorePlayerInfo effect runs.
+  if (playerInfo !== null && playerInfoRef.current === null) {
+    playerInfoRef.current = playerInfo
+  }
 
   const [showExitDialog, setShowExitDialog] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
 
-  const headerRef = useRef<HTMLDivElement | null>(null)
-  const exitBtnRef = useRef<HTMLButtonElement | null>(null)
-  const titleRef = useRef<HTMLDivElement | null>(null)
-  const [compactHeader, setCompactHeader] = useState(false)
+
 
   const remoteLog = (message: string, level = 'info') => {
     console.log(message)
@@ -192,24 +230,22 @@ export default function WaitingRoomPage() {
 
   // Listen for game start and countdown
   useEffect(() => {
-    // 🔑 FIX: When countdown is detected, DON'T redirect immediately.
-    // Show CountdownTimer in this page, then redirect AFTER countdown finishes.
-    // Previously, redirect to /quiz happened immediately, which then triggered
-    // shouldRedirectToInitialMemory() → skipping the countdown display entirely.
+    // 🔑 FIX TITIK 2: Prefetch game route bundle during countdown (10s before game starts)
+    // so JS chunks are already cached in browser memory when router.push is executed.
     if (room?.status === "countdown" || (room?.countdownStartTime && !room?.gameStarted)) {
-      console.log('[WaitingRoom] 🕐 Countdown detected — showing timer here, will redirect after it ends')
+      console.log('[WaitingRoom] 🕐 Countdown detected — prefetching game route and showing timer')
+      router.prefetch(`/player/${roomCode}/game/memory-challenge`)
       setForceCountdown(true)
       // Do NOT redirect here — let CountdownTimer call handleCountdownComplete when done
     } else if (room?.status === "quiz" && !gameStarting && !showFullscreenPrompt) {
       // Game already started (countdown already passed) → go directly
-      setGameStarting(true)
-      router.push(`/player/${roomCode}/game/memory-challenge`)
+      proceedToGame()
     } else if (room?.status === "finished") {
       // 🔑 FIX: Host ended the game, redirect player to result page
       console.log('[WaitingRoom] 🏁 Game finished — redirecting player to result page')
       router.push(`/player/${roomCode}/result`)
     }
-  }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode])
+  }, [room?.status, room?.countdownStartTime, room?.gameStarted, gameStarting, roomCode, router])
 
 
   // Immediate countdown detection with aggressive polling
@@ -217,7 +253,6 @@ export default function WaitingRoomPage() {
     if (!roomCode) return
 
     const broadcastChannel = new BroadcastChannel(`countdown-${roomCode}`)
-    const kickChannel = new BroadcastChannel(`kick-${roomCode}`)
     const hostLeftChannel = new BroadcastChannel(`host-left-${roomCode}`)
 
     broadcastChannel.onmessage = (event) => {
@@ -232,82 +267,54 @@ export default function WaitingRoomPage() {
       }
     }
 
-    kickChannel.onmessage = (event) => {
-      const currentPlayerInfo = playerInfoRef.current
-      let activePlayerId = currentPlayerInfo?.playerId
-
-      if (!activePlayerId && typeof window !== 'undefined') {
-        try {
-          const stored = localStorage.getItem("currentPlayer")
-          if (stored) {
-            const parsed = JSON.parse(stored)
-            activePlayerId = parsed.id
-          }
-        } catch {}
-      }
-
-      remoteLog(`kickChannel message received: ${JSON.stringify(event.data)}, activePlayerId: ${activePlayerId}`)
-      if (activePlayerId && event.data.type === 'player-kicked' && event.data.playerId === activePlayerId) {
-        remoteLog(`Redirecting to / because player-kicked broadcast matches activePlayerId`)
-        sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem("currentPlayer")
-        }
-        window.location.href = "/"
-      }
-    }
-
     hostLeftChannel.onmessage = (event) => {
       if (event.data.type === 'host-left' && event.data.roomCode === roomCode) {
         console.log('[WaitingRoom] Host left the room, redirecting...')
         sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem("currentPlayer")
-        }
-        router.push("/join?message=host-left")
+        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+        router.push('/join?message=host-left')
       }
-    }
-
-    const handleCountdownDetected = (event: CustomEvent) => {
-      setForceCountdown(true)
     }
 
     const handleRealtimeKick = (event: any) => {
-      const currentPlayerInfo = playerInfoRef.current
-      let activePlayerId = currentPlayerInfo?.playerId
-
-      if (!activePlayerId && typeof window !== 'undefined') {
-        try {
-          const stored = localStorage.getItem("currentPlayer")
-          if (stored) {
-            const parsed = JSON.parse(stored)
-            activePlayerId = parsed.id
-          }
-        } catch {}
-      }
-
+      const activePlayerId = playerInfoRef.current?.playerId
       remoteLog(`handleRealtimeKick listener triggered: ${JSON.stringify(event.detail)}, activePlayerId: ${activePlayerId}`)
       if (activePlayerId && event.detail.playerId === activePlayerId) {
         remoteLog(`Redirecting to / because handleRealtimeKick matches activePlayerId`)
         sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') {
-          localStorage.removeItem("currentPlayer")
-        }
-        // Langsung redirect ke homepage tanpa dialog
-        window.location.href = "/"
+        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+        window.location.href = '/'
       }
     }
 
     window.addEventListener(`kick-detected-${roomCode}` as any, handleRealtimeKick)
 
     return () => {
-      window.removeEventListener('countdown-detected', handleCountdownDetected as EventListener)
       window.removeEventListener(`kick-detected-${roomCode}` as any, handleRealtimeKick)
       broadcastChannel.close()
-      kickChannel.close()
       hostLeftChannel.close()
     }
   }, [roomCode])
+  // On slow phones, this effect runs AFTER playerInfo is populated from either
+  // localStorage or the session-DB fallback, ensuring the listener always
+  // has the correct, server-confirmed playerId — not a stale empty string.
+  useEffect(() => {
+    if (!roomCode || !playerInfo) return
+
+    const kickChannel = new BroadcastChannel(`kick-${roomCode}`)
+    kickChannel.onmessage = (event) => {
+      const activePlayerId = playerInfoRef.current?.playerId
+      remoteLog(`[ROBUST] kickChannel message: ${JSON.stringify(event.data)}, activePlayerId: ${activePlayerId}`)
+      if (activePlayerId && event.data.type === 'player-kicked' && event.data.playerId === activePlayerId) {
+        remoteLog(`[ROBUST] Redirecting to / because player-kicked broadcast matches activePlayerId`)
+        sessionManager.clearSession().catch(console.error)
+        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+        window.location.href = '/'
+      }
+    }
+
+    return () => { kickChannel.close() }
+  }, [roomCode, playerInfo])
 
   // Reactive kick detection and countdown check based on room updates
   const kickCheckRef = useRef<number>(0)
@@ -317,18 +324,22 @@ export default function WaitingRoomPage() {
   useEffect(() => {
     if (!playerInfo || !room || !roomCode) return
 
-    if (room.status === "countdown") {
+    if (room.status === 'countdown') {
       setForceCountdown(true)
     }
 
     const isStillInRoom = room.players?.some(p => p.id === playerInfo.playerId)
     const isLobbyMode = room.status === 'waiting'
     const gracePeriodElapsed = Date.now() - joinTimeRef.current > 5000
-    const hasPlayersInList = room.players && room.players.length > 0
+    // 🔧 FIX: previously `hasPlayersInList` required players.length > 0, so when
+    // current player was the ONLY one and got kicked, the resulting empty list
+    // (length 0) bypassed the guard entirely. Now we treat an empty list as also
+    // requiring a kick check — the player should always be in the list while waiting.
+    const playerWasRemoved = !isStillInRoom
 
-    remoteLog(`Reactive kick check: room players count: ${room.players?.length || 0}, playerInfo: ${JSON.stringify(playerInfo)}, isStillInRoom: ${isStillInRoom}, hasPlayersInList: ${hasPlayersInList}`)
+    remoteLog(`Reactive kick check: room players count: ${room.players?.length || 0}, playerInfo: ${JSON.stringify(playerInfo)}, isStillInRoom: ${isStillInRoom}`)
 
-    if (hasPlayersInList && !isStillInRoom && isLobbyMode && gracePeriodElapsed) {
+    if (playerWasRemoved && isLobbyMode && gracePeriodElapsed) {
       kickCheckRef.current += 1
       remoteLog(`Kick detected (check ${kickCheckRef.current}): player not in list. Scheduling verification...`, 'warn')
 
@@ -338,16 +349,15 @@ export default function WaitingRoomPage() {
           try {
             remoteLog(`Confirmation check: verifying if player is still missing...`)
             const freshRoom = await roomManager.getRoom(roomCode)
-            const stillMissing = freshRoom && !freshRoom.players?.some((p: any) => p.id === playerInfo.playerId)
+            const stillMissing = !freshRoom?.players?.some((p: any) => p.id === playerInfo.playerId)
             remoteLog(`Confirmation check results. freshRoom players: ${JSON.stringify(freshRoom?.players?.map(p => p.id))}, looking for: ${playerInfo.playerId}, stillMissing: ${stillMissing}`)
             if (stillMissing) {
               remoteLog(`Redirecting to / because kick confirmation is positive`, 'error')
               sessionManager.clearSession().catch(console.error)
-              if (typeof window !== 'undefined') {
-                localStorage.removeItem("currentPlayer")
-              }
-              // Langsung redirect ke homepage tanpa dialog
-              window.location.href = "/"
+              if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+              window.location.href = '/'
+            } else {
+              isKickedConfirming.current = false
             }
           } catch (e: any) {
             remoteLog(`Confirmation check encountered error: ${e.message}`, 'error')
@@ -356,13 +366,48 @@ export default function WaitingRoomPage() {
         }, 3000)
       }
     } else if (isStillInRoom) {
-      if (isKickedConfirming.current) {
-        remoteLog(`Player is still in room. Cancelling kick confirmation.`)
-      }
       kickCheckRef.current = 0
       isKickedConfirming.current = false
     }
   }, [room, playerInfo, roomCode])
+
+  // 🛡️ SAFEGUARD: Periodic self-check for slow networks / missed realtime events.
+  // Every 8 s, directly query Supabase to confirm player is still in the room.
+  // If not → treat as kicked and redirect. This is the last line of defence when
+  // BroadcastChannel messages or Supabase realtime events fail to arrive on HP.
+  useEffect(() => {
+    if (!playerInfo || !roomCode) return
+
+    const selfCheckInterval = setInterval(async () => {
+      // Do not run self-check while leaving or if a kick confirmation is already in flight
+      if (isLeavingRef.current || isKickedConfirming.current) return
+
+      try {
+        const freshRoom = await roomManager.getRoom(roomCode)
+        if (!freshRoom) return // Room deleted — subscription will handle it
+        if (freshRoom.status !== 'waiting') return // Game started — subscription will handle it
+
+        const activePlayerId = playerInfoRef.current?.playerId
+        if (!activePlayerId) return
+
+        const gracePeriodElapsed = Date.now() - joinTimeRef.current > 8000
+        if (!gracePeriodElapsed) return
+
+        const isStillInRoom = freshRoom.players?.some((p: any) => p.id === activePlayerId)
+        if (!isStillInRoom) {
+          remoteLog(`[SAFEGUARD] Self-check: player ${activePlayerId} not found in room ${roomCode} — redirecting`, 'error')
+          isKickedConfirming.current = true
+          sessionManager.clearSession().catch(console.error)
+          if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+          window.location.href = '/'
+        }
+      } catch (err: any) {
+        remoteLog(`[SAFEGUARD] Self-check error: ${err.message}`, 'warn')
+      }
+    }, 8000)
+
+    return () => clearInterval(selfCheckInterval)
+  }, [playerInfo, roomCode])
 
   // Detect when host deletes the room — useRoom subscription handles this via realtime
   // No separate polling needed; if room becomes null from useRoom, the UI handles it
@@ -416,81 +461,15 @@ export default function WaitingRoomPage() {
     router.push("/")
   }
 
-  // Measure header and button widths to decide whether to switch layout
-  useEffect(() => {
-    const measure = () => {
-      const hdr = headerRef.current
-      const btn = exitBtnRef.current
-      const ttl = titleRef.current
-      if (!hdr || !btn || !ttl) return
 
-      const needed = btn.scrollWidth + ttl.scrollWidth + 48 // padding/gaps
-      setCompactHeader(needed > hdr.clientWidth)
-    }
 
-    measure()
 
-    let ro: ResizeObserver | null = null
-    try {
-      ro = new ResizeObserver(measure)
-      if (headerRef.current) ro.observe(headerRef.current)
-    } catch (e) {
-      // ResizeObserver may not be available in some test environments
-      window.addEventListener('resize', measure)
-    }
 
-    return () => {
-      if (ro) ro.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [room?.code, t, playerInfo])
 
-  if (loading || !playerInfo) {
-    return (
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
-        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
-        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 text-center w-full max-w-sm">
-          <div className="relative inline-block mb-4 sm:mb-6 w-full">
-            <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-4 sm:p-6">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
-                <Users className="h-6 w-6 sm:h-8 sm:w-8 text-black animate-pulse" />
-              </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('common.loading')}</h3>
-              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.connectingToRoom')}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
+  // Don't show "room not found" while the room fetch is still in-flight —
+  // that would cause a premature error screen when playerInfo arrived fast (lazy init)
+  // but room hasn't loaded from the network yet.
   if (!room && !loading) {
-    return (
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-
-        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
-        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
-        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 text-center w-full max-w-sm">
-          <div className="relative inline-block mb-4 sm:mb-6 w-full">
-            <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-purple-600 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-blue-500 to-purple-500 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-4 sm:p-6">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
-                <Users className="h-6 w-6 sm:h-8 sm:w-8 text-black animate-pulse" />
-              </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('waitingRoom.loadingRoom')}</h3>
-              <p className="text-white/80 pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.pleaseWait')}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
-  if (!room) {
     return (
       <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
 
@@ -606,7 +585,7 @@ export default function WaitingRoomPage() {
                       <div className="inline-flex items-center justify-center h-8 sm:h-10 bg-white border-2 border-black rounded-lg px-2 sm:px-3">
                         <span className="text-black font-bold text-xs pixel-font flex items-center gap-1.5">
                           <Users className="h-3 w-3 sm:h-4 sm:w-4 shrink-0" />
-                          <span>{room.players?.length || 0}</span>
+                          <span>{room?.players?.length || 0}</span>
                         </span>
                       </div>
                     </div>
@@ -706,7 +685,7 @@ export default function WaitingRoomPage() {
                   {/* Other Players Section */}
                   <div className="mb-3 sm:mb-4 md:mb-6">
                     <VirtualizedPlayerList
-                      players={room.players
+                      players={(room?.players ?? [])
                         .filter(player => player.nickname !== playerInfo?.nickname)
                         .map(player => ({
                           id: player.id,
@@ -722,7 +701,7 @@ export default function WaitingRoomPage() {
                   {/* Status Section */}
                   <div className="bg-black/20 border border-white/30 rounded p-3 sm:p-4 text-center">
                     <p className="text-white text-xs sm:text-sm pixel-font-sm leading-tight sm:leading-normal">
-                      {room.gameStarted ? t('waitingRoom.gameStartingSoon') : t('waitingRoom.waitingForHost')}
+                      {room?.gameStarted ? t('waitingRoom.gameStartingSoon') : t('waitingRoom.waitingForHost')}
                     </p>
                   </div>
                 </div>
