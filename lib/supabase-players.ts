@@ -369,7 +369,7 @@ export const participantsApi = {
             }
 
             // Monotonic duration - never decrease existing positive duration
-            if (current?.duration && current.duration > 0 && duration <= 0) {
+            if (current?.duration && current.duration > 0 && duration <= current.duration) {
                 duration = current.duration
             }
 
@@ -419,7 +419,7 @@ export const participantsApi = {
             
             let { data: participant, error: fetchError } = await supabasePlayers
                 .from('participants')
-                .select('id, answers, correct, score, current_question, session_id, started_at')
+                .select('id, answers, correct, score, current_question, session_id, started_at, duration, finished_at')
                 .eq('id', playerId)
                 .maybeSingle()
 
@@ -530,17 +530,22 @@ export const participantsApi = {
                 }
 
                 if (totalQuestions > 0 && answeredAfter >= totalQuestions && participant.started_at) {
-                    console.log(`[PlayersDB] 🏁 Final question (${answeredAfter}/${totalQuestions}) answered. Marking as finished...`)
-                    const finishMs = getServerNow()
-                    updates.finished_at = new Date(finishMs).toISOString()
-                    // Calculate duration in seconds
-                    if (typeof forcedDurationSeconds === 'number') {
-                        updates.duration = Math.max(0, Math.floor(forcedDurationSeconds))
-                    } else if (session?.started_at) {
-                        updates.duration = Math.max(0, Math.floor((finishMs - new Date(session.started_at).getTime()) / 1000))
+                    // 🔑 FIX: Skip auto-finish if already finished with valid duration (monotonic guard)
+                    if (participant.finished_at && participant.duration && participant.duration > 0) {
+                        console.log(`[PlayersDB] ⏭️ Player already finished with duration ${participant.duration}s, skipping auto-finish overwrite`)
                     } else {
-                        const startTime = new Date(participant.started_at)
-                        updates.duration = Math.floor((finishMs - startTime.getTime()) / 1000)
+                        console.log(`[PlayersDB] 🏁 Final question (${answeredAfter}/${totalQuestions}) answered. Marking as finished...`)
+                        const finishMs = getServerNow()
+                        updates.finished_at = new Date(finishMs).toISOString()
+                        // Calculate duration in seconds
+                        if (typeof forcedDurationSeconds === 'number') {
+                            updates.duration = Math.max(0, Math.floor(forcedDurationSeconds))
+                        } else if (session?.started_at) {
+                            updates.duration = Math.max(0, Math.floor((finishMs - new Date(session.started_at).getTime()) / 1000))
+                        } else {
+                            const startTime = new Date(participant.started_at)
+                            updates.duration = Math.floor((finishMs - startTime.getTime()) / 1000)
+                        }
                     }
                 }
             }

@@ -11,7 +11,7 @@ import { Clock, Trophy, Users, Target, Maximize2, X } from "lucide-react"
 import { getQuizById, getRandomQuestions, type Question } from "@/lib/quiz-data"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
-import { getTimerDisplayText } from "@/lib/timer-utils"
+import { getTimerDisplayText, type TimerState } from "@/lib/timer-utils"
 import { useSynchronizedTimer } from "@/hooks/use-synchronized-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { supabaseRoomManager } from "@/lib/supabase-room-manager"
@@ -200,6 +200,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   // 🔑 FIX: Track the last addAnswer() promise so we can await it before redirecting
   // Without this, answers are saved fire-and-forget and the page redirects before Supabase write completes
   const lastAnswerUpdateRef = useRef<Promise<boolean> | null>(null)
+  const timerStateRef = useRef<TimerState>({
+    duration: 0,
+    countdown: null,
+    remainingTime: Number.MAX_SAFE_INTEGER
+  })
   const { room, loading } = useRoom(params.roomCode)
   const questionsInitialized = useRef(false)
   // 🔑 FIX BUG A: Track the granular session key (roomCode + startedAt) so that replaying
@@ -328,8 +333,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     if (!params.roomCode) return
     try {
       if (playerId) {
-        void scoreUpdateQueue.flushNow()
-        void roomManager.markPlayerFinished(
+        await scoreUpdateQueue.flushNow()
+        await roomManager.markPlayerFinished(
           params.roomCode,
           playerId,
           finalScore,
@@ -428,6 +433,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost, playerId, score, questionsAnswered, correctAnswers, room])
 
   const timerState = useSynchronizedTimer(room, undefined, handleTimeUp)
+  timerStateRef.current = timerState
 
   // Show warning when time is running low
   useEffect(() => {
@@ -603,7 +609,22 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     if (room?.status === "finished" && params.roomCode) {
       if (isHost) {
         redirectHostToLeaderboard()
-      } else {
+      } else if (!redirecting && !gameFinished) {
+        // 🔑 FIX: Write duration to localStorage before redirect so result page has correct timeSpent
+        const gsMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+        const elapsed = gsMs > 0 ? Math.max(1, Math.floor((getServerNow() - gsMs) / 1000)) : 0
+        try {
+          const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
+          const cp = raw ? JSON.parse(raw) : null
+          if (typeof window !== "undefined") {
+            localStorage.setItem(`quiz-last-result-${params.roomCode}`, JSON.stringify({
+              at: getServerNow(), id: playerId,
+              nickname: cp?.nickname || "", avatar: cp?.avatar || "",
+              quizScore: score, questionsAnswered, correctAnswers,
+              timeSpent: elapsed, joinedAt: cp?.joinedAt || null,
+            }))
+          }
+        } catch { /* non-fatal */ }
         router.replace(`/player/${params.roomCode}/result`)
       }
     }
@@ -1147,11 +1168,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     const statsQuestionId = cq.statsQuestionId ?? cq.id
     const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
 
-    // 🔑 FIX: Calculate duration accurately using Host clock for the final answer
-    const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
-    const rawElapsed = totalTimeSeconds - timerState.remainingTime
-    const timeElapsedSeconds = (Number.isFinite(rawElapsed) && rawElapsed > 0 && rawElapsed < 86400)
-      ? Math.floor(rawElapsed)
+    // 🔑 FIX: Calculate duration accurately using server-synced clock
+    const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+    const timeElapsedSeconds = gameStartMs > 0
+      ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
       : 0
 
     // 🔑 FIX: Save promise to ref so we can await it before redirecting to result
@@ -1398,10 +1418,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       const resultUrl = `/player/${params.roomCode}/result`
       const leaderboardUrl = `/host/leaderboard?roomCode=${params.roomCode}`
 
-      const totalTimeSeconds = (room?.settings?.totalTimeLimit || 5) * 60
-      const rawElapsed = totalTimeSeconds - timerState.remainingTime
-      const timeElapsedSeconds = (Number.isFinite(rawElapsed) && rawElapsed > 0 && rawElapsed < 86400)
-        ? Math.floor(rawElapsed)
+      const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
+      const timeElapsedSeconds = gameStartMs > 0
+        ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
         : 0
 
       const broadcastProgress = () => {

@@ -51,6 +51,8 @@ export function useServerSynchronizedCountdown(
   const countdownIntervalRef = useRef<NodeJS.Timeout>()
   const countdownStartTimeRef = useRef<number | null>(null)
   const countdownDurationRef = useRef<number>(10)
+  // 🔒 Bug 3 Fix: Once countdown completes, lock it so no late Supabase events reset it to 10
+  const countdownCompletedRef = useRef<boolean>(false)
 
   // Use refs to avoid dependency loops in useCallback hooks
   const onCountdownCompleteRef = useRef(onCountdownComplete)
@@ -86,6 +88,9 @@ export function useServerSynchronizedCountdown(
 
   // 🚀 Calculate countdown from session data (Realtime payload)
   const calculateCountdownFromSession = useCallback((session: GameSessionB) => {
+    // 🔒 Bug 3 Fix: If countdown already completed, ignore all late Supabase session updates
+    if (countdownCompletedRef.current) return
+
     if (!session.countdown_started_at) {
       setIsActive(false)
       setCountdown(0)
@@ -97,13 +102,21 @@ export function useServerSynchronizedCountdown(
     const countdownStart = new Date(session.countdown_started_at).getTime()
     const countdownDuration = session.countdown_duration_seconds || 10
 
-    countdownStartTimeRef.current = countdownStart
-    countdownDurationRef.current = countdownDuration
+    // 🔒 Bug 3 Fix: Only update countdownStartTimeRef if it hasn't been set yet
+    // or if the start time has genuinely changed. This prevents repeated Supabase
+    // events from re-overriding a stable start time and causing jumps.
+    if (
+      countdownStartTimeRef.current === null ||
+      countdownStartTimeRef.current !== countdownStart
+    ) {
+      countdownStartTimeRef.current = countdownStart
+      countdownDurationRef.current = countdownDuration
+    }
 
     // 🔑 FIX: Use server-synchronized time for accuracy
     const now = getServerNow()
-    const totalDuration = countdownDuration * 1000
-    const timeSinceStart = now - countdownStart
+    const totalDuration = countdownDurationRef.current * 1000
+    const timeSinceStart = now - countdownStartTimeRef.current
 
     let remainingSeconds: number
     // 🔑 FIX: Only treat as delay period if meaningfully before start (>500ms)
@@ -112,7 +125,7 @@ export function useServerSynchronizedCountdown(
 
     if (timeSinceStart < 0) {
       // Countdown hasn't started yet (or just barely started)
-      remainingSeconds = countdownDuration
+      remainingSeconds = countdownDurationRef.current
     } else if (timeSinceStart >= totalDuration) {
       // Countdown finished
       remainingSeconds = 0
@@ -130,12 +143,20 @@ export function useServerSynchronizedCountdown(
 
     // Trigger completion if countdown finished
     if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
+      countdownCompletedRef.current = true
       onCountdownCompleteRef.current?.()
     }
   }, [])
 
   // 🚀 Local countdown tick (updates every second based on stored start time)
   const updateLocalCountdown = useCallback(() => {
+    // 🔒 Bug 3 Fix: If already completed, keep at 0 and stop ticking
+    if (countdownCompletedRef.current) {
+      setCountdown(0)
+      setIsActive(false)
+      return
+    }
+
     if (!countdownStartTimeRef.current) return
 
     // 🔑 FIX: Use server-synchronized time
@@ -171,6 +192,7 @@ export function useServerSynchronizedCountdown(
 
     // Trigger completion callback
     if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
+      countdownCompletedRef.current = true
       onCountdownCompleteRef.current?.()
       countdownStartTimeRef.current = null // Prevent multiple calls
     }
@@ -336,6 +358,9 @@ export function useServerSynchronizedCountdown(
   useEffect(() => {
     if (!roomCode) return
 
+    // 🔒 Bug 3 Fix: Reset completion lock for fresh countdown session
+    countdownCompletedRef.current = false
+
     // 🔑 FIX: Sync server time first for accurate countdown
     syncServerTime()
 
@@ -391,7 +416,7 @@ export function useServerSynchronizedCountdown(
         console.log('[ServerCountdown] Unsubscribed from Realtime session updates')
       }
     }
-  }, [roomCode, playerId, isConnected, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
+  }, [roomCode, playerId, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
 
   // Fallback countdown for poor network conditions
   useEffect(() => {

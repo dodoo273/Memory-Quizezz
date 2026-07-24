@@ -33,7 +33,7 @@ export function CountdownTimer({ room, playerId, isHost = false, onCountdownComp
   // Show loading state if countdown data is not ready yet
 
 
-  const displayCountdown = countdown > 0 ? countdown : (room.countdownDuration || 10)
+  const displayCountdown = countdown > 0 ? countdown : (countdown === 0 ? 0 : (room.countdownDuration || 10))
 
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
