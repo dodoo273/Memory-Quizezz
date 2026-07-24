@@ -202,17 +202,14 @@ function MonitorPageContent() {
   useEffect(() => {
     if (!roomCode) return
 
-    let lastUpdateTime = 0
     const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
     const broadcastChannel = client.channel(`progress-${roomCode}`)
 
     broadcastChannel.on("broadcast", { event: "progress-update" }, (event) => {
       const payload = event.payload
-      const now = Date.now()
-      if (now - lastUpdateTime < 50) return
-      lastUpdateTime = now
+      if (!payload?.playerId || !payload?.updateData) return
 
-      console.log("[Monitor] 📡 Received broadcast progress:", payload?.playerId, payload?.updateData)
+      console.log("[Monitor] 📡 Received broadcast progress:", payload.playerId, payload.updateData)
 
       if (redirecting) return
 

@@ -834,10 +834,10 @@ class SupabaseRoomManager {
           console.log(`[SupabaseRoomManager] Local update for ${p.nickname} (ID: ${p.id}, Match: ${isMatchById ? 'ID' : 'Nickname'})`)
           return {
             ...p,
-            quizScore: updateData.quizScore !== undefined ? updateData.quizScore : p.quizScore,
-            questionsAnswered: updateData.questionsAnswered !== undefined ? updateData.questionsAnswered : p.questionsAnswered,
-            currentQuestion: updateData.currentQuestion !== undefined ? updateData.currentQuestion : p.currentQuestion,
-            correctAnswers: updateData.correctAnswers !== undefined ? updateData.correctAnswers : p.correctAnswers,
+            quizScore: updateData.quizScore !== undefined ? Math.max(p.quizScore || 0, updateData.quizScore) : p.quizScore,
+            questionsAnswered: updateData.questionsAnswered !== undefined ? Math.max(p.questionsAnswered || 0, updateData.questionsAnswered) : p.questionsAnswered,
+            currentQuestion: updateData.currentQuestion !== undefined ? Math.max(p.currentQuestion || 0, updateData.currentQuestion) : p.currentQuestion,
+            correctAnswers: updateData.correctAnswers !== undefined ? Math.max(p.correctAnswers || 0, updateData.correctAnswers) : p.correctAnswers,
             answers: updateData.answers !== undefined ? updateData.answers : p.answers,
             phase: updateData.phase !== undefined ? updateData.phase : p.phase
           }
@@ -986,7 +986,11 @@ class SupabaseRoomManager {
           : (room.settings?.questionCount || 10)
 
       const incomplete = room.players.filter(
-        (p) => getAnsweredQuestionCount(p) < totalQuestions
+        (p) => {
+          if (getAnsweredQuestionCount(p) >= totalQuestions) return false
+          if (p.finishedAt) return false
+          return true
+        }
       )
 
       if (incomplete.length === 0) return
