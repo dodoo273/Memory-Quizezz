@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { Room } from "@/lib/room-manager"
 import { Clock, Wifi, WifiOff } from "lucide-react"
 import { useServerSynchronizedCountdown } from "@/hooks/use-server-synchronized-countdown"
@@ -14,26 +14,32 @@ interface CountdownTimerProps {
 }
 
 export function CountdownTimer({ room, playerId, isHost = false, onCountdownComplete }: CountdownTimerProps) {
-  const handleCountdownComplete = () => {
-
+  const handleCountdownComplete = useCallback(() => {
     onCountdownComplete()
-  }
+  }, [onCountdownComplete])
 
   const { countdown, isActive, isConnected, isInDelayPeriod } = useServerSynchronizedCountdown(
     room.code,
     playerId,
-    handleCountdownComplete
+    handleCountdownComplete,
+    room.countdownStartTime,
+    room.countdownDuration
   )
 
-  // Debug logging for countdown state
+  // Track whether countdown has ever been positive to distinguish "before start" from "after completion"
+  const hasEverStartedRef = useRef(false)
+
   useEffect(() => {
+    if (countdown > 0) {
+      hasEverStartedRef.current = true
+    }
+  }, [countdown])
 
-  }, [countdown, isActive, isConnected, isInDelayPeriod, room.code, playerId])
-
-  // Show loading state if countdown data is not ready yet
-
-
-  const displayCountdown = countdown > 0 ? countdown : (countdown === 0 ? 0 : (room.countdownDuration || 10))
+  // Before start: show room's configured duration
+  // During/after active countdown: show actual countdown value
+  const displayCountdown = hasEverStartedRef.current
+    ? countdown
+    : (room.countdownDuration || 10)
 
   return (
     <div className="min-h-screen relative overflow-hidden flex items-center justify-center" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>

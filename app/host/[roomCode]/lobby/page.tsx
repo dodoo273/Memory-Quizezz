@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useRef, Suspense } from "react"
+import { useState, useEffect, useRef, useCallback, Suspense } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
@@ -698,7 +698,7 @@ function LobbyPageContent() {
     setPlayerToKick(null)
   }
 
-  const handleCountdownComplete = async () => {
+  const handleCountdownComplete = useCallback(async () => {
     if (!roomCode || !hostId) return
 
     setIsRedirecting(true)
@@ -716,7 +716,7 @@ function LobbyPageContent() {
     } catch (error) {
       router.replace(`/host/${roomCode}/monitor`)
     }
-  }
+  }, [roomCode, hostId, router])
 
   useEffect(() => {
     if (!roomCode) return

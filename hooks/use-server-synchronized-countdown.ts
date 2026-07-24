@@ -34,7 +34,9 @@ interface ServerCountdownResponse {
 export function useServerSynchronizedCountdown(
   roomCode: string,
   playerId?: string,
-  onCountdownComplete?: () => void
+  onCountdownComplete?: () => void,
+  initialCountdownStartTime?: string,
+  initialCountdownDuration?: number
 ) {
   const [countdown, setCountdown] = useState<number>(0)
   const [isActive, setIsActive] = useState(false)
@@ -102,19 +104,16 @@ export function useServerSynchronizedCountdown(
     const countdownStart = new Date(session.countdown_started_at).getTime()
     const countdownDuration = session.countdown_duration_seconds || 10
 
-    // 🔒 Bug 3 Fix: Only update countdownStartTimeRef if it hasn't been set yet
-    // or if the start time has genuinely changed. This prevents repeated Supabase
-    // events from re-overriding a stable start time and causing jumps.
-    if (
-      countdownStartTimeRef.current === null ||
-      countdownStartTimeRef.current !== countdownStart
-    ) {
+    // 🔒 Lock: Once set from room data, never overwrite from API/Realtime.
+    // Server time differs from local time, causing countdown jumps.
+    if (countdownStartTimeRef.current === null) {
       countdownStartTimeRef.current = countdownStart
       countdownDurationRef.current = countdownDuration
     }
 
-    // 🔑 FIX: Use server-synchronized time for accuracy
-    const now = getServerNow()
+    // 🔑 FIX: Use Date.now() (local time) to match countdownStartTimeRef (also local time).
+    // getServerNow() jumps when syncServerTime() completes, causing countdown skips.
+    const now = Date.now()
     const totalDuration = countdownDurationRef.current * 1000
     const timeSinceStart = now - countdownStartTimeRef.current
 
@@ -135,32 +134,32 @@ export function useServerSynchronizedCountdown(
       remainingSeconds = Math.max(0, Math.ceil(remainingMs / 1000))
     }
 
+    // 🔑 FIX: Fire completion BEFORE setCountdown to avoid flashing "0"
+    if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
+      countdownCompletedRef.current = true
+      onCountdownCompleteRef.current?.()
+      return // Skip setCountdown — keeps countdown at 1 for display
+    }
+
     setCountdown(remainingSeconds)
     setIsActive(remainingSeconds > 0)
     setIsInDelayPeriod(inDelayPeriod)
     setLastKnownCountdown(remainingSeconds)
     setFallbackStartTime(now)
-
-    // Trigger completion if countdown finished
-    if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
-      countdownCompletedRef.current = true
-      onCountdownCompleteRef.current?.()
-    }
   }, [])
 
   // 🚀 Local countdown tick (updates every second based on stored start time)
   const updateLocalCountdown = useCallback(() => {
     // 🔒 Bug 3 Fix: If already completed, keep at 0 and stop ticking
     if (countdownCompletedRef.current) {
-      setCountdown(0)
-      setIsActive(false)
       return
     }
 
     if (!countdownStartTimeRef.current) return
 
-    // 🔑 FIX: Use server-synchronized time
-    const now = getServerNow()
+    // 🔑 FIX: Use Date.now() (local time) to match countdownStartTimeRef (also local time).
+    // getServerNow() jumps when syncServerTime() completes, causing countdown skips.
+    const now = Date.now()
     const countdownStart = countdownStartTimeRef.current
     const totalDuration = countdownDurationRef.current * 1000
     const timeSinceStart = now - countdownStart
@@ -180,6 +179,14 @@ export function useServerSynchronizedCountdown(
     const inDelayPeriod = timeSinceStart < -500
     setIsInDelayPeriod(inDelayPeriod)
 
+    // 🔑 FIX: Fire completion BEFORE setCountdown to avoid flashing "0"
+    if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
+      countdownCompletedRef.current = true
+      countdownStartTimeRef.current = null
+      onCountdownCompleteRef.current?.()
+      return // Skip setCountdown — keeps countdown at 1 for display
+    }
+
     // Only update if changed to avoid unnecessary re-renders
     setCountdown(prev => {
       if (prev !== remainingSeconds) {
@@ -189,13 +196,6 @@ export function useServerSynchronizedCountdown(
     })
 
     setIsActive(remainingSeconds > 0)
-
-    // Trigger completion callback
-    if (remainingSeconds <= 0 && countdownStartTimeRef.current) {
-      countdownCompletedRef.current = true
-      onCountdownCompleteRef.current?.()
-      countdownStartTimeRef.current = null // Prevent multiple calls
-    }
   }, [])
 
   // Fetch countdown state from server (fallback for initial load or reconnection)
@@ -239,8 +239,8 @@ export function useServerSynchronizedCountdown(
         setLastKnownCountdown(data.countdownState.remaining)
         setFallbackStartTime(responseTime)
 
-        // Store start time for local countdown
-        if (data.countdownState.countdownStartTime) {
+        // 🔒 Lock: Only set if not already initialized from room data
+        if (data.countdownState.countdownStartTime && countdownStartTimeRef.current === null) {
           countdownStartTimeRef.current = data.countdownState.countdownStartTime
           countdownDurationRef.current = (data.countdownState.totalDuration || 10000) / 1000
         }
@@ -281,6 +281,12 @@ export function useServerSynchronizedCountdown(
 
   // Update countdown based on server state (for initial sync and reconnection)
   const updateCountdown = useCallback(async () => {
+    // 🔒 Bug 3 Fix: If countdown already completed, skip server fetch entirely
+    if (countdownCompletedRef.current) {
+      console.log('[ServerCountdown] updateCountdown skipped — countdown already completed')
+      return
+    }
+
     const serverData = await fetchCountdownState()
 
     if (!serverData || !serverData.countdownState) {
@@ -294,6 +300,13 @@ export function useServerSynchronizedCountdown(
     if (countdownState.isActive) {
       const newCountdown = countdownState.remaining
 
+      // 🔑 FIX: Fire completion BEFORE setCountdown to avoid flashing "0"
+      if (newCountdown <= 0) {
+        setIsActive(false)
+        onCountdownCompleteRef.current?.()
+        return
+      }
+
       setCountdown(prev => {
         if (prev !== newCountdown) {
           return newCountdown
@@ -303,18 +316,15 @@ export function useServerSynchronizedCountdown(
 
       setIsActive(true)
       setIsInDelayPeriod(countdownState.isInDelayPeriod || false)
-
-      if (newCountdown <= 0) {
-        setIsActive(false)
-        onCountdownCompleteRef.current?.()
-      }
     } else {
+      // 🔑 FIX: Fire completion BEFORE setCountdown to avoid flashing "0"
+      if (countdownRef.current > 0) {
+        onCountdownCompleteRef.current?.()
+        return
+      }
       setIsActive(false)
       setCountdown(0)
       setIsInDelayPeriod(false)
-      if (countdownRef.current > 0) {
-        onCountdownCompleteRef.current?.()
-      }
     }
   }, [fetchCountdownState])
 
@@ -324,6 +334,12 @@ export function useServerSynchronizedCountdown(
       const timeSinceFallback = Date.now() - fallbackStartTimeRef.current
       const fallbackCountdown = Math.max(0, lastKnownCountdownRef.current - Math.floor(timeSinceFallback / 1000))
 
+      // 🔑 FIX: Fire completion BEFORE setCountdown to avoid flashing "0"
+      if (fallbackCountdown <= 0) {
+        onCountdownCompleteRef.current?.()
+        return
+      }
+
       setCountdown(prev => {
         if (prev !== fallbackCountdown) {
           return fallbackCountdown
@@ -331,10 +347,6 @@ export function useServerSynchronizedCountdown(
         return prev
       })
       setIsActive(fallbackCountdown > 0)
-
-      if (fallbackCountdown <= 0) {
-        onCountdownCompleteRef.current?.()
-      }
     }
   }, [])
 
@@ -360,6 +372,12 @@ export function useServerSynchronizedCountdown(
 
     // 🔒 Bug 3 Fix: Reset completion lock for fresh countdown session
     countdownCompletedRef.current = false
+
+    // 🔑 FIX: Initialize from room data immediately so local tick can start without waiting for API
+    if (initialCountdownStartTime && countdownStartTimeRef.current === null) {
+      countdownStartTimeRef.current = new Date(initialCountdownStartTime).getTime()
+      countdownDurationRef.current = initialCountdownDuration || 10
+    }
 
     // 🔑 FIX: Sync server time first for accurate countdown
     syncServerTime()
@@ -416,7 +434,7 @@ export function useServerSynchronizedCountdown(
         console.log('[ServerCountdown] Unsubscribed from Realtime session updates')
       }
     }
-  }, [roomCode, playerId, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
+  }, [roomCode, playerId, initialCountdownStartTime, initialCountdownDuration, updateCountdown, sendHeartbeat, attemptReconnection, calculateCountdownFromSession, updateLocalCountdown])
 
   // Fallback countdown for poor network conditions
   useEffect(() => {
