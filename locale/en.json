@@ -395,7 +395,9 @@
     "googleFailed": "Failed to login with Google. Please try again.",
     "authFailed": "Authentication failed. Please try again.",
     "noAccount": "Don't have an account?",
-    "register": "Register"
+    "register": "Register",
+    "recaptchaRequired": "Please complete the reCAPTCHA verification",
+    "recaptchaFailed": "reCAPTCHA verification failed. Please try again."
   },
   "logout": {
     "title": "CONFIRMATION",

@@ -389,7 +389,9 @@
     "googleFailed": "Gagal masuk dengan Google. Silakan coba lagi.",
     "authFailed": "Autentikasi gagal. Silakan coba lagi.",
     "noAccount": "Tidak punya akun?",
-    "register": "Daftar"
+    "register": "Daftar",
+    "recaptchaRequired": "Silakan selesaikan verifikasi reCAPTCHA",
+    "recaptchaFailed": "Verifikasi reCAPTCHA gagal. Silakan coba lagi."
   },
   "logout": {
     "title": "KONFIRMASI",

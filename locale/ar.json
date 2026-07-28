@@ -395,7 +395,9 @@
         "googleFailed": "فشل تسجيل الدخول بواسطة Google. يرجى المحاولة مرة أخرى.",
         "authFailed": "فشل المصادقة. يرجى المحاولة مرة أخرى.",
         "noAccount": "ليس لديك حساب؟",
-        "register": "تسجيل"
+        "register": "تسجيل",
+        "recaptchaRequired": "يرجى إكمال التحقق من reCAPTCHA",
+        "recaptchaFailed": "فشل التحقق من reCAPTCHA. يرجى المحاولة مرة أخرى."
     },
     "logout": {
         "title": "تأكيد",

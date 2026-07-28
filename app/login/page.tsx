@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
+import ReCAPTCHA from "react-google-recaptcha"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { ArrowLeft, LogIn, Eye, EyeOff, Mail, Lock, Brain, AlertCircle } from "lucide-react"
@@ -26,6 +27,8 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
+  const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null)
+  const recaptchaRef = useRef<ReCAPTCHA | null>(null)
 
   // Handle error parameters from URL
   useEffect(() => {
@@ -91,6 +94,26 @@ export default function LoginPage() {
       return
     }
 
+    if (!recaptchaToken) {
+      setErrors({ general: t('login.recaptchaRequired') })
+      return
+    }
+
+    const verifyRes = await fetch("/api/verify-recaptcha", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: recaptchaToken }),
+    })
+
+    const verifyData = await verifyRes.json()
+
+    if (!verifyData.success) {
+      setErrors({ general: t('login.recaptchaFailed') })
+      recaptchaRef.current?.reset()
+      setRecaptchaToken(null)
+      return
+    }
+
     setIsLoading(true)
 
     try {
@@ -147,6 +170,8 @@ export default function LoginPage() {
       setErrors({ general: t('login.incorrectPassword') || "Incorrect password!" })
     } finally {
       setIsLoading(false)
+      recaptchaRef.current?.reset()
+      setRecaptchaToken(null)
     }
   }
 
@@ -365,6 +390,16 @@ export default function LoginPage() {
                   {errors.password && (
                     <p className="text-yellow-300 text-xs font-bold pixel-font drop-shadow-[1.5px_1.5px_0px_rgba(0,0,0,0.85)]">{errors.password}</p>
                   )}
+                </div>
+
+                {/* reCAPTCHA */}
+                <div className="flex justify-center pt-2">
+                  <ReCAPTCHA
+                    ref={recaptchaRef}
+                    sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || ""}
+                    onChange={(token) => setRecaptchaToken(token)}
+                    theme="dark"
+                  />
                 </div>
 
                 {/* Login Button */}
