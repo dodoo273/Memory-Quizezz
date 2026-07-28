@@ -95,7 +95,7 @@ export default function LoginPage() {
     }
 
     if (!recaptchaToken) {
-      setErrors({ general: "Please complete the reCAPTCHA verification" })
+      setErrors({ general: t('login.recaptchaRequired') })
       return
     }
 
@@ -108,7 +108,7 @@ export default function LoginPage() {
     const verifyData = await verifyRes.json()
 
     if (!verifyData.success) {
-      setErrors({ general: "reCAPTCHA verification failed. Please try again." })
+      setErrors({ general: t('login.recaptchaFailed') })
       recaptchaRef.current?.reset()
       setRecaptchaToken(null)
       return
