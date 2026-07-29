@@ -20,6 +20,7 @@ import { PageTitle } from '@/components/PageTitle'
 import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
 import PlayerName from '@/components/player-name'
 import { FullscreenPrompt } from "@/components/fullscreen-prompt"
+import { KickedNotification } from "@/components/kicked-notification"
 
 export default function WaitingRoomPage() {
   const { t, i18n } = useTranslation()
@@ -32,6 +33,7 @@ export default function WaitingRoomPage() {
   const [forceCountdown, setForceCountdown] = useState(false)
   const [showFullscreenPrompt, setShowFullscreenPrompt] = useState(false)
   const [broadcastRoomData, setBroadcastRoomData] = useState<any>(null)
+  const [showKickedNotification, setShowKickedNotification] = useState(false)
 
   // Helper: check if mobile device
   const isMobileDevice = () => {
@@ -149,6 +151,16 @@ export default function WaitingRoomPage() {
   const [showExitDialog, setShowExitDialog] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
+
+  // Show kicked notification then redirect after 5 seconds
+  const handleKickRedirect = async () => {
+    setShowKickedNotification(true)
+    await sessionManager.clearSession().catch(console.error)
+    if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+    setTimeout(() => {
+      window.location.href = '/'
+    }, 5000)
+  }
 
 
 
@@ -281,9 +293,7 @@ export default function WaitingRoomPage() {
       remoteLog(`handleRealtimeKick listener triggered: ${JSON.stringify(event.detail)}, activePlayerId: ${activePlayerId}`)
       if (activePlayerId && event.detail.playerId === activePlayerId) {
         remoteLog(`Redirecting to / because handleRealtimeKick matches activePlayerId`)
-        sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        window.location.href = '/'
+        handleKickRedirect()
       }
     }
 
@@ -307,9 +317,7 @@ export default function WaitingRoomPage() {
       remoteLog(`[ROBUST] kickChannel message: ${JSON.stringify(event.data)}, activePlayerId: ${activePlayerId}`)
       if (activePlayerId && event.data.type === 'player-kicked' && event.data.playerId === activePlayerId) {
         remoteLog(`[ROBUST] Redirecting to / because player-kicked broadcast matches activePlayerId`)
-        sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        window.location.href = '/'
+        handleKickRedirect()
       }
     }
 
@@ -353,9 +361,7 @@ export default function WaitingRoomPage() {
             remoteLog(`Confirmation check results. freshRoom players: ${JSON.stringify(freshRoom?.players?.map(p => p.id))}, looking for: ${playerInfo.playerId}, stillMissing: ${stillMissing}`)
             if (stillMissing) {
               remoteLog(`Redirecting to / because kick confirmation is positive`, 'error')
-              sessionManager.clearSession().catch(console.error)
-              if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-              window.location.href = '/'
+              handleKickRedirect()
             } else {
               isKickedConfirming.current = false
             }
@@ -397,9 +403,7 @@ export default function WaitingRoomPage() {
         if (!isStillInRoom) {
           remoteLog(`[SAFEGUARD] Self-check: player ${activePlayerId} not found in room ${roomCode} — redirecting`, 'error')
           isKickedConfirming.current = true
-          sessionManager.clearSession().catch(console.error)
-          if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-          window.location.href = '/'
+          handleKickRedirect()
         }
       } catch (err: any) {
         remoteLog(`[SAFEGUARD] Self-check error: ${err.message}`, 'warn')
@@ -561,7 +565,7 @@ export default function WaitingRoomPage() {
 
   return (
     <>
-
+      <KickedNotification isOpen={showKickedNotification} duration={5000} />
       <PageTitle title={`Waiting Room`} />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
