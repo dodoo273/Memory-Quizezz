@@ -282,7 +282,7 @@ export default function WaitingRoomPage() {
         console.log('[WaitingRoom] Host left the room, redirecting...')
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        router.push('/join?message=host-left')
+        window.location.href = '/?host-ended=1'
       }
     }
 

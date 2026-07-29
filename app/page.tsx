@@ -9,7 +9,6 @@ import { UserProfileComponent } from "@/components/user-profile"
 import { LogoutConfirmationDialog } from "@/components/logout-confirmation-dialog"
 import { useTranslation } from "react-i18next"
 import { LanguageSelector } from "@/components/language-selector"
-import { useToast } from "@/hooks/use-toast"
 import { usePwaInstall } from "@/hooks/use-pwa-install"
 import { useAuth } from "@/contexts/AuthContext"
 import { supabase } from "@/lib/supabase"
@@ -19,7 +18,7 @@ import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
 import getDisplayName from '@/lib/display-name'
-import { KickedNotification } from "@/components/kicked-notification"
+import { GameNotification } from "@/components/game-notification"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -62,10 +61,10 @@ export default function HomePage() {
   const ChevronLeftIcon = useDirectionalIcon('chevron', 'left')
   const ChevronRightIcon = useDirectionalIcon('chevron', 'right')
 
-  const { toast } = useToast()
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
   const [showKickedNotification, setShowKickedNotification] = useState(false)
+  const [showHostEndedNotification, setShowHostEndedNotification] = useState(false)
 
   const displayName = getDisplayName(profile ?? { username: user?.email?.split('@')[0] || '', email: user?.email || '' })
 
@@ -100,6 +99,7 @@ export default function HomePage() {
 
     const message = searchParams.get('message')
     const kicked = searchParams.get('kicked')
+    const hostEnded = searchParams.get('host-ended')
 
     if (kicked === '1') {
       setShowKickedNotification(true)
@@ -107,16 +107,14 @@ export default function HomePage() {
     } else if (message === 'kicked') {
       setShowKickedNotification(true)
       window.history.replaceState({}, '', '/')
+    } else if (hostEnded === '1') {
+      setShowHostEndedNotification(true)
+      window.history.replaceState({}, '', '/')
     } else if (message === 'host-left') {
-      toast({
-        title: t('lobby.roomClosed') || "Room Closed",
-        description: t('lobby.hostLeftDesc') || "The host has left or closed the room.",
-        variant: "default",
-        duration: 5000,
-      })
+      setShowHostEndedNotification(true)
       window.history.replaceState({}, '', '/')
     }
-  }, [searchParams, toast, t])
+  }, [searchParams, t])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -231,7 +229,8 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-      <KickedNotification isOpen={showKickedNotification} duration={5000} />
+      <GameNotification isOpen={showKickedNotification} type="kicked" duration={5000} />
+      <GameNotification isOpen={showHostEndedNotification} type="host-ended" duration={5000} />
 
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-50">
         <GameForSmartLogo />

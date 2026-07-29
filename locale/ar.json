@@ -433,7 +433,8 @@
         "showingPlayers": "عرض {{count}} لاعب (محسن للأداء)",
         "kickedTitle": "تم طردك",
         "kickedDesc": "تم طردك من الغرفة وسيتم توجيهك إلى الصفحة الرئيسية.",
-        "kickedMessage": "لقد تم إخراجك من اللعبة"
+        "kickedMessage": "لقد تم إخراجك من اللعبة",
+        "hostEndedMessage": "لقد أنهى المضيف جلسة اللعبة"
     },
     "quiz": {
         "wrongAnswer": "اجابة خاطئة",
