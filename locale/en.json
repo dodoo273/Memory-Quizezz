@@ -432,7 +432,9 @@
     "host": "HOST",
     "showingPlayers": "Showing {{count}} players (virtualized for performance)",
     "kickedTitle": "You were removed",
-    "kickedDesc": "You have been removed from the room and will be redirected to the homepage."
+    "kickedDesc": "You have been removed from the room and will be redirected to the homepage.",
+    "kickedMessage": "You have been removed from the game",
+    "hostEndedMessage": "The host has ended the game session"
   },
   "quiz": {
     "wrongAnswer": "WRONG ANSWER",

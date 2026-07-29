@@ -57,20 +57,12 @@ function JoinPageContent() {
   const isJoiningRef = useRef(false)
   const stableAutoJoinAvatarRef = useRef<string>("")
 
-  // Show toast if player was redirected because host left
+  // Show notification if player was redirected because host left
   useEffect(() => {
     const message = searchParams.get("message")
     if (message === 'host-left') {
-      toast({
-        title: t('join.sessionEnded'),
-        description: t('join.hostLeft'),
-        duration: 5000,
-      })
-      if (typeof window !== 'undefined') {
-        const url = new URL(window.location.href)
-        url.searchParams.delete('message')
-        window.history.replaceState({}, '', url.toString())
-      }
+      // Redirect to homepage where GameNotification will show
+      window.location.href = '/?host-ended=1'
     }
   }, []) // run once on mount only
 

@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { Users, Clock, UserX } from "lucide-react"
+import { Users, Clock } from "lucide-react"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
@@ -149,6 +149,16 @@ export default function WaitingRoomPage() {
   const [showExitDialog, setShowExitDialog] = useState(false)
   const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
+  const isKickedRef = useRef(false)
+
+  // Single entry-point for all kick paths — guard ensures it runs exactly once.
+  const handleKickRedirect = () => {
+    if (isKickedRef.current) return
+    isKickedRef.current = true
+    sessionManager.clearSession().catch(console.error)
+    if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+    window.location.href = '/?kicked=1'
+  }
 
 
 
@@ -272,7 +282,7 @@ export default function WaitingRoomPage() {
         console.log('[WaitingRoom] Host left the room, redirecting...')
         sessionManager.clearSession().catch(console.error)
         if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        router.push('/join?message=host-left')
+        window.location.href = '/?host-ended=1'
       }
     }
 
@@ -281,9 +291,7 @@ export default function WaitingRoomPage() {
       remoteLog(`handleRealtimeKick listener triggered: ${JSON.stringify(event.detail)}, activePlayerId: ${activePlayerId}`)
       if (activePlayerId && event.detail.playerId === activePlayerId) {
         remoteLog(`Redirecting to / because handleRealtimeKick matches activePlayerId`)
-        sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        window.location.href = '/'
+        handleKickRedirect()
       }
     }
 
@@ -307,9 +315,7 @@ export default function WaitingRoomPage() {
       remoteLog(`[ROBUST] kickChannel message: ${JSON.stringify(event.data)}, activePlayerId: ${activePlayerId}`)
       if (activePlayerId && event.data.type === 'player-kicked' && event.data.playerId === activePlayerId) {
         remoteLog(`[ROBUST] Redirecting to / because player-kicked broadcast matches activePlayerId`)
-        sessionManager.clearSession().catch(console.error)
-        if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-        window.location.href = '/'
+        handleKickRedirect()
       }
     }
 
@@ -353,9 +359,7 @@ export default function WaitingRoomPage() {
             remoteLog(`Confirmation check results. freshRoom players: ${JSON.stringify(freshRoom?.players?.map(p => p.id))}, looking for: ${playerInfo.playerId}, stillMissing: ${stillMissing}`)
             if (stillMissing) {
               remoteLog(`Redirecting to / because kick confirmation is positive`, 'error')
-              sessionManager.clearSession().catch(console.error)
-              if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-              window.location.href = '/'
+              handleKickRedirect()
             } else {
               isKickedConfirming.current = false
             }
@@ -397,9 +401,7 @@ export default function WaitingRoomPage() {
         if (!isStillInRoom) {
           remoteLog(`[SAFEGUARD] Self-check: player ${activePlayerId} not found in room ${roomCode} — redirecting`, 'error')
           isKickedConfirming.current = true
-          sessionManager.clearSession().catch(console.error)
-          if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
-          window.location.href = '/'
+          handleKickRedirect()
         }
       } catch (err: any) {
         remoteLog(`[SAFEGUARD] Self-check error: ${err.message}`, 'warn')
@@ -464,7 +466,7 @@ export default function WaitingRoomPage() {
 
 
 
-
+  // Don't show "room not found" while the room fetch is still in-flight —
 
   // Don't show "room not found" while the room fetch is still in-flight —
   // that would cause a premature error screen when playerInfo arrived fast (lazy init)
@@ -561,7 +563,6 @@ export default function WaitingRoomPage() {
 
   return (
     <>
-
       <PageTitle title={`Waiting Room`} />
       <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
         <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>

@@ -426,7 +426,9 @@
     "host": "HOST",
     "showingPlayers": "Menampilkan {{count}} pemain (virtualized untuk performa)",
     "kickedTitle": "Anda Dikeluarkan",
-    "kickedDesc": "Anda telah dikeluarkan dari ruangan dan akan dialihkan ke beranda."
+    "kickedDesc": "Anda telah dikeluarkan dari ruangan dan akan dialihkan ke beranda.",
+    "kickedMessage": "Anda telah dikeluarkan dari permainan",
+    "hostEndedMessage": "Host telah mengakhiri sesi permainan"
   },
   "quiz": {
     "wrongAnswer": "JAWABAN SALAH",
