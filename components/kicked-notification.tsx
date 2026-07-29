@@ -17,6 +17,7 @@ export function KickedNotification({
   const { t } = useTranslation()
   const [isVisible, setIsVisible] = useState(false)
   const [mounted, setMounted] = useState(false)
+  const [shouldRender, setShouldRender] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -25,11 +26,21 @@ export function KickedNotification({
 
   useEffect(() => {
     if (isOpen) {
-      setIsVisible(true)
+      setShouldRender(true)
+      // small tick to let the element mount before transitioning in
+      const showTimer = setTimeout(() => setIsVisible(true), 10)
+      const hideTimer = setTimeout(() => setIsVisible(false), duration)
+      // remove from DOM after fade-out animation (300ms)
+      const unmountTimer = setTimeout(() => setShouldRender(false), duration + 300)
+      return () => {
+        clearTimeout(showTimer)
+        clearTimeout(hideTimer)
+        clearTimeout(unmountTimer)
+      }
     }
-  }, [isOpen])
+  }, [isOpen, duration])
 
-  if (!isVisible || !mounted) return null
+  if (!shouldRender || !mounted) return null
 
   const toastElement = (
     <div

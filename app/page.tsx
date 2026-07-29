@@ -19,6 +19,7 @@ import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PwaInstallBanner } from "@/components/pwa-install-banner"
 import getDisplayName from '@/lib/display-name'
+import { KickedNotification } from "@/components/kicked-notification"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -64,6 +65,7 @@ export default function HomePage() {
   const { toast } = useToast()
   const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false)
+  const [showKickedNotification, setShowKickedNotification] = useState(false)
 
   const displayName = getDisplayName(profile ?? { username: user?.email?.split('@')[0] || '', email: user?.email || '' })
 
@@ -97,13 +99,13 @@ export default function HomePage() {
     if (!searchParams) return
 
     const message = searchParams.get('message')
-    if (message === 'kicked') {
-      toast({
-        title: t('lobby.kickedTitle') || "You've been removed",
-        description: t('lobby.kickedDesc') || "The host has removed you from the room.",
-        variant: "destructive",
-        duration: 5000,
-      })
+    const kicked = searchParams.get('kicked')
+
+    if (kicked === '1') {
+      setShowKickedNotification(true)
+      window.history.replaceState({}, '', '/')
+    } else if (message === 'kicked') {
+      setShowKickedNotification(true)
       window.history.replaceState({}, '', '/')
     } else if (message === 'host-left') {
       toast({
@@ -229,6 +231,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+      <KickedNotification isOpen={showKickedNotification} duration={5000} />
 
       <div className="absolute top-4 left-4 sm:top-6 sm:left-6 md:top-8 md:left-8 z-50">
         <GameForSmartLogo />
