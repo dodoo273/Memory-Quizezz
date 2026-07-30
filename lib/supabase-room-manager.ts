@@ -1457,12 +1457,28 @@ class SupabaseRoomManager {
           memoryScore: p.memoryScore
         })).sort((a, b) => a.id.localeCompare(b.id)))
 
-      if (hasChanged && updatedRoom) {
-        this.lastRoomData.set(roomCode, updatedRoom)
-        // Notify all registered callbacks!
+      if (hasChanged) {
+        if (updatedRoom) {
+          this.lastRoomData.set(roomCode, updatedRoom)
+        } else {
+          this.lastRoomData.delete(roomCode)
+          // Clear sessionStorage cache when room is deleted
+          if (typeof window !== 'undefined') {
+            try {
+              const stored = sessionStorage.getItem('mq_cached_room')
+              if (stored) {
+                const parsed = JSON.parse(stored)
+                if (parsed?.code === roomCode) {
+                  sessionStorage.removeItem('mq_cached_room')
+                }
+              }
+            } catch { /* ignore */ }
+          }
+        }
+        // Notify all registered callbacks — including null when room is deleted
         const activeCallbacks = this.roomCallbacks.get(roomCode)
         if (activeCallbacks) {
-          activeCallbacks.forEach(cb => cb(updatedRoom))
+          activeCallbacks.forEach(cb => cb(updatedRoom ?? null))
         }
       }
     }
@@ -1480,10 +1496,9 @@ class SupabaseRoomManager {
         async (payload) => {
           try {
             // 🚀 Always fetch fresh room data (including updated players list) on DB changes
+            // When room is deleted, getRoom() returns null — propagate to callbacks
             const updatedRoom = await this.getRoom(roomCode)
-            if (updatedRoom) {
-              instantCallback(updatedRoom)
-            }
+            instantCallback(updatedRoom)
           } catch (err) {
             console.error('[SupabaseRoomManager] Error handling session update:', err)
           }
@@ -1528,9 +1543,7 @@ class SupabaseRoomManager {
               instantCallback(updatedRoom)
             } else {
               const updatedRoom = await this.getRoom(roomCode)
-              if (updatedRoom) {
-                instantCallback(updatedRoom)
-              }
+              instantCallback(updatedRoom)
             }
           } catch (err) {
             console.error('[SupabaseRoomManager] Error on session update:', err)
