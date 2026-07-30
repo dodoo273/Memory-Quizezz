@@ -601,7 +601,8 @@ function LobbyPageContent() {
             type: 'host-left',
             roomCode: roomCode
           })
-          hostLeftChannel.close()
+          // Delay close to ensure mobile browsers deliver the message
+          setTimeout(() => hostLeftChannel.close(), 500)
         }
 
         await roomManager.deleteRoom(roomCode, hostId)

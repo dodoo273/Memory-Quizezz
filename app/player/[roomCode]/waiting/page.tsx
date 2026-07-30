@@ -150,6 +150,7 @@ export default function WaitingRoomPage() {
   const [isLeaving, setIsLeaving] = useState(false)
   const isLeavingRef = useRef(false)
   const isKickedRef = useRef(false)
+  const hasHadRoomRef = useRef(false)
 
   // Single entry-point for all kick paths — guard ensures it runs exactly once.
   const handleKickRedirect = () => {
@@ -330,6 +331,10 @@ export default function WaitingRoomPage() {
   useEffect(() => {
     if (!playerInfo || !room || !roomCode) return
 
+    // If room was deleted (null), the `!room && !loading` UI will handle it
+    // Do NOT treat room deletion as a kick
+    if (room === null || room === undefined) return
+
     if (room.status === 'countdown') {
       setForceCountdown(true)
     }
@@ -411,8 +416,22 @@ export default function WaitingRoomPage() {
     return () => clearInterval(selfCheckInterval)
   }, [playerInfo, roomCode])
 
-  // Detect when host deletes the room — useRoom subscription handles this via realtime
-  // No separate polling needed; if room becomes null from useRoom, the UI handles it
+  // Track when room has been loaded at least once
+  useEffect(() => {
+    if (room && !hasHadRoomRef.current) {
+      hasHadRoomRef.current = true
+    }
+  }, [room])
+
+  // When room becomes null after being loaded, redirect to homepage with host-ended notification
+  useEffect(() => {
+    if (hasHadRoomRef.current && !room && !loading && !isLeavingRef.current && !isKickedRef.current) {
+      console.log('[WaitingRoom] Room deleted by host — redirecting to homepage')
+      sessionManager.clearSession().catch(console.error)
+      if (typeof window !== 'undefined') localStorage.removeItem('currentPlayer')
+      window.location.href = '/?host-ended=1'
+    }
+  }, [room, loading])
 
   // We removed the beforeunload and pagehide automatic leaveRoom trigger to prevent
   // players from being kicked out when they refresh the page or switch browser tabs.
@@ -463,56 +482,6 @@ export default function WaitingRoomPage() {
     router.push("/")
   }
 
-
-
-
-  // Don't show "room not found" while the room fetch is still in-flight —
-
-  // Don't show "room not found" while the room fetch is still in-flight —
-  // that would cause a premature error screen when playerInfo arrived fast (lazy init)
-  // but room hasn't loaded from the network yet.
-  if (!room && !loading) {
-    return (
-      <div className="min-h-screen relative overflow-hidden flex items-center justify-center px-4" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
-
-        <div className="absolute inset-0 opacity-20"><div className="pixel-grid"></div></div>
-        <div className="absolute inset-0 opacity-10"><div className="scanlines"></div></div>
-        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
-        <div className="relative z-10 text-center w-full max-w-sm">
-          <div className="relative inline-block mb-4 sm:mb-6 w-full">
-            <div className="absolute inset-0 bg-linear-to-br from-red-600 to-red-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-            <div className="relative bg-linear-to-br from-red-500 to-red-600 rounded-lg border-2 sm:border-4 border-black shadow-2xl p-4 sm:p-6">
-              <div className="w-12 h-12 sm:w-16 sm:h-16 mx-auto bg-white border-2 border-black rounded flex items-center justify-center mb-3 sm:mb-4">
-                <span className="text-xl sm:text-2xl">⚠️</span>
-              </div>
-              <h3 className="text-sm sm:text-base md:text-lg font-bold text-white mb-2 pixel-font">{t('waitingRoom.roomNotFound')}</h3>
-              <p className="text-white/80 mb-3 sm:mb-4 pixel-font-sm text-xs sm:text-sm px-2">{t('waitingRoom.roomNotFoundDesc')}</p>
-              <div className="space-y-2 sm:space-y-3">
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-blue-600 to-blue-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={() => router.push(`/join?room=${roomCode}`)}
-                    className="relative bg-linear-to-br from-blue-500 to-blue-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-blue-400 hover:to-blue-500 transform hover:scale-105 transition-all duration-200 font-bold w-full min-h-[44px]"
-                  >
-                    <span className="pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.tryToRejoin')}</span>
-                  </Button>
-                </div>
-                <div className="relative pixel-button-container">
-                  <div className="absolute inset-0 bg-linear-to-br from-gray-600 to-gray-700 rounded-lg transform rotate-1 pixel-button-shadow"></div>
-                  <Button
-                    onClick={() => router.push("/join")}
-                    className="relative bg-linear-to-br from-gray-500 to-gray-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-gray-400 hover:to-gray-500 transform hover:scale-105 transition-all duration-200 font-bold w-full min-h-[44px]"
-                  >
-                    <span className="pixel-font-sm text-xs sm:text-sm">{t('waitingRoom.joinDifferentRoom')}</span>
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    )
-  }
 
   // Show tap to fullscreen prompt for mobile players
   if (showFullscreenPrompt) {

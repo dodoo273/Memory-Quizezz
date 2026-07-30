@@ -111,7 +111,7 @@ export function useRoom(roomCode: string | null) {
             }
           }
 
-          if (hasRoomChanged(previousRoom, updatedRoom) && updatedRoom) {
+          if (hasRoomChanged(previousRoom, updatedRoom)) {
             setRoom(updatedRoom)
             roomRef.current = updatedRoom
             setIsConnected(true)
@@ -128,9 +128,9 @@ export function useRoom(roomCode: string | null) {
     const pollInterval = setInterval(async () => {
       try {
         const polledRoom = await roomManager.getRoom(roomCode)
-        if (polledRoom) {
-          const previousRoom = roomRef.current
+        const previousRoom = roomRef.current
 
+        if (polledRoom) {
           // Monotonic merge for polling
           if (previousRoom && polledRoom) {
             const statusOrder = { 'waiting': 0, 'countdown': 1, 'quiz': 2, 'memory': 3, 'finished': 4 }
@@ -170,6 +170,11 @@ export function useRoom(roomCode: string | null) {
             roomRef.current = polledRoom
             setIsConnected(true)
           }
+        } else if (previousRoom) {
+          // Room was deleted — notify subscribers with null
+          setRoom(null)
+          roomRef.current = null
+          setIsConnected(true)
         }
       } catch (err) {
         console.error('[useRoom] Polling error:', err)
