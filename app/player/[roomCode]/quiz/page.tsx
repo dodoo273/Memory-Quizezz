@@ -15,7 +15,8 @@ import { getTimerDisplayText, type TimerState } from "@/lib/timer-utils"
 import { useSynchronizedTimer } from "@/hooks/use-synchronized-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { supabaseRoomManager } from "@/lib/supabase-room-manager"
-import { quizApi } from "@/lib/supabase"
+// quizApi tidak lagi digunakan langsung untuk fetch soal saat game berlangsung
+// Soal diambil melalui /api/quiz/questions (server-side) agar correct answer tidak terekspos ke client
 import { scoreUpdateQueue } from "@/lib/score-update-queue"
 import { participantsApi, isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
@@ -188,6 +189,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const [countdownToNext, setCountdownToNext] = useState(0)
   const [isShowingResult, setIsShowingResult] = useState(false)
   const [shuffledOptions, setShuffledOptions] = useState<{ [questionIndex: number]: { shuffled: (string | { text: string; image?: string })[], originalIndices: number[] } }>({})
+  // 🔒 SECURITY: Hasil evaluasi benar/salah datang dari server (/api/quiz/submit-answer),
+  // bukan dari perbandingan lokal dengan question.correct yang kini tidak tersedia di state.
+  const [lastAnswerWasCorrect, setLastAnswerWasCorrect] = useState<boolean | null>(null)
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [playerData, setPlayerData] = useState<any>(null)
   const [isHost, setIsHost] = useState(false)
@@ -946,47 +950,65 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         })
       }
 
-      // 1. Check if room has pre-generated questions (Priority)
-      if (room.questions && room.questions.length > 0) {
-        console.log("[Quiz] Using pre-generated questions from room session")
-        quizQuestions = mapQuestions(room.questions)
-        title = room.quizTitle || "Quiz"
+      // 1. Prioritas utama: fetch soal via API server-side (/api/quiz/questions)
+      //    🔒 SECURITY: API server menghapus correct_answer sebelum kirim ke client
+      try {
+        const apiRes = await fetch(`/api/quiz/questions?roomCode=${params.roomCode}`)
+        if (apiRes.ok) {
+          const apiData = await apiRes.json()
+          if (apiData.success && Array.isArray(apiData.questions) && apiData.questions.length > 0) {
+            console.log('[Quiz] 🔒 Questions loaded from secure server API (no correct answers exposed)')
+            // Map dari format API (sanitized) ke format internal
+            // correct: -1 karena tidak ada di client — evaluasi dilakukan server-side
+            quizQuestions = apiData.questions.map((q: any, index: number) => {
+              const options: (string | { text: string; image?: string })[] = (q.options || []).map((opt: any) => {
+                if (opt.image && opt.answer && opt.answer !== '.') {
+                  return { text: String(opt.answer), image: String(opt.image) }
+                } else if (opt.image && (!opt.answer || opt.answer === '.')) {
+                  return { text: '', image: String(opt.image) }
+                }
+                return String(opt.answer ?? '')
+              }).filter((o: any) => typeof o !== 'string' || o !== '')
+
+              return {
+                id: Number.isFinite(Number(q.id)) ? Number(q.id) : index + 1,
+                statsQuestionId: q.id,
+                optionStatsIds: options.map((_: any, i: number) => i),
+                question: q.question ?? '',
+                image: q.image ?? undefined,
+                options,
+                correct: -1, // 🔒 Tidak ada di client — server yang mengevaluasi
+                explanation: undefined,
+                type: q.type ?? 'multiple_choice',
+              }
+            })
+            title = room.quizTitle || 'Quiz'
+          }
+        } else {
+          console.warn('[Quiz] API /api/quiz/questions returned error:', apiRes.status)
+        }
+      } catch (apiErr) {
+        console.warn('[Quiz] Failed to fetch from /api/quiz/questions, falling back:', apiErr)
       }
-      // 2. Fallback to local data
-      else if (localQuiz) {
-        const countToFetch = questionCount === 0 ? localQuiz.questions.length : questionCount
+
+      // 2. Fallback: soal lokal (sudah ada di bundle JS — diizinkan karena bukan dari DB)
+      if (quizQuestions.length === 0 && localQuiz) {
+        console.log('[Quiz] Using local quiz data as fallback')
+        const qList = localQuiz.questions || []
+        const countToFetch = questionCount === 0 ? qList.length : questionCount
         quizQuestions = getRandomQuestions(localQuiz, countToFetch)
         title = localQuiz.title
       }
-      // 3. Fallback to fetching from Supabase
-      else {
-        try {
-          const supabaseQuiz = await quizApi.getQuizById(quizId)
-          if (supabaseQuiz) {
-            title = supabaseQuiz.title
-            const mappedQuestions = mapQuestions(supabaseQuiz.questions)
 
-            // Shuffle and limit (since we fetched raw quiz, not session questions)
-            const shuffled = [...mappedQuestions].sort(() => Math.random() - 0.5)
-            const countToFetch = questionCount === 0 ? shuffled.length : questionCount
-            quizQuestions = shuffled.slice(0, countToFetch)
-          } else {
-            console.error("[Quiz] ❌ Quiz not found in Supabase either:", quizId)
-            const fallbackQuiz = getQuizById("math-basic")
-            if (fallbackQuiz) {
-              const countToFetch = questionCount === 0 ? fallbackQuiz.questions.length : questionCount
-              quizQuestions = getRandomQuestions(fallbackQuiz, countToFetch)
-              title = fallbackQuiz.title
-            }
-          }
-        } catch (err) {
-          console.error("[Quiz] ❌ Error fetching from Supabase:", err)
-          const fallbackQuiz = getQuizById("math-basic")
-          if (fallbackQuiz) {
-            const countToFetch = questionCount === 0 ? fallbackQuiz.questions.length : questionCount
-            quizQuestions = getRandomQuestions(fallbackQuiz, countToFetch)
-            title = fallbackQuiz.title
-          }
+      // 3. Fallback terakhir: math-basic dari local data
+      if (quizQuestions.length === 0) {
+        console.warn('[Quiz] ⚠️ No questions from API or local, using math-basic fallback')
+        const fallbackQuiz = getQuizById('math-basic')
+        if (fallbackQuiz) {
+          const fbQList = fallbackQuiz.questions || []
+          const countToFetch = questionCount === 0 ? fbQList.length : questionCount
+          quizQuestions = getRandomQuestions(fallbackQuiz, countToFetch)
+          title = fallbackQuiz.title
         }
       }
 
@@ -1128,6 +1150,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }, [gameStarted, params.roomCode, playerId, isHost, room, questionsAnswered])
 
   // CRITICAL: Handle answer selection with robust sync
+  // 🔒 SECURITY: Evaluasi benar/salah dilakukan di server melalui /api/quiz/submit-answer.
+  //              Client tidak menyimpan kunci jawaban — hanya menerima { isCorrect, pointsEarned }.
   const handleAnswerSelect = async (answerIndex: number) => {
     if (selectedAnswer !== null || showResult) return
 
@@ -1143,19 +1167,49 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
 
     const originalIndex = currentShuffled.originalIndices[answerIndex]
-    const isCorrect = originalIndex === questions[currentQuestion].correct
+    const cq = questions[currentQuestion]
+    const statsQuestionId = cq.statsQuestionId ?? cq.id
+    const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
+
+    // 🔒 Evaluasi jawaban di server — client tidak tahu kunci jawaban
+    let isCorrect = false
+    let pointsEarned = 0
+    try {
+      const evalRes = await fetch('/api/quiz/submit-answer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          roomCode: params.roomCode,
+          playerId,
+          questionId: statsQuestionId,
+          answerIndex: originalIndex, // kirim index dalam urutan ASLI (sebelum shuffle)
+          currentQuestion: currentQuestion + 1,
+        }),
+      })
+      if (evalRes.ok) {
+        const evalData = await evalRes.json()
+        if (evalData.success) {
+          isCorrect = evalData.isCorrect
+          pointsEarned = evalData.pointsEarned
+        }
+      } else {
+        console.warn('[Quiz] ⚠️ /api/quiz/submit-answer returned error:', evalRes.status)
+      }
+    } catch (evalErr) {
+      console.warn('[Quiz] ⚠️ Failed to evaluate answer via server:', evalErr)
+    }
+
+    // Simpan hasil untuk UI feedback (menggantikan originalIndex === question.correct)
+    setLastAnswerWasCorrect(isCorrect)
+
     let newScore = score
     let newCorrectAnswers = correctAnswers
-
-    // Calculate points earned for this answer
-    const pointsPerQuestion = Math.round(100 / (questions.length > 0 ? questions.length : 1))
-    const pointsEarned = isCorrect ? pointsPerQuestion : 0
 
     if (isCorrect) {
       newCorrectAnswers = correctAnswers + 1
       setCorrectAnswers(newCorrectAnswers)
 
-      // Calculate score based on percentage (0-100)
+      // Hitung skor berbasis persentase (0-100)
       const totalQuestions = questions.length > 0 ? questions.length : 1
       newScore = Math.round((newCorrectAnswers / totalQuestions) * 100)
       setScore(newScore)
@@ -1163,10 +1217,6 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     const newQuestionsAnswered = questionsAnswered + 1
     setQuestionsAnswered(newQuestionsAnswered)
-
-    const cq = questions[currentQuestion]
-    const statsQuestionId = cq.statsQuestionId ?? cq.id
-    const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
 
     // 🔑 FIX: Calculate duration accurately using server-synced clock
     const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
@@ -1409,6 +1459,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setSelectedAnswer(null)
       setShowResult(false)
       setCountdownToNext(0)
+      setLastAnswerWasCorrect(null) // 🔒 Reset hasil evaluasi server untuk soal baru
     } else {
       // CRITICAL: Quiz completed — sync then redirect
       if (redirecting) return
@@ -1746,7 +1797,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {currentShuffled.shuffled.map((option, index) => {
                   const originalIndex = currentShuffled.originalIndices[index]
-                  const isCorrectAnswer = originalIndex === question.correct
+                  // 🔒 SECURITY: Tidak ada question.correct di client.
+                  // Gunakan lastAnswerWasCorrect dari response server untuk feedback UI.
+                  const isSelectedAnswer = index === selectedAnswer
+                  const isCorrectAnswer = isSelectedAnswer && lastAnswerWasCorrect === true
 
                   return (
                     <button

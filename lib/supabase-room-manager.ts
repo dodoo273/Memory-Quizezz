@@ -478,7 +478,7 @@ class SupabaseRoomManager {
         // Fetch session from B and A in parallel first
         const [sessionFromB, sessionResultA] = await Promise.all([
           isPlayersSupabaseConfigured() ? sessionsApi.getSession(roomCode) : Promise.resolve(null),
-          supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
+          supabase.from('game_sessions').select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty, quiz_title, competition_id, allowed_user_ids, participants, quiz_detail').eq('game_pin', roomCode).single()
         ])
 
         sessionB = sessionFromB
@@ -492,7 +492,7 @@ class SupabaseRoomManager {
         console.warn('[SupabaseRoomManager] Error during parallel fetch:', err)
         // If the parallel fetch fails, try to at least get the main session data
         if (!sessionDataA) {
-          const { data } = await supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
+          const { data } = await supabase.from('game_sessions').select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty, quiz_title, competition_id, allowed_user_ids, participants, quiz_detail').eq('game_pin', roomCode).single()
           sessionDataA = data
         }
       }

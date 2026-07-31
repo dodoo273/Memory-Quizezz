@@ -705,7 +705,7 @@ export interface GameSessionB {
     created_at: string
     started_at: string | null
     ended_at: string | null
-    current_questions: any[]
+    current_questions?: any[]
     countdown_started_at: string | null
     countdown_duration_seconds: number
     host_id: string | null
@@ -792,7 +792,7 @@ export const sessionsApi = {
             // This ensures we ALWAYS get the most recent session even if there are duplicates
             const { data, error } = await supabasePlayers
                 .from('sessions')
-                .select('*')
+                .select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty')
                 .eq('game_pin', gamePin)
                 .order('created_at', { ascending: false })
                 .limit(1)
