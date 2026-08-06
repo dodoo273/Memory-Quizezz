@@ -246,13 +246,11 @@ function LobbyPageContent() {
       const friendsFromRequester = friendshipsAsRequester?.map((f: any) => f.friend).filter(Boolean) || []
       const friendsFromAddressee = friendshipsAsAddressee?.map((f: any) => f.friend).filter(Boolean) || []
 
-      const allFriends = [...friendsFromRequester, ...friendsFromAddressee]
-      const uniqueFriends = allFriends.filter((friend, index, self) =>
-        index === self.findIndex((f: any) => f.id === friend.id)
-      )
+      const requesterIds = new Set(friendsFromRequester.map((f: any) => f.id))
+      const mutualFriends = friendsFromAddressee.filter((f: any) => requesterIds.has(f.id))
 
-      setFriendsList(uniqueFriends)
-      console.log('Friends found:', uniqueFriends.length)
+      setFriendsList(mutualFriends)
+      console.log('Friends found:', mutualFriends.length)
 
     } catch (error) {
       console.error('Error fetching friends:', error)
