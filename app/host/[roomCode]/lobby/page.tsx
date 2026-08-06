@@ -1326,7 +1326,7 @@ function LobbyPageContent() {
                         <button
                           onClick={() => {
                             if (quizId) localStorage.setItem("selectedQuizId", quizId)
-                            handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
+                            handleNavigationAttempt("/select-quiz")
                           }}
                           className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-0 md:px-5 w-10 h-10 md:w-auto md:h-auto md:py-3 flex items-center justify-center gap-1.5 md:gap-2.5 animate-pulse"
                           style={{ animationDuration: '3s' }}
