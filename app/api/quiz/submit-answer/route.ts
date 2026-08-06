@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { participantsApi, isPlayersSupabaseConfigured } from '@/lib/supabase-players'
 
 export const dynamic = 'force-dynamic'
 
@@ -47,20 +48,22 @@ function createMainServerClient() {
  *   playerId: string
  *   questionId: string | number
  *   answerIndex: number        // index opsi yang dipilih (dalam urutan ASLI, sebelum shuffle)
+ *   answerId?: string | number // id opsi (untuk statistik)
  *   currentQuestion: number    // nomor soal ke-N yang sedang dijawab (1-based)
+ *   nickname?: string
+ *   avatar?: string
  * }
  *
  * Response: {
  *   success: boolean
- *   isCorrect: boolean
- *   pointsEarned: number
- *   // Kunci jawaban TIDAK ikut dikirim
+ *   // 🔒 SECURITY: isCorrect / pointsEarned TIDAK dikirim.
+ *   // Pemain tidak boleh tahu apakah jawabannya benar atau salah sampai game berakhir.
  * }
  */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { roomCode, playerId, questionId, answerIndex, currentQuestion } = body
+    const { roomCode, playerId, questionId, answerIndex, answerId, currentQuestion, nickname, avatar } = body
 
     if (!roomCode || !playerId || questionId === undefined || answerIndex === undefined) {
       return NextResponse.json(
@@ -187,16 +190,100 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 5. Hitung poin (100 total dibagi jumlah soal)
+    // 5. Hitung poin (100 total dibagi jumlah soal) — HANYA untuk penyimpanan server.
     const effectiveTotalQuestions = totalQuestions > 0 ? totalQuestions : rawQuestions.length
     const pointsPerQuestion =
       effectiveTotalQuestions > 0 ? Math.round(100 / effectiveTotalQuestions) : 0
     const pointsEarned = isCorrect ? pointsPerQuestion : 0
 
+    // Skor kumulatif: persentase jawaban benar (0-100)
+    const participantForScore = await (async () => {
+      if (!isPlayersSupabaseConfigured()) return null
+      const { data } = await playersClient!
+        .from('participants')
+        .select('correct')
+        .eq('id', playerId)
+        .maybeSingle()
+      return data
+    })().catch(() => null)
+    const previousCorrect = participantForScore?.correct || 0
+    const newCorrectCount = isCorrect ? previousCorrect + 1 : previousCorrect
+    const newScore = effectiveTotalQuestions > 0
+      ? Math.round((newCorrectCount / effectiveTotalQuestions) * 100)
+      : 0
+
+    // 6. Persist jawaban & skor DI SERVER — client tidak pernah menerima benar/salah.
+    //    Skor dihitung dan disimpan server-side; pemain hanya melihat angka di akhir game.
+    let persisted = false
+    if (isPlayersSupabaseConfigured()) {
+      try {
+        persisted = await participantsApi.addAnswer(
+          roomCode,
+          playerId,
+          {
+            question_id: questionId,
+            answer_id: answerId !== undefined ? answerId : answerIndex,
+            is_correct: isCorrect,
+            points_earned: pointsEarned,
+          },
+          newScore,
+          currentQuestion,
+          nickname,
+          avatar,
+          undefined
+        )
+      } catch (persistErr) {
+        console.error('[SubmitAnswer] Error persisting to Players DB:', persistErr)
+      }
+    }
+
+    // Fallback: update JSONB participants di Supabase A
+    if (!persisted) {
+      try {
+        const mainClient = createMainServerClient()
+        if (mainClient) {
+          const { data: gameSession } = await mainClient
+            .from('game_sessions')
+            .select('participants')
+            .eq('game_pin', roomCode)
+            .maybeSingle()
+
+          if (gameSession && Array.isArray(gameSession.participants)) {
+            const list = [...gameSession.participants]
+            const idx = list.findIndex((p: any) => p && p.id === playerId)
+            if (idx !== -1) {
+              const p: any = list[idx]
+              list[idx] = {
+                ...p,
+                answers: [
+                  ...(Array.isArray(p.answers) ? p.answers : []),
+                  {
+                    id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`,
+                    correct: isCorrect,
+                    answer_id: answerId !== undefined ? answerId : answerIndex,
+                    timestamp: Date.now(),
+                    question_id: questionId,
+                  },
+                ],
+                correct: (p.correct || 0) + (isCorrect ? 1 : 0),
+                score: newScore,
+                current_question: currentQuestion || p.current_question || 0,
+              }
+              await mainClient
+                .from('game_sessions')
+                .update({ participants: list })
+                .eq('game_pin', roomCode)
+            }
+          }
+        }
+      } catch (aErr) {
+        console.warn('[SubmitAnswer] Fallback JSONB update failed (non-fatal):', aErr)
+      }
+    }
+
+    // 🔒 Response HANYA success — tanpa isCorrect / pointsEarned
     return NextResponse.json({
       success: true,
-      isCorrect,
-      pointsEarned,
     })
   } catch (err: any) {
     console.error('[POST /api/quiz/submit-answer] Error:', err)

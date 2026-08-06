@@ -46,6 +46,18 @@ function MonitorPageContent() {
   const isRTL = i18n.language === 'ar' || i18n.language?.startsWith('ar-')
   const shouldCompactEndGameLabel = viewportWidth > 0 && (viewportWidth < 380 || (isRTL && viewportWidth < 430))
 
+  const remoteLog = (message: string, level = 'info') => {
+    console.log(message)
+    if (typeof window !== 'undefined') {
+      const device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'PHONE' : 'LAPTOP'
+      fetch('/api/debug-log', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: `[${device}] ${message}`, level })
+      }).catch(() => {})
+    }
+  }
+
   useEffect(() => {
     if (typeof window === 'undefined') return
 
@@ -253,70 +265,10 @@ function MonitorPageContent() {
     }
   }, [roomCode, redirecting])
 
-  // Fallback check every 5 seconds
-  useEffect(() => {
-    if (!roomCode || redirecting) return
-
-    const checkForFinished = async () => {
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (currentRoom?.status === 'finished' && !redirecting) {
-          console.log('[Monitor] Fallback check detected game finished, redirecting...')
-          setRedirecting(true)
-          setLastVerifiedCompletion(true)
-          router.push(`/host/leaderboard?roomCode=${roomCode}`)
-        }
-      } catch (error) {
-        console.error('[Monitor] Error checking for finished:', error)
-      }
-    }
-
-    const interval = setInterval(checkForFinished, 5000)
-    return () => clearInterval(interval)
-  }, [roomCode, redirecting])
-
-  // Aggressive polling for player completion
-  useEffect(() => {
-    if (!roomCode || redirecting || lastVerifiedCompletion) {
-      console.log('[Monitor] Polling disabled:', { roomCode, redirecting, lastVerifiedCompletion })
-      return
-    }
-
-    console.log('[Monitor] 🔄 Starting player completion polling...')
-
-    const checkPlayerCompletion = async () => {
-      try {
-        const currentRoom = await roomManager.getRoom(roomCode)
-        if (!currentRoom) {
-          console.log('[Monitor] Polling: Room not found')
-          return
-        }
-
-        const nonHostPlayers = currentRoom.players.filter(p => !p.isHost)
-        const allPlayersCompleted =
-          nonHostPlayers.length > 0 &&
-          nonHostPlayers.every((player) => hasCompletedAllQuizQuestions(player, currentRoom))
-
-        if (allPlayersCompleted && !redirecting && !lastVerifiedCompletion) {
-          console.log('[Monitor] 🎮 Polling detected all players completed! Delaying game end to show 5/5...')
-
-          setLastVerifiedCompletion(true)
-          setRedirecting(true)
-          void finishGame('pollingComplete')
-        }
-      } catch (error) {
-        console.error('[Monitor] Error in player completion polling:', error)
-      }
-    }
-
-    const interval = setInterval(checkPlayerCompletion, 3000)
-    checkPlayerCompletion()
-
-    return () => {
-      console.log('[Monitor] Stopping player completion polling')
-      clearInterval(interval)
-    }
-  }, [roomCode, redirecting, lastVerifiedCompletion, finishGame])
+  // Game end & player completion are driven by the Realtime subscription (useRoom),
+  // the Supabase broadcast channels above, and the room-status / auto-finish effects
+  // below. The old 3s + 5s getRoom() polling was removed because it duplicated those
+  // realtime paths with extra database queries on every tick.
 
   useEffect(() => {
     if (room) {
@@ -381,6 +333,10 @@ function MonitorPageContent() {
       const allPlayersCompleted = nonHostPlayers.length > 0 && nonHostPlayers.every((player) =>
         hasCompletedAllQuizQuestions(player, room)
       )
+
+      if (!allPlayersCompleted) {
+        remoteLog(`[Monitor] Auto-finish check: isHost=${isHost}, isHostDetected=${isHostDetected}, nonHost=${nonHostPlayers.length}, total=${totalQuestions}, perPlayer=${nonHostPlayers.map(p => `${p.nickname}:${p.questionsAnswered}/${totalQuestions}`).join(', ') || 'none'} (belum semua selesai)`)
+      }
 
       if (allPlayersCompleted) {
         console.log('[Monitor] 🏁 All players completed! Starting final sync...')
@@ -478,10 +434,21 @@ function MonitorPageContent() {
   }
 
   const players = room.players.filter((p) => !p.isHost)
-  // Sort: completed players first, then by score/time as usual
+  // 🔒 SECURITY: urutan grid TIDAK berdasarkan skor (agar rank tidak bocor sebelum game selesai).
+  // Selama game: selesai dulu, lalu berdasarkan jumlah soal terjawab, lalu waktu join.
   const sortedPlayers = [
-    ...sortPlayersForLeaderboard(players.filter(p => hasCompletedAllQuizQuestions(p, room)), room),
-    ...sortPlayersForLeaderboard(players.filter(p => !hasCompletedAllQuizQuestions(p, room)), room),
+    ...players.filter(p => hasCompletedAllQuizQuestions(p, room)).sort((a, b) => {
+      const aTime = (a.timeSpent && a.timeSpent > 0) ? a.timeSpent : 999999
+      const bTime = (b.timeSpent && b.timeSpent > 0) ? b.timeSpent : 999999
+      if (aTime !== bTime) return aTime - bTime
+      return (a.joinedAt ? Date.parse(a.joinedAt) : 0) - (b.joinedAt ? Date.parse(b.joinedAt) : 0)
+    }),
+    ...players.filter(p => !hasCompletedAllQuizQuestions(p, room)).sort((a, b) => {
+      const aAnswered = getAnsweredQuestionCount(a)
+      const bAnswered = getAnsweredQuestionCount(b)
+      if (bAnswered !== aAnswered) return bAnswered - aAnswered
+      return (a.joinedAt ? Date.parse(a.joinedAt) : 0) - (b.joinedAt ? Date.parse(b.joinedAt) : 0)
+    }),
   ]
 
   if (redirecting) {

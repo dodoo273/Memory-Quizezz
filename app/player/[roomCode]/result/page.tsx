@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, Suspense } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Maximize2, Minimize2 } from "lucide-react"
@@ -345,6 +345,34 @@ function ResultPageContent() {
     }
   }
 
+  // Ref agar polling selalu memakai fetchRoom terbaru (hindari stale closure)
+  const fetchRoomRef = useRef(fetchRoom)
+  fetchRoomRef.current = fetchRoom
+
+  // 🚀 POLLING BACKSTOP: pastikan status "finished" & skor akhir benar-benar sampai
+  // walau realtime (postgres_changes) atau broadcast game-ended gagal/terlewat.
+  // Berhenti setelah room berstatus finished.
+  useEffect(() => {
+    if (!roomCode) return
+    if (room?.status === "finished") return
+
+    remoteLog(`[ResultPage] Polling backstop aktif (status=${room?.status ?? 'null'})`)
+    const interval = setInterval(() => {
+      void fetchRoomRef.current()
+    }, 4000)
+
+    return () => clearInterval(interval)
+  }, [roomCode, room?.status])
+
+  // Tandai transisi ke finished untuk diagnosa (hanya sekali per sesi)
+  const seenFinishedRef = useRef(false)
+  useEffect(() => {
+    if (room?.status === "finished" && !seenFinishedRef.current) {
+      seenFinishedRef.current = true
+      remoteLog(`[ResultPage] ✅ Game finished terdeteksi — rank=${playerRanking?.rank ?? '-'}, score=${playerRanking?.totalScore ?? '-'}`)
+    }
+  }, [room?.status, playerRanking])
+
   // Broadcast phase update to FINISHED when result page loads
   useEffect(() => {
     let activePlayerId = null
@@ -398,7 +426,7 @@ function ResultPageContent() {
     if (!roomCode) return
 
     const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase
-    const channel = client.channel(`game-end-listener-${roomCode}`)
+    const channel = client.channel(`game-end-${roomCode}`)
 
     channel
       .on('broadcast', { event: 'game-ended' }, (payload) => {
@@ -1045,7 +1073,8 @@ function ResultPageContent() {
                   </div>
                 </div>
                 <div className="text-xl sm:text-2xl md:text-3xl font-bold text-yellow-300">
-                  {playerRanking.totalScore}
+                  {/* 🔒 SECURITY: skor hanya tampil SETELAH game selesai */}
+                  {room?.status === "finished" ? playerRanking.totalScore : "?"}
                 </div>
               </div>
               <p className="text-[10px] sm:text-xs text-yellow-200/80 uppercase mt-2 tracking-wider w-full text-center">
@@ -1062,7 +1091,8 @@ function ResultPageContent() {
                   </div>
                 </div>
                 <div className="text-xl sm:text-2xl md:text-3xl font-bold text-emerald-300">
-                  {correctCount}/{totalQuestions}
+                  {/* 🔒 SECURITY: jumlah benar hanya tampil SETELAH game selesai */}
+                  {room?.status === "finished" ? `${correctCount}/${totalQuestions}` : "?"}
                 </div>
               </div>
               <p className="text-[10px] sm:text-xs text-emerald-200/80 uppercase mt-2 tracking-wider w-full text-center">

@@ -151,7 +151,7 @@ export const participantsApi = {
                 }, {
                     onConflict: 'id'
                 })
-                .select()
+                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
                 .single()
 
             if (error) {
@@ -188,7 +188,7 @@ export const participantsApi = {
         try {
             const { data, error } = await supabasePlayers
                 .from('participants')
-                .select('*')
+                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
                 .eq('session_id', sessionId)
                 .order('joined_at', { ascending: true })
 
@@ -211,7 +211,7 @@ export const participantsApi = {
         try {
             const { data, error } = await supabasePlayers
                 .from('participants')
-                .select('*')
+                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
                 .eq('id', playerId)
                 .single()
 
@@ -274,7 +274,13 @@ export const participantsApi = {
         correct?: number
     ): Promise<boolean> {
         try {
-            const current = await this.getParticipant(gamePin, playerId)
+            // Fetch only the columns needed for the monotonic max merge instead of
+            // the full row (the answers array can be large), cutting payload + latency.
+            const { data: current } = await supabasePlayers
+                .from('participants')
+                .select('score, current_question, correct')
+                .eq('id', playerId)
+                .maybeSingle()
 
             const finalScore = current ? Math.max(current.score, score) : score
             // current_question is the actual DB column that tracks progress
@@ -337,7 +343,7 @@ export const participantsApi = {
     async markFinished(
         gamePin: string,
         playerId: string,
-        finalScore: number,
+        finalScore?: number,
         questionsAnswered?: number,
         correct?: number,
         forcedDurationSeconds?: number
@@ -373,15 +379,22 @@ export const participantsApi = {
                 duration = current.duration
             }
 
+            const updates: any = {
+                current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
+                correct: correct !== undefined ? correct : current?.correct,
+                finished_at: new Date(nowMs).toISOString(),
+                duration
+            }
+
+            // 🔒 SECURITY: Hanya update score jika finalScore diberikan.
+            // Skor asli disimpan server-side; client tidak boleh menimpa dengan nilai yang ia tahu.
+            if (finalScore !== undefined) {
+                updates.score = finalScore
+            }
+
             const { error } = await supabasePlayers
                 .from('participants')
-                .update({
-                    score: finalScore,
-                    current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
-                    correct: correct !== undefined ? correct : current?.correct,
-                    finished_at: new Date(nowMs).toISOString(),
-                    duration
-                })
+                .update(updates)
                 .eq('id', playerId)
 
             if (error) {
@@ -435,7 +448,7 @@ export const participantsApi = {
                     // This is much safer than a complex upsert
                     const { data: existingPart } = await supabasePlayers
                         .from('participants')
-                        .select('*')
+                        .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
                         .eq('session_id', session.id)
                         .ilike('nickname', nickname || 'Anonymous Player')
                         .maybeSingle()
@@ -457,7 +470,7 @@ export const participantsApi = {
                                 current_question: current_question || 0,
                                 answers: []
                             })
-                            .select()
+                            .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
                             .maybeSingle()
                         
                         if (insError) {
@@ -755,7 +768,7 @@ export const sessionsApi = {
                     max_players: 1000,
                     difficulty: sessionData.difficulty || 'easy'
                 })
-                .select()
+                .select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, current_questions, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty')
                 .single()
 
             if (error) {

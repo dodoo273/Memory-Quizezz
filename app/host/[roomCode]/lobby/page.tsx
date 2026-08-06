@@ -364,8 +364,9 @@ function LobbyPageContent() {
 
       const { data: groups, error } = await supabase
         .from('groups')
-        .select('*')
+        .select('id, name, members')
         .is('deleted_at', null)
+        .or(`members.cs.[{"id":"${profile.id}"}],members.cs.[{"user_id":"${profile.id}"}]`)
 
       if (error) throw error
 
@@ -518,7 +519,7 @@ function LobbyPageContent() {
       const { data, error } = await supabase
         .from('notifications')
         .insert(notifications)
-        .select()
+        .select('id')
 
       if (error) {
         console.error('[DEBUG] Supabase error:', error)

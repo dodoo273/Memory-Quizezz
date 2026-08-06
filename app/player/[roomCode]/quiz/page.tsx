@@ -174,8 +174,6 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const [questions, setQuestions] = useState<Question[]>([])
   const [currentQuestion, setCurrentQuestion] = useState(0)
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
-  const [score, setScore] = useState(0)
-  const [correctAnswers, setCorrectAnswers] = useState(0)
   const [questionsAnswered, setQuestionsAnswered] = useState(0)
   const [questionsAnsweredInitialized, setQuestionsAnsweredInitialized] = useState(false)
   const [totalTimeSelected, setTotalTimeSelected] = useState(0)
@@ -191,7 +189,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   const [shuffledOptions, setShuffledOptions] = useState<{ [questionIndex: number]: { shuffled: (string | { text: string; image?: string })[], originalIndices: number[] } }>({})
   // 🔒 SECURITY: Hasil evaluasi benar/salah datang dari server (/api/quiz/submit-answer),
   // bukan dari perbandingan lokal dengan question.correct yang kini tidak tersedia di state.
-  const [lastAnswerWasCorrect, setLastAnswerWasCorrect] = useState<boolean | null>(null)
+
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [playerData, setPlayerData] = useState<any>(null)
   const [isHost, setIsHost] = useState(false)
@@ -329,21 +327,21 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }, [params.roomCode])
 
   const finishGameAsHost = useCallback(async (
-    finalScore: number = score,
     finalQuestionsAnswered: number = questionsAnswered,
-    finalCorrectAnswers: number = correctAnswers,
     forcedDurationSeconds?: number
   ) => {
     if (!params.roomCode) return
     try {
       if (playerId) {
         await scoreUpdateQueue.flushNow()
+        // 🔒 SECURITY: jangan kirim finalScore/correct dari client — skor & jumlah
+        // benar disimpan server-side. Client tidak boleh tahu & tidak boleh menimpa.
         await roomManager.markPlayerFinished(
           params.roomCode,
           playerId,
-          finalScore,
+          undefined,
           Math.max(finalQuestionsAnswered, questions.length),
-          finalCorrectAnswers,
+          undefined,
           typeof forcedDurationSeconds === 'number' ? forcedDurationSeconds : undefined
         )
       }
@@ -357,10 +355,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
   }, [
     params.roomCode,
     playerId,
-    score,
     questionsAnswered,
     questions.length,
-    correctAnswers,
     broadcastGameEnded,
     redirectHostToLeaderboard,
   ])
@@ -384,24 +380,26 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
       if (isHost) {
         setGameFinished(true)
-        void finishGameAsHost(
-          score,
-          questionsAnswered,
-          correctAnswers,
-          actualDurationSeconds
-        )
+        void finishGameAsHost(questionsAnswered, actualDurationSeconds)
       } else {
         console.log('[Quiz] Player handling time up — marking finished and redirecting to result page...')
         if (playerId) {
           try {
+            // 🔒 SECURITY: skor tidak dikirim dari client — disimpan server-side
             await roomManager.markPlayerFinished(
               params.roomCode,
               playerId,
-              score,
+              undefined,
               questionsAnswered,
-              correctAnswers,
+              undefined,
               actualDurationSeconds
             )
+            // 🔑 Fallback last-player: jika semua pemain sudah selesai, akhiri game
+            try {
+              await roomManager.maybeFinishGameIfLastPlayer(params.roomCode, playerId)
+            } catch (lastErr) {
+              console.warn('[Quiz] maybeFinishGameIfLastPlayer (time up) error:', lastErr)
+            }
             const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
             const cp = raw ? JSON.parse(raw) : null
             if (typeof window !== "undefined") {
@@ -412,9 +410,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   id: playerId,
                   nickname: cp?.nickname || "",
                   avatar: cp?.avatar || "",
-                  quizScore: score,
+                  quizScore: 0,
                   questionsAnswered: questionsAnswered,
-                  correctAnswers: correctAnswers,
+                  correctAnswers: 0,
                   timeSpent: actualDurationSeconds,
                   joinedAt: cp?.joinedAt || null,
                 })
@@ -434,7 +432,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         router.push(`/host/leaderboard?roomCode=${params.roomCode}`)
       }
     }
-  }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost, playerId, score, questionsAnswered, correctAnswers, room])
+  }, [timeUpHandled, redirecting, params.roomCode, isHost, finishGameAsHost, playerId, questionsAnswered, room])
 
   const timerState = useSynchronizedTimer(room, undefined, handleTimeUp)
   timerStateRef.current = timerState
@@ -463,13 +461,11 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       setIsHost(hostStatus)
       setIsHostDetected(true)
 
-      // Sync questionsAnswered with database or local storage (local storage has priority to prevent rollback on refresh)
+      // Sync questionsAnswered dengan database/localStorage (tanpa skor — skor rahasia server-side)
       if (currentPlayer && !questionsAnsweredInitialized) {
         const localProgress = getQuizProgress(params.roomCode)
 
         const dbQuestionsAnswered = currentPlayer.questionsAnswered || 0
-        const dbQuizScore = currentPlayer.quizScore || 0
-        const dbCorrectAnswers = currentPlayer.correctAnswers || 0
 
         // 🔑 FIX BUG B: Validate that localProgress belongs to the CURRENT session.
         // If localProgress was written by initQuizProgressForSession() for THIS session,
@@ -487,35 +483,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           ? localProgress!.questionsAnswered
           : dbQuestionsAnswered
 
-        const initialScore = trustLocal && localProgress!.quizScore > dbQuizScore
-          ? localProgress!.quizScore
-          : dbQuizScore
+        console.log(`[Quiz] 🔑 Init state — sessionKey: ${currentSessionKey}, localIsCurrentSession: ${localIsCurrentSession}, initialQ: ${initialQuestionsAnswered}`)
 
-        const initialCorrectAnswers = trustLocal && localProgress!.correctAnswers > dbCorrectAnswers
-          ? localProgress!.correctAnswers
-          : dbCorrectAnswers
-
-        console.log(`[Quiz] 🔑 Init state — sessionKey: ${currentSessionKey}, localIsCurrentSession: ${localIsCurrentSession}, initialQ: ${initialQuestionsAnswered}, initialScore: ${initialScore}`)
-
+        // 🔒 SECURITY: skor & jumlah benar TIDAK direstore di client — hanya server yang tahu
         setQuestionsAnswered(initialQuestionsAnswered)
-        setScore(initialScore)
-        setCorrectAnswers(initialCorrectAnswers)
         // FIX: Pastikan currentQuestion tidak pernah negatif
         setCurrentQuestion(Math.min(initialQuestionsAnswered, Math.max(0, questions.length - 1)))
         setQuestionsAnsweredInitialized(true)
-
-        // If local progress is ahead of the database, sync it back to the database immediately
-        if (trustLocal && localProgress && (localProgress.quizScore > dbQuizScore || localProgress.questionsAnswered > dbQuestionsAnswered)) {
-          console.log('[Quiz] Local progress is ahead of DB on mount. Syncing to DB...', localProgress)
-          roomManager.updatePlayerScore(
-            params.roomCode,
-            playerId,
-            initialScore,
-            initialQuestionsAnswered,
-            Math.min(initialQuestionsAnswered, questions.length - 1),
-            initialCorrectAnswers
-          ).catch(err => console.error('[Quiz] Error syncing local progress to DB on mount:', err))
-        }
       }
     }
   }, [room, playerId, questionsInitialized, questionsAnsweredInitialized, questions.length, params.roomCode])
@@ -539,7 +513,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
     updateDbPhase()
 
-    // 2. Broadcast phase to Host
+    // 2. Broadcast phase to Host (tanpa skor — skor hanya muncul saat game selesai)
     broadcastChannel.subscribe((status) => {
       if (status === 'SUBSCRIBED') {
         broadcastChannel.send({
@@ -549,10 +523,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             playerId,
             updateData: {
               nickname: playerData?.nickname,
-              quizScore: score,
               questionsAnswered: questionsAnswered,
               currentQuestion: currentQuestion + 1,
-              correctAnswers: correctAnswers,
               phase: "QUIZ"
             },
             timestamp: Date.now()
@@ -566,13 +538,12 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [playerId, params.roomCode, questionsAnsweredInitialized, playerData])
 
-  // CRITICAL: Real-time sync with session-guard against stale DB data from previous session
+  // CRITICAL: Real-time sync dengan session-guard (HANYA sync questionsAnswered — skor tidak disinkron)
   useEffect(() => {
     if (room && playerId && questionsAnsweredInitialized && questions.length > 0) {
       const currentPlayer = room.players.find((p) => p.id === playerId)
       if (currentPlayer) {
         const dbQuestionsAnswered = currentPlayer.questionsAnswered || 0
-        const dbQuizScore = currentPlayer.quizScore || 0
 
         // 🔑 FIX BUG B: Only apply DB values if they belong to the CURRENT game session.
         // DB still stores values from session 1 when session 2 starts — comparing only
@@ -584,21 +555,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           return
         }
 
-        // Sync jika nilai database berbeda dengan local
-        if (dbQuestionsAnswered !== questionsAnswered || dbQuizScore !== score) {
-          if (dbQuestionsAnswered > questionsAnswered) {
-            setQuestionsAnswered(dbQuestionsAnswered)
-            // FIX: Pastikan currentQuestion tidak pernah negatif
-            setCurrentQuestion(Math.min(dbQuestionsAnswered, Math.max(0, questions.length - 1)))
-          }
-
-          if (dbQuizScore > score) {
-            setScore(dbQuizScore)
-          }
+        // 🔒 SECURITY: skor/benar-salah dari DB tidak disinkron ke client (rahasia server)
+        if (dbQuestionsAnswered > questionsAnswered) {
+          setQuestionsAnswered(dbQuestionsAnswered)
+          // FIX: Pastikan currentQuestion tidak pernah negatif
+          setCurrentQuestion(Math.min(dbQuestionsAnswered, Math.max(0, questions.length - 1)))
         }
       }
     }
-  }, [room, playerId, questionsAnsweredInitialized, questionsAnswered, score, questions.length])
+  }, [room, playerId, questionsAnsweredInitialized, questionsAnswered, questions.length])
 
   // CRITICAL: Sync currentQuestion when questions are loaded
   useEffect(() => {
@@ -624,7 +589,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             localStorage.setItem(`quiz-last-result-${params.roomCode}`, JSON.stringify({
               at: getServerNow(), id: playerId,
               nickname: cp?.nickname || "", avatar: cp?.avatar || "",
-              quizScore: score, questionsAnswered, correctAnswers,
+              // 🔒 SECURITY: skor & jumlah benar tidak disimpan di localStorage
+              quizScore: 0, questionsAnswered, correctAnswers: 0,
               timeSpent: elapsed, joinedAt: cp?.joinedAt || null,
             }))
           }
@@ -765,191 +731,6 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       let quizQuestions: Question[] = []
       let title = ""
 
-      // Helper to map raw questions to local format
-      const mapQuestions = (rawQuestions: any[]) => {
-        // Collect all potential answers for distractors (Pass 1)
-        const allPotentialAnswers = new Set<string>()
-        rawQuestions.forEach((q: any) => {
-          const ans = q.correct_answer || q.correct || q.answer
-          if (ans) allPotentialAnswers.add(String(ans))
-
-          const opts = q.options || q.choices || q.answers
-          if (Array.isArray(opts)) {
-            opts.forEach((o: any) => {
-              if (typeof o === 'object' && o !== null) {
-                // Check for image properties first
-                const imageVal = o.image || o.img || o.imageUrl || o.src || o.url
-                const textVal = o.answer || o.text || o.value || o.label
-
-                if (imageVal && (!textVal || textVal === '.' || textVal.trim() === '')) {
-                  allPotentialAnswers.add(String(imageVal))
-                } else {
-                  if (textVal) allPotentialAnswers.add(String(textVal))
-                }
-              } else {
-                allPotentialAnswers.add(String(o))
-              }
-            })
-          }
-        })
-        const distractorPool = Array.from(allPotentialAnswers)
-
-        return rawQuestions.map((q: any, index) => {
-          // 1. Robust Option Extraction (+ parallel IDs untuk statistik GameForSmart)
-          let rawOptions = q.options || q.choices || q.answers || []
-          let options: (string | { text: string; image?: string })[] = []
-          let optionStatsIds: (string | number)[] = []
-
-          if (Array.isArray(rawOptions)) {
-            for (let i = 0; i < rawOptions.length; i++) {
-              const opt = rawOptions[i]
-              let mapped: string | { text: string; image?: string }
-
-              if (typeof opt === 'object' && opt !== null) {
-                const imageVal = opt.image || opt.img || opt.imageUrl || opt.src || opt.url
-                const textVal = opt.answer || opt.text || opt.value || opt.label || ""
-
-                if (imageVal && textVal && textVal !== '.' && textVal.trim() !== '') {
-                  mapped = { text: String(textVal), image: String(imageVal) }
-                } else if (imageVal && (!textVal || textVal === '.' || textVal.trim() === '')) {
-                  mapped = { text: "", image: String(imageVal) }
-                } else {
-                  mapped = String(textVal || imageVal || "")
-                }
-              } else {
-                mapped = String(opt)
-              }
-
-              if (typeof mapped === 'string' && mapped === '') continue
-
-              const statId = typeof opt === 'object' && opt !== null && opt.id != null ? opt.id : i
-              options.push(mapped)
-              optionStatsIds.push(statId)
-            }
-          }
-
-          // Handle True/False without explicit options
-          if (options.length === 0 && (q.type === 'true_false' || q.question.toLowerCase().includes('true') || q.question.toLowerCase().includes('false'))) {
-            options = ["True", "False"]
-            optionStatsIds = [0, 1]
-          }
-
-          // Check if the question already has valid choices (at least 2 original options)
-          const hasOriginalChoices = options.length >= 2
-
-          // 2. Robust Correct Answer Extraction
-          const rawCorrectAnswer = q.correct_answer || q.correct || q.answer
-          let correctIndex = -1
-
-          if (rawCorrectAnswer !== undefined && rawCorrectAnswer !== null) {
-            const correctStr = String(rawCorrectAnswer).trim()
-            // Helper to get text from option
-            const getOptText = (o: string | { text: string; image?: string }) => {
-              if (typeof o === 'string') return o
-              return o.text || ""
-            }
-
-            // PRIORITY 1: Match correct against raw option IDs (for ID-based quizzes)
-            // e.g. correct:"1" should match the option with id:"1", not the option with text "1"
-            if (Array.isArray(rawOptions)) {
-              correctIndex = rawOptions.findIndex((opt: any) =>
-                typeof opt === 'object' && opt !== null && opt.id != null && String(opt.id).trim() === correctStr
-              )
-            }
-
-            // PRIORITY 2: Match by option text (exact)
-            if (correctIndex === -1) {
-              correctIndex = options.findIndex(opt => getOptText(opt).trim() === correctStr)
-            }
-
-            if (correctIndex === -1) {
-              correctIndex = options.findIndex(opt => getOptText(opt).toLowerCase().trim() === correctStr.toLowerCase())
-            }
-
-            // If not found in transformed options, check original raw objects (in case we used image but answer key is text)
-            if (correctIndex === -1 && Array.isArray(rawOptions)) {
-              correctIndex = rawOptions.findIndex((opt: any) => {
-                if (typeof opt === 'object' && opt !== null) {
-                  const textVal = String(opt.answer || opt.text || opt.value || opt.label || "").trim()
-                  return textVal === correctStr || textVal.toLowerCase() === correctStr.toLowerCase()
-                }
-                return String(opt).trim() === correctStr
-              })
-            }
-
-            if (correctIndex === -1 && !isNaN(Number(rawCorrectAnswer))) {
-              const idx = Number(rawCorrectAnswer)
-              if (idx >= 0 && idx < options.length) {
-                correctIndex = idx
-              }
-            }
-            if (correctIndex === -1) {
-              options.push(correctStr)
-              optionStatsIds.push(correctStr)
-              correctIndex = options.length - 1
-            }
-          } else {
-            if (options.length > 0) correctIndex = 0
-          }
-
-          // 4. Fill missing options from Distractor Pool (only if no original choices are present)
-          if (!hasOriginalChoices && options.length < 4 && distractorPool.length > 0) {
-            let attempts = 0
-            while (options.length < 4 && attempts < 50) {
-              const randomDistractor = distractorPool[Math.floor(Math.random() * distractorPool.length)]
-              if (randomDistractor && !options.includes(randomDistractor)) {
-                options.push(randomDistractor)
-                optionStatsIds.push(`pool:${randomDistractor}`)
-              }
-              attempts++
-            }
-          }
-
-          // 4b. Numeric Distractor Generation (only if no original choices are present)
-          if (!hasOriginalChoices && options.length < 4 && rawCorrectAnswer && !isNaN(Number(rawCorrectAnswer))) {
-            const num = Number(rawCorrectAnswer)
-            const offsets = [-1, 1, -2, 2, -3, 3]
-            for (const offset of offsets) {
-              if (options.length >= 4) break
-              const dist = String(num + offset)
-              if (!options.includes(dist)) {
-                options.push(dist)
-                optionStatsIds.push(`num:${dist}`)
-              }
-            }
-          }
-
-          // 5. Final Fallback
-          if (options.length === 0) {
-            console.warn(`[Quiz] ⚠️ Question ${index + 1} has NO options. Adding placeholders.`)
-            options = ["Option A", "Option B", "Option C", "Option D"]
-            optionStatsIds = ['opt-a', 'opt-b', 'opt-c', 'opt-d']
-            correctIndex = 0
-          }
-
-          while (optionStatsIds.length < options.length) {
-            optionStatsIds.push(`idx:${optionStatsIds.length}`)
-          }
-          if (optionStatsIds.length > options.length) {
-            optionStatsIds = optionStatsIds.slice(0, options.length)
-          }
-
-          const bankQuestionId = q.id ?? q.question_id ?? (index + 1)
-          const numericQuestionId = Number(bankQuestionId)
-
-          return {
-            id: Number.isFinite(numericQuestionId) ? numericQuestionId : index + 1,
-            statsQuestionId: bankQuestionId,
-            optionStatsIds,
-            question: q.question,
-            image: q.image || q.img || q.imageUrl,
-            options: options,
-            correct: correctIndex,
-            explanation: q.explanation
-          }
-        })
-      }
-
       // 1. Prioritas utama: fetch soal via API server-side (/api/quiz/questions)
       //    🔒 SECURITY: API server menghapus correct_answer sebelum kirim ke client
       try {
@@ -1068,18 +849,16 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         const data = JSON.parse(memoryReturn)
 
         // Initialize with local data from memory-return first (Fastest & Guaranteed)
-        // This fixes the issue where score/correctAnswers reset if Supabase fetch is slow or fails
         if (data) {
           console.log('[Quiz] Restoring state from memory-return:', data)
           if (data.resumeQuestion !== undefined) setCurrentQuestion(data.resumeQuestion)
-          if (data.quizScore !== undefined) setScore(data.quizScore)
-          if (data.correctAnswers !== undefined) setCorrectAnswers(data.correctAnswers)
           if (data.questionsAnswered !== undefined) setQuestionsAnswered(data.questionsAnswered)
+          // 🔒 SECURITY: skor & jumlah benar TIDAK direstore di client — hanya server yang tahu
 
           const restored: QuizMemoryProgress = {
             currentQuestion: data.resumeQuestion ?? 0,
-            correctAnswers: data.correctAnswers ?? 0,
-            quizScore: data.quizScore ?? 0,
+            correctAnswers: 0,
+            quizScore: 0,
             questionsAnswered: data.questionsAnswered ?? 0,
             memoryGamesCompleted: data.memoryGamesCompleted ?? 0,
             questionsSinceLastMemory: data.questionsSinceLastMemory ?? 0,
@@ -1089,7 +868,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           saveQuizProgress(params.roomCode, restored)
         }
 
-        // Then try to sync with Supabase for truth (background update)
+        // Then try to sync with Supabase for truth (background update) — HANYA questionsAnswered
         if (playerId) {
           const progressData = await supabaseRoomManager.getPlayerGameProgress(params.roomCode, playerId)
           if (progressData && progressData.game_progress) {
@@ -1101,8 +880,6 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
             // Only overwrite if Supabase has advanced data (prevent rollback)
             if ((progress.questions_answered || 0) >= (data.questionsAnswered || 0)) {
               setCurrentQuestion(progress.current_question || data.resumeQuestion || currentQuestion)
-              setScore(progress.quiz_score || 0)
-              setCorrectAnswers(progress.correct_answers || 0)
               setQuestionsAnswered(progress.questions_answered || 0)
             }
           }
@@ -1149,9 +926,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
   }, [gameStarted, params.roomCode, playerId, isHost, room, questionsAnswered])
 
-  // CRITICAL: Handle answer selection with robust sync
-  // 🔒 SECURITY: Evaluasi benar/salah dilakukan di server melalui /api/quiz/submit-answer.
-  //              Client tidak menyimpan kunci jawaban — hanya menerima { isCorrect, pointsEarned }.
+  // CRITICAL: Handle answer selection
+  // 🔒 SECURITY: Evaluasi benar/salah & penyimpanan skor SEPENUHNYA di server
+  //              (/api/quiz/submit-answer). Client TIDAK menerima isCorrect/pointsEarned,
+  //              TIDAK menampilkan feedback hijau/merah, dan TIDAK menulis skor ke DB.
   const handleAnswerSelect = async (answerIndex: number) => {
     if (selectedAnswer !== null || showResult) return
 
@@ -1171,82 +949,31 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     const statsQuestionId = cq.statsQuestionId ?? cq.id
     const statsAnswerId = cq.optionStatsIds?.[originalIndex] ?? originalIndex
 
-    // 🔒 Evaluasi jawaban di server — client tidak tahu kunci jawaban
-    let isCorrect = false
-    let pointsEarned = 0
-    try {
-      const evalRes = await fetch('/api/quiz/submit-answer', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          roomCode: params.roomCode,
-          playerId,
-          questionId: statsQuestionId,
-          answerIndex: originalIndex, // kirim index dalam urutan ASLI (sebelum shuffle)
-          currentQuestion: currentQuestion + 1,
-        }),
-      })
-      if (evalRes.ok) {
-        const evalData = await evalRes.json()
-        if (evalData.success) {
-          isCorrect = evalData.isCorrect
-          pointsEarned = evalData.pointsEarned
-        }
-      } else {
-        console.warn('[Quiz] ⚠️ /api/quiz/submit-answer returned error:', evalRes.status)
-      }
-    } catch (evalErr) {
-      console.warn('[Quiz] ⚠️ Failed to evaluate answer via server:', evalErr)
-    }
+    // Kirim jawaban ke server — server mengevaluasi & menyimpan skor.
+    // 🔒 Response HANYA { success } — tanpa isCorrect/pointsEarned.
+    const submitPromise = fetch('/api/quiz/submit-answer', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        roomCode: params.roomCode,
+        playerId,
+        questionId: statsQuestionId,
+        answerIndex: originalIndex, // index dalam urutan ASLI (sebelum shuffle)
+        answerId: statsAnswerId,
+        currentQuestion: currentQuestion + 1,
+        nickname: playerData?.nickname,
+        avatar: playerData?.avatar,
+      }),
+    }).then((res) => res.json()).catch((err) => {
+      console.warn('[Quiz] ⚠️ Failed to submit answer via server:', err)
+      return { success: false }
+    })
 
-    // Simpan hasil untuk UI feedback (menggantikan originalIndex === question.correct)
-    setLastAnswerWasCorrect(isCorrect)
-
-    let newScore = score
-    let newCorrectAnswers = correctAnswers
-
-    if (isCorrect) {
-      newCorrectAnswers = correctAnswers + 1
-      setCorrectAnswers(newCorrectAnswers)
-
-      // Hitung skor berbasis persentase (0-100)
-      const totalQuestions = questions.length > 0 ? questions.length : 1
-      newScore = Math.round((newCorrectAnswers / totalQuestions) * 100)
-      setScore(newScore)
-    }
+    // Simpan promise supaya bisa ditunggu sebelum redirect ke result/memory game
+    lastAnswerUpdateRef.current = submitPromise.then(() => true)
 
     const newQuestionsAnswered = questionsAnswered + 1
     setQuestionsAnswered(newQuestionsAnswered)
-
-    // 🔑 FIX: Calculate duration accurately using server-synced clock
-    const gameStartMs = room?.startedAt ? new Date(room.startedAt).getTime() : 0
-    const timeElapsedSeconds = gameStartMs > 0
-      ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
-      : 0
-
-    // 🔑 FIX: Save promise to ref so we can await it before redirecting to result
-    // This prevents the "all answers skipped" bug where redirect fires before Supabase write completes
-    if (playerId && cq) {
-      lastAnswerUpdateRef.current = participantsApi.addAnswer(
-        params.roomCode,
-        playerId,
-        {
-          question_id: statsQuestionId,
-          answer_id: statsAnswerId,
-          is_correct: isCorrect,
-          points_earned: pointsEarned
-        },
-        newScore,
-        currentQuestion + 1,
-        playerData?.nickname || 'Guest',
-        playerData?.avatar || '',
-        timeElapsedSeconds
-      ).catch(err => {
-        console.error('[Quiz] Error saving answer:', err)
-        return false
-      })
-    }
-
 
     const prevProgress = getQuizProgress(params.roomCode) || {
       currentQuestion: 0,
@@ -1261,8 +988,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     const progressData: QuizMemoryProgress = {
       currentQuestion: currentQuestion + 1,
-      correctAnswers: newCorrectAnswers,
-      quizScore: newScore,
+      correctAnswers: 0,
+      quizScore: 0,
       questionsAnswered: newQuestionsAnswered,
       memoryGamesCompleted: prevProgress.memoryGamesCompleted || 0,
       questionsSinceLastMemory: newQuestionsSinceLastMemory,
@@ -1273,8 +1000,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
     // Memory game ke-2 setelah 3 soal (benar/salah tidak masalah)
     if (shouldTriggerMemoryGameAfterAnswers(progressData, newQuestionsAnswered, questions.length)) {
-      // 🔑 FIX: Wait for addAnswer() to complete before redirecting to memory game
-      // Without this, the current answer might not be saved before navigation
+      // Tunggu submit answer selesai sebelum pindah ke memory game
       if (lastAnswerUpdateRef.current) {
         try {
           await lastAnswerUpdateRef.current
@@ -1284,29 +1010,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         }
       }
 
-      if (playerId) {
-        await roomManager.updatePlayerScore(
-          params.roomCode,
-          playerId,
-          newScore,
-          newQuestionsAnswered,
-          currentQuestion + 1,
-          newCorrectAnswers
-        )
-        try {
-          await supabaseRoomManager.updateGameProgress(params.roomCode, playerId, {
-            currentQuestion: progressData.currentQuestion,
-            correctAnswers: progressData.correctAnswers,
-            quizScore: progressData.quizScore,
-            questionsAnswered: progressData.questionsAnswered,
-            phase: "GAME"
-          })
-        } catch (error) {
-          console.error("[Quiz] ❌ Error saving progress to Supabase:", error)
-        }
-      }
-
-      // Broadcast phase update to GAME before redirecting
+      // Broadcast phase update ke GAME (tanpa skor) sebelum redirect
       try {
         const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
         const broadcastChannel = client.channel(`progress-${params.roomCode}`)
@@ -1319,10 +1023,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                 playerId,
                 updateData: {
                   nickname: playerData?.nickname,
-                  quizScore: newScore,
                   questionsAnswered: newQuestionsAnswered,
                   currentQuestion: currentQuestion + 1,
-                  correctAnswers: newCorrectAnswers,
                   phase: "GAME"
                 },
                 timestamp: Date.now()
@@ -1348,99 +1050,43 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       return
     }
 
-    // 🚀 OPTIMIZED: Use queue for normal updates, direct update only for last question
-    if (playerId) {
-      const updateData = {
-        nickname: playerData?.nickname,
-        quizScore: newScore,
-        questionsAnswered: newQuestionsAnswered,
-        currentQuestion: currentQuestion + 1,
-        correctAnswers: newCorrectAnswers,
-        phase: "QUIZ"
-      }
-
-      const isLastQuestion = currentQuestion >= questions.length - 1
-
-      // 🚀 ALWAYS Broadcast progress update for instant UI sync (Cross-Device Realtime via Supabase)
-      try {
-        const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
-        const broadcastChannel = client.channel(`progress-${params.roomCode}`)
-        broadcastChannel.subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            broadcastChannel.send({
-              type: 'broadcast',
-              event: 'progress-update',
-              payload: {
-                playerId,
-                updateData,
-                timestamp: Date.now()
-              }
-            }).catch(e => console.error('[Quiz] Error sending broadcast:', e))
-              .finally(() => {
-                // Don't keep the channel open to avoid connection limits for temporary calls
-                client.removeChannel(broadcastChannel)
-              })
-          }
-        })
-      } catch (e) {
-        console.error('[Quiz] Broadcast fail error:', e)
-      }
-
-      if (isLastQuestion) {
-        // 🔴 CRITICAL: Last question - use direct update with retry for guaranteed sync
-        const attemptUpdate = async (attempt = 1, maxAttempts = 5) => {
-          try {
-            const success = await roomManager.updatePlayerScore(
-              params.roomCode,
+    // Broadcast progress (tanpa skor) — host hanya melihat progress soal, bukan point
+    try {
+      const client = isPlayersSupabaseConfigured() ? supabasePlayers : supabase;
+      const broadcastChannel = client.channel(`progress-${params.roomCode}`)
+      broadcastChannel.subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          broadcastChannel.send({
+            type: 'broadcast',
+            event: 'progress-update',
+            payload: {
               playerId,
-              updateData.quizScore,
-              updateData.questionsAnswered,
-              updateData.currentQuestion,
-              updateData.correctAnswers
-            )
-
-            if (success) {
-              await new Promise(resolve => setTimeout(resolve, 1000))
-              return true
-            } else {
-              throw new Error(`Update failed on attempt ${attempt}`)
+              updateData: {
+                nickname: playerData?.nickname,
+                questionsAnswered: newQuestionsAnswered,
+                currentQuestion: currentQuestion + 1,
+                phase: "QUIZ"
+              },
+              timestamp: Date.now()
             }
-          } catch (error) {
-            console.error(`[Quiz] ❌ Update failed (attempt ${attempt}):`, error)
-
-            if (attempt < maxAttempts) {
-              const delay = Math.pow(2, attempt) * 500
-              await new Promise(resolve => setTimeout(resolve, delay))
-              return attemptUpdate(attempt + 1, maxAttempts)
-            } else {
-              console.error(`[Quiz] 💥 All ${maxAttempts} attempts failed.`)
-              return false
-            }
-          }
+          }).catch(e => console.error('[Quiz] Error sending broadcast:', e))
+            .finally(() => {
+              // Don't keep the channel open to avoid connection limits for temporary calls
+              client.removeChannel(broadcastChannel)
+            })
         }
-
-        await attemptUpdate()
-      } else {
-        // 🚀 REALTIME: Direct update to Supabase B for instant host visibility
-        // No queue - direct database update for 0ms delay
-        roomManager.updatePlayerScore(
-          params.roomCode,
-          playerId,
-          updateData.quizScore,
-          updateData.questionsAnswered,
-          updateData.currentQuestion,
-          updateData.correctAnswers
-        ).catch(err => console.error('[Quiz] Direct score update failed:', err))
-      }
+      })
+    } catch (e) {
+      console.error('[Quiz] Broadcast fail error:', e)
     }
 
-    // Countdown to next question
+    // Countdown ke soal berikutnya
     setCountdownToNext(1)
     const countdownInterval = setInterval(() => {
       setCountdownToNext((prev: number) => {
         if (prev <= 1) {
           clearInterval(countdownInterval)
-          handleNextQuestion(newScore, newQuestionsAnswered, newCorrectAnswers)
+          handleNextQuestion(newQuestionsAnswered)
           return 0
         }
         return prev - 1
@@ -1450,16 +1096,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
   // CRITICAL: Handle next question dengan final sync yang lebih robust
   const handleNextQuestion = async (
-    latestScore: number = score,
-    latestQuestionsAnswered: number = questionsAnswered,
-    latestCorrectAnswers: number = correctAnswers
+    latestQuestionsAnswered: number = questionsAnswered
   ) => {
     if (currentQuestion < questions.length - 1) {
       setCurrentQuestion(currentQuestion + 1)
       setSelectedAnswer(null)
       setShowResult(false)
       setCountdownToNext(0)
-      setLastAnswerWasCorrect(null) // 🔒 Reset hasil evaluasi server untuk soal baru
     } else {
       // CRITICAL: Quiz completed — sync then redirect
       if (redirecting) return
@@ -1481,7 +1124,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           progressChannel.postMessage({
             type: 'progress-update',
             playerId,
-            updateData: { questionsAnswered: latestQuestionsAnswered, quizScore: latestScore },
+            // 🔒 SECURITY: jangan kirim quizScore — skor hanya boleh muncul saat game selesai
+            updateData: { questionsAnswered: latestQuestionsAnswered },
             timestamp: Date.now()
           })
           progressChannel.close()
@@ -1493,7 +1137,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
       if (isHost) {
         console.log("[Quiz] Host completed quiz — finishing game and redirecting to leaderboard")
         broadcastProgress()
-        void finishGameAsHost(latestScore, latestQuestionsAnswered, latestCorrectAnswers, timeElapsedSeconds)
+        void finishGameAsHost(latestQuestionsAnswered, timeElapsedSeconds)
         return
       }
 
@@ -1501,8 +1145,7 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
         if (playerId) {
           console.log("[Quiz] Player completed quiz — waiting for last answer to be saved...")
 
-          // 🔑 FIX: Wait for the last addAnswer() promise to complete BEFORE redirecting, BUT WITH TIMEOUT
-          // This prevents the game from hanging forever if the Supabase request gets stuck
+          // 🔑 FIX: Wait for the last answer submission (server-side persistence) before redirecting
           if (lastAnswerUpdateRef.current) {
             try {
               await Promise.race([
@@ -1517,14 +1160,23 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
           console.log("[Quiz] Player completed quiz — marking as finished")
           await scoreUpdateQueue.flushNow()
+          // 🔒 SECURITY: skor & jumlah benar tidak dikirim dari client — disimpan server-side
           await roomManager.markPlayerFinished(
             params.roomCode,
             playerId,
-            latestScore,
+            undefined,
             Math.max(latestQuestionsAnswered, questions.length),
-            latestCorrectAnswers,
+            undefined,
             timeElapsedSeconds
           )
+          // 🔑 Fallback last-player: jika SEMUA pemain non-host sudah selesai, akhiri game.
+          // Menutup celah ketika monitor host tidak aktif sehingga game 1 pemain
+          // (atau pemain terakhir) tetap berstatus 'finished'.
+          try {
+            await roomManager.maybeFinishGameIfLastPlayer(params.roomCode, playerId)
+          } catch (lastErr) {
+            console.warn('[Quiz] maybeFinishGameIfLastPlayer error:', lastErr)
+          }
           try {
             const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
             const cp = raw ? JSON.parse(raw) : null
@@ -1536,9 +1188,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                   id: playerId,
                   nickname: cp?.nickname || "",
                   avatar: cp?.avatar || "",
-                  quizScore: latestScore,
+                  quizScore: 0,
                   questionsAnswered: latestQuestionsAnswered,
-                  correctAnswers: latestCorrectAnswers,
+                  correctAnswers: 0,
                   timeSpent: timeElapsedSeconds,
                   joinedAt: cp?.joinedAt || null,
                 })
@@ -1741,14 +1393,10 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
 
 
 
-          {/* Timer, Score, and Correct Answers */}
+          {/* Timer & Question progress (tanpa skor — skor rahasia sampai game selesai) */}
           <div className="flex justify-center gap-2 sm:gap-4 mb-4 sm:mb-6">
             <div className="bg-blue-500/20 border-2 border-blue-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2">
               <span className="text-blue-400 font-bold text-[10px] sm:text-sm">{t('lobby.question')} {currentQuestion + 1}/{room?.settings.questionCount || questions.length}</span>
-            </div>
-
-            <div className="bg-yellow-500/20 border-2 border-yellow-500/50 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2">
-              <span className="text-yellow-400 font-bold text-[10px] sm:text-sm">{score}</span>
             </div>
 
             <div className={`${showTimeWarning ? 'bg-red-500/20 border-red-500/50 animate-pulse' : 'bg-green-500/20 border-green-500/50'} border-2 rounded-lg px-2 sm:px-4 py-1 sm:py-2 flex items-center gap-1 sm:gap-2`}>
@@ -1797,21 +1445,15 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {currentShuffled.shuffled.map((option, index) => {
                   const originalIndex = currentShuffled.originalIndices[index]
-                  // 🔒 SECURITY: Tidak ada question.correct di client.
-                  // Gunakan lastAnswerWasCorrect dari response server untuk feedback UI.
+                  // 🔒 SECURITY: feedback benar/salah TIDAK ditampilkan di client —
+                  // client tidak pernah tahu jawaban benar (server hanya kirim { success }).
                   const isSelectedAnswer = index === selectedAnswer
-                  const isCorrectAnswer = isSelectedAnswer && lastAnswerWasCorrect === true
 
                   return (
                     <button
                       key={index}
-                      className={`w-full p-4 text-start rounded-lg border-2 transition-all duration-300 hover:scale-105 ${showResult
-                        ? selectedAnswer === index
-                          ? isCorrectAnswer
-                            ? "bg-green-500/20 border-green-400 text-green-300"
-                            : "bg-red-500/20 border-red-400 text-red-300"
-                          : "bg-white/5 border-white/20 text-white"
-                        : selectedAnswer === index
+                      className={`w-full p-4 text-start rounded-lg border-2 transition-all duration-300 hover:scale-105 ${
+                        isSelectedAnswer
                           ? "bg-blue-500/20 border-blue-400 text-blue-300"
                           : "bg-white/5 border-white/20 text-white hover:bg-white/10"
                         }`}
@@ -1819,15 +1461,9 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
                       disabled={selectedAnswer !== null}
                     >
                       <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded border border-white flex items-center justify-center font-bold text-sm ${showResult
-                          ? selectedAnswer === index
-                            ? isCorrectAnswer
-                              ? "bg-green-400 text-white"
-                              : "bg-red-400 text-white"
-                            : "bg-white/20 text-white"
-                          : selectedAnswer === index
-                            ? "bg-blue-400 text-white"
-                            : "bg-white/20 text-white"
+                        <div className={`w-8 h-8 rounded border border-white flex items-center justify-center font-bold text-sm ${isSelectedAnswer
+                          ? "bg-blue-400 text-white"
+                          : "bg-white/20 text-white"
                           }`}>
                           {String.fromCharCode(65 + index)}
                         </div>

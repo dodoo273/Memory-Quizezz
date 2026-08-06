@@ -55,7 +55,7 @@ class FailedUpdatesManager {
     try {
       const { data, error } = await supabase
         .from('failed_updates')
-        .select('*')
+        .select('id, room_code, player_id, update_type, update_data, attempts, max_attempts, created_at, last_attempt, status')
         .eq('room_code', roomCode)
         .eq('player_id', playerId)
         .eq('status', 'pending')
@@ -80,7 +80,7 @@ class FailedUpdatesManager {
       // Get the failed update
       const { data: failedUpdate, error: getError } = await supabase
         .from('failed_updates')
-        .select('*')
+        .select('id, update_data, attempts, max_attempts')
         .eq('id', updateId)
         .single()
 

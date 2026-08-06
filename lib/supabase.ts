@@ -147,19 +147,18 @@ export const quizApi = {
   },
 
   // Get quiz by ID
+  // 🔒 SECURITY: Kunci jawaban distrip di server (/api/quizzes/[id]).
+  // Browser host/player hanya menerima metadata + soal tanpa kunci.
   async getQuizById(id: string): Promise<Quiz | null> {
-    const { data, error } = await supabase
-      .from('quizzes')
-      .select('id, title, description, category, is_public, created_at, updated_at, language, questions')
-      .eq('id', id)
-      .single()
+    const response = await fetch(`/api/quizzes/${id}`, { cache: 'no-store' })
 
-    if (error) {
-      console.error('Error fetching quiz:', error)
-      throw error
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}))
+      console.error('API error fetching quiz:', body.error || response.status)
+      throw new Error(body.error || `Failed to fetch quiz (${response.status})`)
     }
 
-    return data
+    return (await response.json()) as unknown as Quiz
   },
 
   // Create a new quiz
@@ -167,7 +166,7 @@ export const quizApi = {
     const { data, error } = await supabase
       .from('quizzes')
       .insert(quiz)
-      .select()
+      .select('id, title, description, category, is_public, created_at, updated_at, language, questions')
       .single()
 
     if (error) {
@@ -184,7 +183,7 @@ export const quizApi = {
       .from('quizzes')
       .update(updates)
       .eq('id', id)
-      .select()
+      .select('id, title, description, category, is_public, created_at, updated_at, language, questions')
       .single()
 
     if (error) {

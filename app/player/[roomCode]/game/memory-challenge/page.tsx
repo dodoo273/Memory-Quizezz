@@ -352,9 +352,10 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
     localStorage.setItem(
       `memory-return-${params.roomCode}`,
       JSON.stringify({
-        score: updatedProgress.quizScore || 0,
-        quizScore: updatedProgress.quizScore || 0,
-        correctAnswers: updatedProgress.correctAnswers || 0,
+        // 🔒 SECURITY: skor & jumlah benar TIDAK disimpan di localStorage
+        score: 0,
+        quizScore: 0,
+        correctAnswers: 0,
         questionsAnswered: updatedProgress.questionsAnswered || 0,
         resumeQuestion: updatedProgress.currentQuestion || 0,
         memoryGamesCompleted: updatedProgress.memoryGamesCompleted,
@@ -392,14 +393,25 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
                 ? Math.max(1, Math.floor((getServerNow() - gameStartMs) / 1000))
                 : undefined
 
+              // 🔒 SECURITY: skor & jumlah benar TIDAK dikirim dari client —
+              // skor dihitung & disimpan server-side di /api/quiz/submit-answer.
               await roomManager.markPlayerFinished(
                 params.roomCode,
                 playerId,
-                updatedProgress.quizScore || 0,
+                undefined,
                 questionsAnswered,
-                updatedProgress.correctAnswers || 0,
+                undefined,
                 actualDurationSeconds
               )
+
+              // 🔑 Fallback last-player: jika SEMUA pemain non-host sudah selesai, akhiri game.
+              // Menutup celah ketika monitor host tidak aktif sehingga game 1 pemain
+              // (atau pemain terakhir) tetap berstatus 'finished'.
+              try {
+                await roomManager.maybeFinishGameIfLastPlayer(params.roomCode, playerId)
+              } catch (lastErr) {
+                console.warn('[Memory Challenge] maybeFinishGameIfLastPlayer error:', lastErr)
+              }
 
               const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
               const cp = raw ? JSON.parse(raw) : null
@@ -411,9 +423,9 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
                     id: playerId,
                     nickname: cp?.nickname || "",
                     avatar: cp?.avatar || "",
-                    quizScore: updatedProgress.quizScore || 0,
+                    quizScore: 0,
                     questionsAnswered: questionsAnswered,
-                    correctAnswers: updatedProgress.correctAnswers || 0,
+                    correctAnswers: 0,
                     timeSpent: actualDurationSeconds || 0,
                     joinedAt: cp?.joinedAt || null,
                   })

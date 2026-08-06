@@ -52,6 +52,11 @@ export function useRoom(roomCode: string | null) {
       setLoading(true)
     }
 
+    // Polling state: realtime is the primary source, polling is only a backstop.
+    let disposed = false
+    let lastUpdateAt = Date.now()
+    let pollTimer: ReturnType<typeof setTimeout> | null = null
+
     // Load room immediately — single fetch, subscribe() will NOT double-fetch
     const loadRoom = async () => {
       try {
@@ -115,6 +120,7 @@ export function useRoom(roomCode: string | null) {
             setRoom(updatedRoom)
             roomRef.current = updatedRoom
             setIsConnected(true)
+            lastUpdateAt = Date.now()
           }
         })
       } catch (error) {
@@ -124,10 +130,29 @@ export function useRoom(roomCode: string | null) {
 
     setupSubscription()
 
-    // Failsafe polling — only apply if data has HIGHER progress
-    const pollInterval = setInterval(async () => {
+    // Failsafe polling — realtime is the primary source, polling is a backstop.
+    // While the realtime channel is healthy and recently updated, poll slowly (15s).
+    // Only fall back to fast polling (3s) when the channel is disconnected or stale.
+    const schedulePoll = (delay: number) => {
+      if (disposed) return
+      pollTimer = setTimeout(runPoll, delay)
+    }
+
+    const runPoll = async () => {
+      if (disposed) return
+
+      const realtimeHealthy = roomManager.isChannelConnected()
+      const stale = Date.now() - lastUpdateAt > 10000
+
+      // Realtime is flowing — skip this cycle entirely, just reschedule slowly.
+      if (realtimeHealthy && !stale) {
+        schedulePoll(15000)
+        return
+      }
+
       try {
         const polledRoom = await roomManager.getRoom(roomCode)
+        lastUpdateAt = Date.now()
         const previousRoom = roomRef.current
 
         if (polledRoom) {
@@ -179,7 +204,12 @@ export function useRoom(roomCode: string | null) {
       } catch (err) {
         console.error('[useRoom] Polling error:', err)
       }
-    }, 3000)
+
+      schedulePoll(realtimeHealthy ? 15000 : 3000)
+    }
+
+    // Start with a quick check; subsequent cadence adapts based on realtime health.
+    schedulePoll(3000)
 
     // Listen to visibilitychange to fetch latest data on wake up/foreground
     const handleVisibilityChange = () => {
@@ -190,8 +220,9 @@ export function useRoom(roomCode: string | null) {
     document.addEventListener("visibilitychange", handleVisibilityChange)
 
     return () => {
+      disposed = true
+      if (pollTimer) clearTimeout(pollTimer)
       if (unsubscribe) unsubscribe()
-      clearInterval(pollInterval)
       document.removeEventListener("visibilitychange", handleVisibilityChange)
     }
   }, [roomCode])
