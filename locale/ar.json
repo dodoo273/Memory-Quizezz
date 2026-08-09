@@ -376,7 +376,7 @@
         "time": "الوقت",
         "statistics": "الإحصائيات",
         "podium": "المنصة",
-        "sessionNotFound": "لم يتم العثور على جلسة لرمز اللعبة: {{roomCode}}",
+        "sessionNotFound": "لم يتم العثور على جلسة للرمز: {{roomCode}}",
         "failedToFetchSessionInfo": "فشل في جلب معلومات الجلسة",
         "noRoomCodeAvailable": "لا يوجد رمز غرفة متاح"
     },
@@ -453,7 +453,7 @@
         "secondPlace": "المركز الثاني",
         "thirdPlace": "المركز الثالث",
         "rankPlace": "المركز {{rank}}",
-        "sessionNotFound": "لم يتم العثور على جلسة لرمز اللعبة: {{roomCode}}\n\nتأكد من إكمال اللعبة وحفظ الجلسة.",
+        "sessionNotFound": "لم يتم العثور على جلسة للرمز: {{roomCode}}\n\nتأكد من انتهاء اللعبة وحفظ الإحصائيات.",
         "noRoomCode": "لا يوجد رمز غرفة متاح",
         "loadingResults": "جاري تحميل النتائج...",
         "calculatingScore": "حساب نتيجتك",

@@ -6,9 +6,10 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { supabase } from "@/lib/supabase"
+import { sessionsApi } from "@/lib/supabase-players"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -159,7 +160,6 @@ function LeaderboardHostPageContent() {
                 const code = sessionData.user_data?.roomCode || sessionData.room_code
                 if (code) {
                   setRoomCode(code)
-                  setSessionId(sessionIdStored)
                   setResolvingCode(false)
                   return
                 }
@@ -196,7 +196,6 @@ function LeaderboardHostPageContent() {
             sessionData.user_type === 'host' &&
             (sessionData.user_data?.roomCode === roomCodeFromQuery || sessionData.room_code === roomCodeFromQuery)) {
             verified = true
-            setSessionId(storedSessionId)
           }
         }
 
@@ -210,20 +209,14 @@ function LeaderboardHostPageContent() {
               try {
                 console.log("[Leaderboard] Looking for session with game_pin:", roomCodeFromQuery)
 
-                const { data, error } = await supabase
-                  .from('game_sessions')
-                  .select('id')
-                  .eq('game_pin', roomCodeFromQuery)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle()
+                const sessionB = await sessionsApi.getSession(roomCodeFromQuery)
 
-                console.log("[Leaderboard] Query result:", data, "error:", error)
+                console.log("[Leaderboard] Query result:", sessionB)
 
-                if (data?.id) {
-                  setSessionId(data.id)
-                  localStorage.setItem(`session_${roomCodeFromQuery}`, data.id)
-                  console.log("[Leaderboard] Found session ID:", data.id)
+                if (sessionB?.id) {
+                  setSessionId(sessionB.id)
+                  localStorage.setItem(`session_${roomCodeFromQuery}`, sessionB.id)
+                  console.log("[Leaderboard] Found session ID:", sessionB.id)
                 } else {
                   console.warn("[Leaderboard] No session found for game_pin:", roomCodeFromQuery)
                 }
@@ -452,41 +445,23 @@ function LeaderboardHostPageContent() {
   }
 
   const openStatistics = async () => {
-    console.log("[Stats] Current sessionId:", sessionId)
     console.log("[Stats] Current roomCode:", roomCode)
 
-    if (sessionId) {
-      window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+    if (!roomCode) {
+      alert(t('leaderboard.noRoomCodeAvailable'))
       return
     }
 
-    if (roomCode) {
-      try {
-        console.log("[Stats] Trying to find session with game_pin:", roomCode)
-        const { data, error } = await supabase
-          .from('game_sessions')
-          .select('id')
-          .eq('game_pin', roomCode)
-          .maybeSingle()
+    // 🔥 Selalu resolve session id asli (Supabase B sessions.id), BUKAN game pin
+    const gameSessionId = await resolveGameSessionId(roomCode)
 
-        if (error) {
-          console.error("[Stats] Supabase error:", error)
-        }
-
-        if (data?.id) {
-          console.log("[Stats] Found session ID:", data.id)
-          setSessionId(data.id)
-          window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
-        } else {
-          console.error("[Stats] No session found for game_pin:", roomCode)
-          alert(t('leaderboard.sessionNotFound', { roomCode }))
-        }
-      } catch (err) {
-        console.error("[Stats] Error:", err)
-        alert(t('leaderboard.failedToFetchSessionInfo'))
-      }
+    if (gameSessionId) {
+      console.log("[Stats] ✅ Found game session ID:", gameSessionId)
+      setSessionId(gameSessionId)
+      window.open(`${STATS_BASE_URL}/${gameSessionId}`, '_blank')
     } else {
-      alert(t('leaderboard.noRoomCodeAvailable'))
+      console.error("[Stats] No session found for room:", roomCode)
+      alert(t('leaderboard.sessionNotFound', { roomCode }))
     }
   }
 

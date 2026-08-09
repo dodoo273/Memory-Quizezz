@@ -196,24 +196,14 @@ export async function POST(request: NextRequest) {
       effectiveTotalQuestions > 0 ? Math.round(100 / effectiveTotalQuestions) : 0
     const pointsEarned = isCorrect ? pointsPerQuestion : 0
 
-    // Skor kumulatif: persentase jawaban benar (0-100)
-    const participantForScore = await (async () => {
-      if (!isPlayersSupabaseConfigured()) return null
-      const { data } = await playersClient!
-        .from('participants')
-        .select('correct')
-        .eq('id', playerId)
-        .maybeSingle()
-      return data
-    })().catch(() => null)
-    const previousCorrect = participantForScore?.correct || 0
-    const newCorrectCount = isCorrect ? previousCorrect + 1 : previousCorrect
-    const newScore = effectiveTotalQuestions > 0
-      ? Math.round((newCorrectCount / effectiveTotalQuestions) * 100)
-      : 0
+    // 🔑 FIX BUG 1: Skor kumulatif dihitung di addAnswer berdasarkan `correct` yang FRESH dari DB.
+    // Jangan fetch `correct` terpisah di sini — hasilnya bisa stale (race condition) atau null (error).
+    // addAnswer mengambil correct fresh setelah transaksi locks, lalu menghitung score monotonically.
+    // Score awal dikirim sebagai `undefined` agar addAnswer menghitung sendiri dari DB.
+    const newScore = undefined // addAnswer akan hitung ulang dari nilai correct yang benar
 
     // 6. Persist jawaban & skor DI SERVER — client tidak pernah menerima benar/salah.
-    //    Skor dihitung dan disimpan server-side; pemain hanya melihat angka di akhir game.
+    //    addAnswer menghitung score dari `correct` fresh di DB (monotonic, bebas race condition).
     let persisted = false
     if (isPlayersSupabaseConfigured()) {
       try {
@@ -226,7 +216,7 @@ export async function POST(request: NextRequest) {
             is_correct: isCorrect,
             points_earned: pointsEarned,
           },
-          newScore,
+          newScore,        // undefined → addAnswer hitung score sendiri dari correct fresh
           currentQuestion,
           nickname,
           avatar,

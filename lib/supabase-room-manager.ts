@@ -184,9 +184,22 @@ class SupabaseRoomManager {
       // TIDAK PERNAH dikirim ke browser host.
       let prepareData: any = null
       try {
+        // 🔑 Bawa identitas host ke server (Authorization) agar insert ke
+        // game_sessions (Supabase A) lolos RLS seperti saat dijalankan di browser.
+        let authToken: string | null = null
+        try {
+          const { data: authData } = await supabase.auth.getSession()
+          authToken = authData?.session?.access_token ?? null
+        } catch (authErr) {
+          console.warn('[SupabaseRoomManager] Could not read auth session:', authErr)
+        }
+
         const prepareRes = await fetch('/api/game/prepare-session', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
           body: JSON.stringify({
             roomCode,
             hostId,

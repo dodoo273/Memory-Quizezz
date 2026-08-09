@@ -42,6 +42,11 @@ export async function POST(request: NextRequest) {
     const mainUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
     const mainKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
 
+    // 🔑 Token auth host (dikirim browser via Authorization header) agar RLS
+    // game_sessions (Supabase A) lolos. Tanpa token, fallback ke anon.
+    const authHeader = request.headers.get('authorization')
+    const accessToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null
+
     const playersConfigured = !!(playersUrl && playersKey && !playersUrl.includes('placeholder') && !playersKey.includes('placeholder'))
     const mainConfigured = !!(mainUrl && mainKey && !mainUrl.includes('placeholder') && !mainKey.includes('placeholder'))
 
@@ -57,6 +62,7 @@ export async function POST(request: NextRequest) {
     }) : null
     const mainClient = mainConfigured ? createClient(mainUrl!, mainKey!, {
       auth: { autoRefreshToken: false, persistSession: false },
+      global: accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : undefined,
     }) : null
 
     // 1. Ambil soal quiz di SERVER (raw, tidak pernah ke browser)

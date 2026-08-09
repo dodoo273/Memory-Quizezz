@@ -380,11 +380,12 @@ export const participantsApi = {
             }
 
             const updates: any = {
-                current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
-                correct: correct !== undefined ? correct : current?.correct,
                 finished_at: new Date(nowMs).toISOString(),
                 duration
             }
+
+            if (questionsAnswered !== undefined) updates.current_question = questionsAnswered
+            if (correct !== undefined) updates.correct = correct
 
             // 🔒 SECURITY: Hanya update score jika finalScore diberikan.
             // Skor asli disimpan server-side; client tidak boleh menimpa dengan nilai yang ia tahu.
@@ -506,12 +507,16 @@ export const participantsApi = {
                 question_id: normalizeStatId(answer.question_id as string | number)
             }
 
+            const newCorrectCount = answer.is_correct ? currentCorrect + 1 : currentCorrect
             const updates: any = {
                 answers: [...currentAnswers, newAnswer],
-                correct: answer.is_correct ? currentCorrect + 1 : currentCorrect
+                correct: newCorrectCount
             }
 
-            if (score !== undefined) updates.score = score
+            if (score !== undefined) {
+                // Gunakan score yang dikirim jika ada
+                updates.score = score
+            }
             if (current_question !== undefined) {
                 updates.current_question = current_question
                 
@@ -523,10 +528,10 @@ export const participantsApi = {
                     participant.started_at = updates.started_at // Update local ref for duration calculation if needed
                 }
                 
-                // 🕒 AUTO-FINISH: Detect if this is the final question and mark accordingly
+                // 🔑 FIX BUG 1 + AUTO-FINISH: Fetch session SEKALI untuk hitung score & auto-finish
                 const session = await sessionsApi.getSession(gamePin)
                 const fromSessionQuestions = Array.isArray(session?.current_questions)
-                  ? session.current_questions.length
+                  ? session!.current_questions.length
                   : 0
                 let totalQuestions = fromSessionQuestions
                 const limitRaw = session?.question_limit
@@ -534,6 +539,12 @@ export const participantsApi = {
                   const parsed = parseInt(String(limitRaw), 10)
                   if (!Number.isNaN(parsed) && parsed > 0) totalQuestions = parsed
                 }
+
+                // Hitung score dari correct FRESH (bukan dari pengirim) jika score tidak dikirim
+                if (score === undefined && totalQuestions > 0) {
+                    updates.score = Math.round((newCorrectCount / totalQuestions) * 100)
+                }
+
                 const answeredAfter = Math.max(
                   current_question,
                   (Array.isArray(participant.answers) ? participant.answers.length : 0) + 1

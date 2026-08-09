@@ -1431,3 +1431,268 @@
 [2026-08-06T02:29:46.345Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=60
 [2026-08-06T02:29:47.278Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
 [2026-08-06T02:29:49.113Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T08:59:35.825Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01mhop5d5803we76f1i5","nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","roomCode":"979686","joinedAt":"2026-08-06T08:59:32.895Z"}
+[2026-08-06T08:59:35.857Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}
+[2026-08-06T08:59:35.876Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T08:59:35.895Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T08:59:37.211Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T09:00:24.085Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T09:00:26.506Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"979686","joinedAt":"2026-08-06T09:00:23.975Z"}
+[2026-08-06T09:00:26.553Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-06T09:00:26.590Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-06T09:00:26.623Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-06T09:00:27.717Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-06T09:00:30.594Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T09:00:40.603Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T09:00:40.915Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-06T09:00:42.143Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:00:42.965Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:02.915Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"I'zas Bisma Arya Cetta","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/d8350a3b-793d-4e9d-8ac3-e1a1a070c681.webp","playerId":"01mhop5d5803we76f1i5"}, isStillInRoom: true
+[2026-08-06T09:01:03.412Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:07.994Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:1/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:10.493Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:1/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:11.067Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:13.952Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:21.024Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:22.611Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:23.458Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:43.721Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:45.624Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:46.643Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:0/5 (belum semua selesai)
+[2026-08-06T09:01:47.065Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, I'zas Bisma Arya Cetta:1/5 (belum semua selesai)
+[2026-08-06T09:01:58.318Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:1/5 (belum semua selesai)
+[2026-08-06T09:02:01.993Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-06T09:02:02.023Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-06T09:02:03.025Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:1/5 (belum semua selesai)
+[2026-08-06T09:02:03.087Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:03.102Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=quiz)
+[2026-08-06T09:02:04.018Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:08.868Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:12.184Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:16.579Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:16.927Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:1/5 (belum semua selesai)
+[2026-08-06T09:02:20.349Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:24.837Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:28.231Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:32.273Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:1/5 (belum semua selesai)
+[2026-08-06T09:02:32.569Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:35.307Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:02:35.328Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:36.319Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:38.117Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:02:40.653Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:44.302Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:48.602Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:52.159Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:02:56.892Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:00.286Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:04.590Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:08.568Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:12.860Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:14.608Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:03:16.249Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:20.656Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:24.236Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:28.968Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:32.364Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:36.342Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:03:36.754Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:38.156Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:3/5 (belum semua selesai)
+[2026-08-06T09:03:40.210Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:44.786Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:47.832Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:03:48.147Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:48.411Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:03:50.078Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:2/5 (belum semua selesai)
+[2026-08-06T09:03:50.912Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:3/5 (belum semua selesai)
+[2026-08-06T09:03:50.938Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:52.668Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:56.068Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:56.125Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:56.141Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, I'zas Bisma Arya Cetta:3/5 (belum semua selesai)
+[2026-08-06T09:03:56.166Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=0
+[2026-08-06T09:03:56.243Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-06T09:03:56.260Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-06T09:03:57.341Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-06T09:03:57.363Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=2, score=0
+[2026-08-06T09:03:59.180Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:43:08.471Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"705003","joinedAt":"2026-08-07T03:43:06.568Z"}
+[2026-08-07T03:43:08.500Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-07T03:43:08.526Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:43:08.549Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:43:09.999Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:43:31.781Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:43:39.011Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m0rhsad6fmdhf2q8s9","nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","roomCode":"705003","joinedAt":"2026-08-07T03:43:36.966Z"}
+[2026-08-07T03:43:39.029Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}
+[2026-08-07T03:43:39.047Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:43:39.062Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:43:40.414Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:43:56.775Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:43:56.808Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:44:07.398Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:44:07.624Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:44:10.527Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:44:13.735Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:44:38.005Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:45:07.115Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:45:07.659Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:45:07.722Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T03:45:07.740Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T03:45:07.755Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T03:45:07.768Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T03:45:09.182Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:45:09.194Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=2, score=0
+[2026-08-07T03:45:09.290Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:45:09.309Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=0
+[2026-08-07T03:45:10.201Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:45:10.248Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:46:12.477Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"684347","joinedAt":"2026-08-07T03:46:10.612Z"}
+[2026-08-07T03:46:12.501Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-07T03:46:12.519Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:46:12.535Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:46:13.616Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:46:16.338Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m0rhsad6fmdhf2q8s9","nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","roomCode":"684347","joinedAt":"2026-08-07T03:46:14.155Z"}
+[2026-08-07T03:46:16.369Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}
+[2026-08-07T03:46:16.385Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:46:16.400Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:46:17.364Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:46:32.241Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:46:32.286Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:46:42.392Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:46:42.406Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:46:45.114Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:47:33.061Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:47:34.096Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:47:53.184Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:48:08.650Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:0/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:48:19.795Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:48:19.817Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:1/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:48:25.792Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:48:25.816Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:2/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:48:37.900Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:48:37.910Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:48:40.511Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:03.233Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:3/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:10.964Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:49:10.971Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:4/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:16.241Z] [INFO] [LAPTOP] Reactive kick check: room players count: 2, playerInfo: {"nickname":"aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/bcaf8ad4-bf78-4014-a571-82fdbf5691f8.webp","playerId":"01m0rhsad6fmdhf2q8s9"}, isStillInRoom: true
+[2026-08-07T03:49:16.252Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:19.273Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T03:49:19.290Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T03:49:20.007Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:20.432Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:20.458Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=quiz)
+[2026-08-07T03:49:21.451Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:25.677Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:25.955Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:29.534Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:34.042Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:37.728Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:42.053Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:45.471Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:46.703Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:0/5 (belum semua selesai)
+[2026-08-07T03:49:50.187Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:52.987Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:1/5 (belum semua selesai)
+[2026-08-07T03:49:53.025Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:53.640Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:56.077Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:2/5 (belum semua selesai)
+[2026-08-07T03:49:56.125Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:49:58.244Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:01.297Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:01.322Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:3/5 (belum semua selesai)
+[2026-08-07T03:50:01.525Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:03.699Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:3/5 (belum semua selesai)
+[2026-08-07T03:50:06.215Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:09.457Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:14.001Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:17.651Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:22.012Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:25.569Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:25.968Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:3/5 (belum semua selesai)
+[2026-08-07T03:50:30.133Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:33.523Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:34.136Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:34.169Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=2, total=5, perPlayer=Zenathan Diancora:5/5, aw2qertyuyiuoipewwretyuiopdsgdhfsfsdghjk:4/5 (belum semua selesai)
+[2026-08-07T03:50:38.150Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:41.603Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:42.271Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:44.452Z] [INFO] [LAPTOP] Received game-ended broadcast. Refetching room and ranking...
+[2026-08-07T03:50:44.799Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:44.820Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=100
+[2026-08-07T03:50:44.890Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T03:50:44.905Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T03:50:45.898Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:45.940Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:45.958Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=2, score=100
+[2026-08-07T03:50:46.412Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:50:46.942Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:52:01.026Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"676353","joinedAt":"2026-08-07T03:51:58.859Z"}
+[2026-08-07T03:52:01.050Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-07T03:52:01.070Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:52:01.089Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:52:02.276Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:52:19.450Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:52:30.650Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T03:52:32.662Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T03:52:54.553Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T03:53:23.614Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T03:53:33.008Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:1/5 (belum semua selesai)
+[2026-08-07T03:53:33.925Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:1/5 (belum semua selesai)
+[2026-08-07T03:53:39.521Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:2/5 (belum semua selesai)
+[2026-08-07T03:53:42.091Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:2/5 (belum semua selesai)
+[2026-08-07T03:53:54.815Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T03:54:02.915Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T03:54:04.880Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:4/5 (belum semua selesai)
+[2026-08-07T03:54:07.989Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:4/5 (belum semua selesai)
+[2026-08-07T03:54:08.061Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T03:54:08.088Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T03:54:09.312Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T03:54:09.336Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=60
+[2026-08-07T03:54:10.312Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T05:59:53.196Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T07:05:27.264Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"119566","joinedAt":"2026-08-07T07:05:26.231Z"}
+[2026-08-07T07:05:27.279Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-07T07:05:27.288Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T07:05:27.299Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T07:05:28.789Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T07:05:42.082Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: true
+[2026-08-07T07:05:55.675Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T07:06:13.131Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T07:06:20.844Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:1/5 (belum semua selesai)
+[2026-08-07T07:06:28.273Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:2/5 (belum semua selesai)
+[2026-08-07T07:06:34.868Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T07:06:37.086Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T07:06:50.088Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T07:06:59.294Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:4/5 (belum semua selesai)
+[2026-08-07T07:07:09.281Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T07:07:09.323Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T07:07:10.510Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T07:07:10.560Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=80
+[2026-08-07T07:07:12.381Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T09:12:31.274Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01muritzb40elm5xy2gs","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"317777","joinedAt":"2026-08-07T09:12:28.978Z"}
+[2026-08-07T09:12:31.320Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}
+[2026-08-07T09:12:31.350Z] [INFO] [LAPTOP] Reactive kick check: room players count: 0, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: false
+[2026-08-07T09:12:31.376Z] [INFO] [LAPTOP] Reactive kick check: room players count: 0, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: false
+[2026-08-07T09:12:32.855Z] [INFO] [LAPTOP] Reactive kick check: room players count: 0, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01muritzb40elm5xy2gs"}, isStillInRoom: false
+[2026-08-07T09:12:40.337Z] [ERROR] [LAPTOP] [SAFEGUARD] Self-check: player 01muritzb40elm5xy2gs not found in room 317777 — redirecting
+[2026-08-07T09:13:48.735Z] [INFO] [LAPTOP] restorePlayerInfo local check storedPlayer: {"id":"01m7x6w004a3w71evc6b","nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","roomCode":"519967","joinedAt":"2026-08-07T09:13:46.790Z"}
+[2026-08-07T09:13:48.762Z] [INFO] [LAPTOP] restorePlayerInfo successfully restored from local: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01m7x6w004a3w71evc6b"}
+[2026-08-07T09:13:48.781Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01m7x6w004a3w71evc6b"}, isStillInRoom: true
+[2026-08-07T09:13:48.800Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01m7x6w004a3w71evc6b"}, isStillInRoom: true
+[2026-08-07T09:13:49.750Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01m7x6w004a3w71evc6b"}, isStillInRoom: true
+[2026-08-07T09:14:38.294Z] [INFO] [LAPTOP] Reactive kick check: room players count: 1, playerInfo: {"nickname":"Zenathan Diancora","avatar":"https://supabase-gameforsmart-1.ubigdev.com/storage/v1/object/public/avatars/9c98ad9e-7ffb-4dd7-b3ea-7f5f34cdd4ae.webp","playerId":"01m7x6w004a3w71evc6b"}, isStillInRoom: true
+[2026-08-07T09:14:52.795Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T09:15:17.104Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:0/5 (belum semua selesai)
+[2026-08-07T09:15:26.010Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:1/5 (belum semua selesai)
+[2026-08-07T09:15:41.714Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:1/5 (belum semua selesai)
+[2026-08-07T09:15:46.858Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:2/5 (belum semua selesai)
+[2026-08-07T09:15:49.449Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:2/5 (belum semua selesai)
+[2026-08-07T09:16:09.845Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T09:16:16.802Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:3/5 (belum semua selesai)
+[2026-08-07T09:16:36.047Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:4/5 (belum semua selesai)
+[2026-08-07T09:16:39.167Z] [INFO] [LAPTOP] [Monitor] Auto-finish check: isHost=true, isHostDetected=true, nonHost=1, total=5, perPlayer=Zenathan Diancora:4/5 (belum semua selesai)
+[2026-08-07T09:16:39.285Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-07T09:16:39.308Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-07T09:16:40.382Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-07T09:16:40.409Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=80
+[2026-08-07T09:16:41.477Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false

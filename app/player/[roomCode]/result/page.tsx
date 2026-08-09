@@ -6,10 +6,11 @@ import { useParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
-import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
+import { isPlayersSupabaseConfigured, supabasePlayers, participantsApi } from "@/lib/supabase-players"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -81,7 +82,6 @@ function ResultPageContent() {
 
   const [error, setError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
-  const [sessionId, setSessionId] = useState<string | null>(null)
   const [showHomeTooltip, setShowHomeTooltip] = useState(false)
   const [showStatTooltip, setShowStatTooltip] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
@@ -142,11 +142,6 @@ function ResultPageContent() {
 
             if (sessionData && sessionData.user_type === 'player') {
               player = sessionData.user_data
-              // 🔥 KRUSIAL: Pakai sessionData.id (ULID), BUKAN storedSessionId
-              if (sessionData.id) {
-                setSessionId(sessionData.id)
-                console.log("[ResultPage] Set sessionId to ULID:", sessionData.id)
-              }
 
               // Healer: jika data session belum punya avatar/nickname (misal join via link/QR),
               // fallback ke localStorage currentPlayer yang berisi pilihan avatar & display name
@@ -546,43 +541,72 @@ function ResultPageContent() {
     const start = Date.now()
 
     const waitUntilStatsReady = async (sessionIdToWait: string) => {
+      const usePlayersDb = isPlayersSupabaseConfigured()
       while (Date.now() - start < timeoutMs) {
         try {
-          const { data, error } = await supabase
-            .from('game_sessions')
-            .select('id,status,responses,participants,ended_at')
-            .eq('id', sessionIdToWait)
-            .maybeSingle()
+          if (usePlayersDb) {
+            // 🚀 PRIMARY: poll Supabase B (sessions) — id ULID
+            const { data, error } = await supabasePlayers
+              .from('sessions')
+              .select('id,status,started_at,ended_at')
+              .eq('id', sessionIdToWait)
+              .maybeSingle()
 
-          if (error) {
-            console.warn("[ResultPage] Poll stats ready - supabase error:", error)
-          } else if (data) {
-            const isFinished = data.status === 'finished'
-            if (!isFinished) {
-              await new Promise((res) => setTimeout(res, pollIntervalMs))
-              continue
+            if (error) {
+              console.warn("[ResultPage] Poll stats ready - players db error:", error)
+            } else if (data) {
+              const isFinished = data.status === 'finished'
+              if (!isFinished) {
+                await new Promise((res) => setTimeout(res, pollIntervalMs))
+                continue
+              }
+
+              const participants = await participantsApi.getParticipantsBySessionId(sessionIdToWait)
+              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
+                const answers = Array.isArray(p?.answers) ? p.answers : []
+                return acc + answers.length
+              }, 0)
+
+              if (totalAnswersInParticipants > 0) return true
             }
+          } else {
+            // ⚠️ FALLBACK: poll Supabase A (game_sessions)
+            const { data, error } = await supabase
+              .from('game_sessions')
+              .select('id,status,responses,participants,ended_at')
+              .eq('id', sessionIdToWait)
+              .maybeSingle()
 
-            const responses = Array.isArray(data.responses) ? data.responses : []
-            const participants = Array.isArray(data.participants) ? data.participants : []
+            if (error) {
+              console.warn("[ResultPage] Poll stats ready - supabase error:", error)
+            } else if (data) {
+              const isFinished = data.status === 'finished'
+              if (!isFinished) {
+                await new Promise((res) => setTimeout(res, pollIntervalMs))
+                continue
+              }
 
-            // lebih ketat: dianggap ready jika ada jawaban yang benar-benar tersimpan
-            // (untuk GameForSmart umumnya memakai responses/answers)
-            const totalAnswersInResponses = responses.reduce((acc: number, r: any) => {
-              const answers = Array.isArray(r?.answers) ? r.answers : []
-              return acc + answers.length
-            }, 0)
+              const responses = Array.isArray(data.responses) ? data.responses : []
+              const participants = Array.isArray(data.participants) ? data.participants : []
 
-            const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-              const answers = Array.isArray(p?.answers) ? p.answers : []
-              return acc + answers.length
-            }, 0)
+              // lebih ketat: dianggap ready jika ada jawaban yang benar-benar tersimpan
+              // (untuk GameForSmart umumnya memakai responses/answers)
+              const totalAnswersInResponses = responses.reduce((acc: number, r: any) => {
+                const answers = Array.isArray(r?.answers) ? r.answers : []
+                return acc + answers.length
+              }, 0)
 
-            const hasEnoughAnswers =
-              totalAnswersInResponses > 0 || totalAnswersInParticipants > 0
+              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
+                const answers = Array.isArray(p?.answers) ? p.answers : []
+                return acc + answers.length
+              }, 0)
 
-            // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
-            if (hasEnoughAnswers) return true
+              const hasEnoughAnswers =
+                totalAnswersInResponses > 0 || totalAnswersInParticipants > 0
+
+              // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
+              if (hasEnoughAnswers) return true
+            }
           }
         } catch (e) {
           console.warn("[ResultPage] Poll stats ready exception:", e)
@@ -594,46 +618,23 @@ function ResultPageContent() {
       return false
     }
 
-    // 🔥 PRIORITAS 1: Kalau sessionId sudah ada, tunggu sebentar sampai responses/answers sync (kalau belum siap)
-    if (sessionId) {
-      await waitUntilStatsReady(sessionId)
-      window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+    if (!roomCode) {
+      alert(t('result.noRoomCode'))
       return
     }
 
-    // 🔥 PRIORITAS 2: Query langsung ke database pakai game_pin
-    if (roomCode) {
-      try {
-        console.log("[ResultPage] Querying game_sessions with game_pin:", roomCode)
+    // 🔥 Selalu resolve session id asli (Supabase B sessions.id), BUKAN game pin
+    const gameSessionId = await resolveGameSessionId(roomCode)
 
-        const { data, error } = await supabase
-          .from('game_sessions')
-          .select('id,status')
-          .eq('game_pin', roomCode)
-          .maybeSingle()
-
-        if (error) {
-          console.error("[ResultPage] Supabase error:", error)
-          alert(`${t('common.error')}: ${error.message}`)
-          return
-        }
-
-        if (data?.id) {
-          console.log("[ResultPage] ✅ Found session ID:", data.id)
-          setSessionId(data.id)
-          await waitUntilStatsReady(data.id)
-          window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
-        } else {
-          console.warn("[ResultPage] ❌ No session found for game_pin:", roomCode)
-          alert(t('result.sessionNotFound', { roomCode }))
-        }
-      } catch (err) {
-        console.error("[ResultPage] Error:", err)
-        alert(`${t('common.error')}: ${err}`)
-      }
-    } else {
-      alert(t('result.noRoomCode'))
+    if (!gameSessionId) {
+      console.warn("[ResultPage] ❌ No game session found for room:", roomCode)
+      alert(t('result.sessionNotFound', { roomCode }))
+      return
     }
+
+    console.log("[ResultPage] ✅ Resolved game session ID:", gameSessionId)
+    await waitUntilStatsReady(gameSessionId)
+    window.open(`${STATS_BASE_URL}/${gameSessionId}`, '_blank')
   }
 
   // Auto exit fullscreen when reaching result page (for mobile players)
