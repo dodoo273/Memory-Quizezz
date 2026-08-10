@@ -249,8 +249,6 @@
 //       try {
 //         const queryPromise1 = supabase
 //           .from('profiles')
-//           // Select all columns so we don't break on schema differences (full_name vs fullname, etc.)
-//           .select('*')
 //           .eq('id', user.id)
 //           .maybeSingle()
 
@@ -273,7 +271,6 @@
 //           // Fallback: try with auth_user_id (if table structure uses separate column)
 //           const queryPromise2 = supabase
 //             .from('profiles')
-//             .select('*')
 //             .eq('auth_user_id', user.id)
 //             .maybeSingle()
 

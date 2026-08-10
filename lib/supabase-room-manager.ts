@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from './supabase'
 import { participantsApi, sessionsApi, isPlayersSupabaseConfigured, GameParticipant } from './supabase-players'
-import { getAnsweredQuestionCount } from './player-quiz-progress'
+import { getAnsweredQuestionCount, getTotalQuestions, hasCompletedAllQuizQuestions } from './player-quiz-progress'
 import { getServerNow } from './server-time'
 import { getRandomAvatar } from './avatar-utils'
 
@@ -179,103 +179,47 @@ class SupabaseRoomManager {
 
       const roomCode = this.generateRoomCode()
 
-      // Get quiz detail for quiz_detail JSONB AND questions
-      const { data: quizData } = await supabase
-        .from('quizzes')
-        .select('title, description, category, language, image_url, questions')
-        .eq('id', quizId)
-        .single()
-
-      // Generate looped and randomized questions
-      let sessionQuestions: any[] = []
-      const originalQuestions = quizData?.questions || []
-      const requestedCount = settings.questionCount === 0 ? originalQuestions.length : settings.questionCount
-      const targetCount = Math.min(requestedCount, originalQuestions.length)
-
-      if (originalQuestions.length > 0) {
-        // Helper to shuffle array
-        const shuffle = (array: any[]) => {
-          const newArray = [...array]
-          for (let i = newArray.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [newArray[i], newArray[j]] = [newArray[j], newArray[i]]
-          }
-          return newArray
+      // 🔒 SECURITY: Persiapan sesi (fetch soal, acak subset, simpan ke DB)
+      // dipindahkan ke server (/api/game/prepare-session) agar kunci jawaban
+      // TIDAK PERNAH dikirim ke browser host.
+      let prepareData: any = null
+      try {
+        // 🔑 Bawa identitas host ke server (Authorization) agar insert ke
+        // game_sessions (Supabase A) lolos RLS seperti saat dijalankan di browser.
+        let authToken: string | null = null
+        try {
+          const { data: authData } = await supabase.auth.getSession()
+          authToken = authData?.session?.access_token ?? null
+        } catch (authErr) {
+          console.warn('[SupabaseRoomManager] Could not read auth session:', authErr)
         }
 
-        let currentCount = 0
-        // If target is small, just take random subset
-        if (targetCount <= originalQuestions.length) {
-          sessionQuestions = shuffle(originalQuestions).slice(0, targetCount)
-        } else {
-          // If target is larger, loop and shuffle
-          while (currentCount < targetCount) {
-            const shuffled = shuffle(originalQuestions)
-            const needed = targetCount - currentCount
-            const toAdd = shuffled.slice(0, needed)
-            sessionQuestions = [...sessionQuestions, ...toAdd]
-            currentCount += toAdd.length
-          }
-        }
+        const prepareRes = await fetch('/api/game/prepare-session', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          },
+          body: JSON.stringify({
+            roomCode,
+            hostId,
+            quizId,
+            quizTitle,
+            settings: {
+              questionCount: settings.questionCount,
+              totalTimeLimit: settings.totalTimeLimit,
+              gameMode: settings.gameMode || 'easy',
+            },
+          }),
+        })
+        prepareData = await prepareRes.json()
+      } catch (prepErr) {
+        console.error('[SupabaseRoomManager] Error preparing session:', prepErr)
       }
 
-      // 🚀 SUPABASE B: Create session FIRST for realtime operations
-      let supabaseBSessionId: string | null = null
-      if (isPlayersSupabaseConfigured()) {
-        const normalizedQuestionCount = Math.min(settings.questionCount === 0 ? originalQuestions.length : settings.questionCount, originalQuestions.length)
-        const sessionB = await sessionsApi.createSession({
-          game_pin: roomCode,
-          host_id: hostId,
-          quiz_id: quizId,
-          settings: {
-            questionCount: normalizedQuestionCount,
-            totalTimeLimit: settings.totalTimeLimit
-          },
-          questions: sessionQuestions,
-          difficulty: settings.gameMode
-        })
-
-        if (sessionB) {
-          supabaseBSessionId = sessionB.id
-          console.log('[SupabaseRoomManager] ✅ Session created in Supabase B:', roomCode, 'ID:', supabaseBSessionId)
-        } else {
-          console.warn('[SupabaseRoomManager] ⚠️ Failed to create session in Supabase B, continuing with A only')
-        }
-      }
-
-      // Also create in Supabase A (for historical data / backup)
-      const { data: sessionData, error: sessionError } = await supabase
-        .from('game_sessions')
-        .insert({
-          game_pin: roomCode,
-          host_id: hostId,
-          quiz_id: quizId,
-          quiz_detail: {
-            title: quizTitle,
-            description: quizData?.description || '',
-            category: quizData?.category || '',
-            language: quizData?.language || 'id',
-            image: quizData?.image_url || '',
-            gameMode: settings.gameMode || 'easy'
-          },
-          total_time_minutes: settings.totalTimeLimit,
-          question_limit: settings.questionCount === 0 ? 'all' : settings.questionCount.toString(),
-          status: 'waiting',
-          participants: [],
-          responses: [],
-          current_questions: sessionQuestions,
-          application: 'MemoryQuiz',
-          game_end_mode: 'manual'
-        })
-        .select()
-        .single()
-
-      if (sessionError) {
-        console.error('[SupabaseRoomManager] Error creating game session in Supabase A:', sessionError)
-        // If Supabase B succeeded, we can still continue
-        if (!supabaseBSessionId) {
-          return null
-        }
+      if (!prepareData || !prepareData.success) {
+        console.error('[SupabaseRoomManager] Failed to prepare session:', prepareData?.error || 'unknown error')
+        return null
       }
 
       const room: Room = {
@@ -284,12 +228,12 @@ class SupabaseRoomManager {
         players: [],
         settings,
         status: 'waiting',
-        createdAt: sessionData?.created_at || new Date().toISOString(),
-        startedAt: sessionData?.started_at,
+        createdAt: prepareData.createdAt || new Date().toISOString(),
+        startedAt: prepareData.startedAt || undefined,
         gameStarted: false,
         quizId: quizId,
         quizTitle: quizTitle,
-        questions: sessionQuestions
+        questions: []
       }
 
       return room
@@ -382,7 +326,9 @@ class SupabaseRoomManager {
       countdownDuration: 10,
       quizId: sessionData.quiz_id,
       quizTitle: quizTitle,
-      questions: sessionData.current_questions || [],
+      // 🔒 SECURITY: soal & kunci jawaban TIDAK pernah dikirim ke client.
+      // Player/ host membaca soal via /api/quiz/questions (server-side, sanitized).
+      questions: [],
       competitionId: sessionData.competition_id || undefined,
       allowedUserIds: sessionData.allowed_user_ids || undefined
     }
@@ -478,7 +424,7 @@ class SupabaseRoomManager {
         // Fetch session from B and A in parallel first
         const [sessionFromB, sessionResultA] = await Promise.all([
           isPlayersSupabaseConfigured() ? sessionsApi.getSession(roomCode) : Promise.resolve(null),
-          supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
+          supabase.from('game_sessions').select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, host_id, difficulty, competition_id, allowed_user_ids, participants, quiz_detail').eq('game_pin', roomCode).single()
         ])
 
         sessionB = sessionFromB
@@ -492,7 +438,7 @@ class SupabaseRoomManager {
         console.warn('[SupabaseRoomManager] Error during parallel fetch:', err)
         // If the parallel fetch fails, try to at least get the main session data
         if (!sessionDataA) {
-          const { data } = await supabase.from('game_sessions').select('*').eq('game_pin', roomCode).single()
+          const { data } = await supabase.from('game_sessions').select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, host_id, difficulty, competition_id, allowed_user_ids, participants, quiz_detail').eq('game_pin', roomCode).single()
           sessionDataA = data
         }
       }
@@ -576,7 +522,8 @@ class SupabaseRoomManager {
         countdownDuration: 10,
         quizId: sessionData.quiz_id || undefined,
         quizTitle: quizTitle,
-        questions: sessionData.current_questions || [],
+        // 🔒 SECURITY: soal & kunci jawaban tidak pernah dikirim ke client.
+        questions: [],
         competitionId: sessionData.competition_id || undefined,
         allowedUserIds: sessionData.allowed_user_ids || undefined
       }
@@ -946,8 +893,8 @@ class SupabaseRoomManager {
   async markPlayerFinished(
     roomCode: string,
     playerId: string,
-    quizScore: number,
-    questionsAnswered: number,
+    quizScore?: number,
+    questionsAnswered?: number,
     correctAnswers?: number,
     forcedDurationSeconds?: number
   ): Promise<boolean> {
@@ -967,6 +914,40 @@ class SupabaseRoomManager {
       }
     }
     return this.updatePlayerScore(roomCode, playerId, quizScore, questionsAnswered, undefined, correctAnswers)
+  }
+
+  /**
+   * Fallback "last player finishes": dipanggil dari sisi pemain (non-host) SETELAH
+   * dirinya ditandai selesai. Jika SEMUA pemain non-host sudah menyelesaikan seluruh
+   * soal dan status masih aktif (quiz/memory), langsung selesaikan game.
+   *
+   * - Aman/idempoten: hanya berjalan ketika semua pemain sudah kelar; tidak akan
+   *   menimpa status yang sudah 'finished'.
+   * - Menutup celah di mana monitor host tidak aktif/stale sehingga game 1 pemain
+   *   (atau pemain terakhir) tidak pernah berstatus 'finished'.
+   */
+  async maybeFinishGameIfLastPlayer(roomCode: string, playerId: string): Promise<boolean> {
+    try {
+      const room = await this.getRoom(roomCode)
+      if (!room) return false
+      if (room.status === 'finished') return true
+      if (room.status !== 'quiz' && room.status !== 'memory') return false
+
+      const nonHostPlayers = room.players.filter(p => !p.isHost)
+      if (nonHostPlayers.length === 0) return false
+
+      const allDone = nonHostPlayers.every(p =>
+        hasCompletedAllQuizQuestions(p, room) || !!p.finishedAt
+      )
+      if (!allDone) return false
+
+      console.log(`[SupabaseRoomManager] ✅ Semua pemain selesai (${nonHostPlayers.length}) — pemain ${playerId} mengakhiri game.`)
+      await this.updateGameStatus(roomCode, 'finished')
+      return true
+    } catch (error) {
+      console.warn('[SupabaseRoomManager] maybeFinishGameIfLastPlayer error:', error)
+      return false
+    }
   }
 
   /**

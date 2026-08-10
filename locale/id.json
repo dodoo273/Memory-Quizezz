@@ -369,7 +369,7 @@
     "time": "WAKTU",
     "statistics": "STATISTIK",
     "podium": "PODIUM",
-    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}",
+    "sessionNotFound": "Sesi tidak ditemukan untuk kode: {{roomCode}}",
     "failedToFetchSessionInfo": "Gagal mengambil informasi sesi",
     "noRoomCodeAvailable": "Tidak ada kode room tersedia"
   },
@@ -447,7 +447,7 @@
     "secondPlace": "JUARA 2",
     "thirdPlace": "JUARA 3",
     "rankPlace": "JUARA {{rank}}",
-    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}\n\nPastikan Anda telah menyelesaikan game dan sesi tersimpan.",
+    "sessionNotFound": "Sesi tidak ditemukan untuk kode: {{roomCode}}\n\nPastikan game telah selesai dan statistik tersimpan.",
     "noRoomCode": "Tidak ada kode room tersedia",
     "loadingResults": "MEMUAT HASIL...",
     "calculatingScore": "Menghitung skor Anda",

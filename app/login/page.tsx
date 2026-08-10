@@ -157,6 +157,7 @@ export default function LoginPage() {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: emailToUse,
         password: formData.password,
+        options: { captchaToken: recaptchaToken },
       })
 
       if (error) {

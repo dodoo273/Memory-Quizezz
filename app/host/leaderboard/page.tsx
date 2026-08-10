@@ -6,9 +6,9 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
+import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { supabase } from "@/lib/supabase"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -159,7 +159,6 @@ function LeaderboardHostPageContent() {
                 const code = sessionData.user_data?.roomCode || sessionData.room_code
                 if (code) {
                   setRoomCode(code)
-                  setSessionId(sessionIdStored)
                   setResolvingCode(false)
                   return
                 }
@@ -196,7 +195,6 @@ function LeaderboardHostPageContent() {
             sessionData.user_type === 'host' &&
             (sessionData.user_data?.roomCode === roomCodeFromQuery || sessionData.room_code === roomCodeFromQuery)) {
             verified = true
-            setSessionId(storedSessionId)
           }
         }
 
@@ -210,20 +208,15 @@ function LeaderboardHostPageContent() {
               try {
                 console.log("[Leaderboard] Looking for session with game_pin:", roomCodeFromQuery)
 
-                const { data, error } = await supabase
-                  .from('game_sessions')
-                  .select('id')
-                  .eq('game_pin', roomCodeFromQuery)
-                  .order('created_at', { ascending: false })
-                  .limit(1)
-                  .maybeSingle()
+                // ✅ Warm-up cache dgn session id yg BENAR (Supabase A game_sessions UUID).
+                // JANGAN simpan XID dari sessions (Supabase B) ke cache `session_<room>`,
+                // karena halaman statistik app.gameforsmart.com/stat HANYA membaca
+                // game_sessions (Supabase A) — XID Supabase B menghasilkan halaman kosong.
+                const resolvedSessionId = await resolveGameSessionId(roomCodeFromQuery)
 
-                console.log("[Leaderboard] Query result:", data, "error:", error)
-
-                if (data?.id) {
-                  setSessionId(data.id)
-                  localStorage.setItem(`session_${roomCodeFromQuery}`, data.id)
-                  console.log("[Leaderboard] Found session ID:", data.id)
+                if (resolvedSessionId) {
+                  setSessionId(resolvedSessionId)
+                  console.log("[Leaderboard] Resolved game session ID:", resolvedSessionId)
                 } else {
                   console.warn("[Leaderboard] No session found for game_pin:", roomCodeFromQuery)
                 }
@@ -343,6 +336,27 @@ function LeaderboardHostPageContent() {
     )
   }
 
+  if (room.status !== "finished") {
+    return (
+      <div className="min-h-screen relative overflow-hidden" style={{ background: 'linear-gradient(45deg, #1a1a2e, #16213e, #0f3460, #533483)' }}>
+        <div className="absolute inset-0 opacity-30"><div className="w-full h-full" style={{ backgroundImage: `linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)`, backgroundSize: '20px 20px' }}></div></div>
+        <div className="absolute inset-0 overflow-hidden"><PixelBackgroundElements /></div>
+        <div className="relative z-10 flex items-center justify-center min-h-screen px-4">
+          <div className="text-center w-full max-w-md mx-auto">
+            <div className="relative mb-6 sm:mb-8">
+              <div className="relative w-16 h-16 sm:w-20 sm:h-20 bg-gradient-to-r from-blue-500/50 to-purple-500/50 border-2 border-white/30 rounded-full shadow-2xl flex items-center justify-center mx-auto animate-pulse">
+                <Clock className="w-8 h-8 sm:w-10 sm:h-10 text-blue-200" />
+              </div>
+            </div>
+            {/* 🔒 SECURITY: skor/rank hanya tampil SETELAH game selesai */}
+            <h2 className="text-lg sm:text-xl font-bold text-white mb-2 break-words px-2">{t('leaderboard.gameStillRunning') || 'Game masih berlangsung'}</h2>
+            <p className="text-xs sm:text-sm text-blue-200 break-words px-2">{t('leaderboard.scoresHiddenUntilEnd') || 'Skor & peringkat akan ditampilkan setelah permainan selesai.'}</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   const playersToUse = playersWithCorrectAvatars.length > 0 ? playersWithCorrectAvatars : (room?.players.filter(p => !p.isHost) || [])
   // Helper untuk mendapatkan status skor
   const getScoreStatusColor = (player: Player) => {
@@ -357,23 +371,39 @@ function LeaderboardHostPageContent() {
 
   const champion = sortedPlayers[0]
 
+  // 🔑 RESOLUSI BERLAPIS untuk restart — room bisa kekurangan hostId/quizId/quizTitle
+  // (sesi lama, fetch A transient gagal, dll), jadi fallback ke storage/session.
+  const resolvedHostId =
+    hostId ||
+    (typeof window !== 'undefined'
+      ? (sessionStorage.getItem('currentHostId') || localStorage.getItem('currentHostId') || localStorage.getItem('hostId'))
+      : null)
+  const resolvedQuizId =
+    room.quizId ||
+    (typeof window !== 'undefined'
+      ? (localStorage.getItem('quizId') || localStorage.getItem('selectedQuizId'))
+      : null)
+  const resolvedQuizTitle = room.quizTitle || 'Quiz'
+
   const handleRestart = async () => {
-    if (!room || !hostId || !room.quizId || !room.quizTitle || isRestarting) return
+    if (!room || !resolvedHostId || !resolvedQuizId || isRestarting) return
     setIsRestarting(true)
     try {
+      console.log('[Leaderboard] Restart dengan resolved hostId/quizId/quizTitle:',
+        { hostId: resolvedHostId, quizId: resolvedQuizId, quizTitle: resolvedQuizTitle })
       const validGameMode = (room.settings.gameMode === 'easy' || room.settings.gameMode === 'medium' || room.settings.gameMode === 'hard')
         ? room.settings.gameMode as 'easy' | 'medium' | 'hard'
         : undefined
 
       const newRoom = await roomManager.createRoom(
-        hostId,
+        resolvedHostId,
         {
           questionCount: room.settings.questionCount,
           totalTimeLimit: room.settings.totalTimeLimit,
           gameMode: validGameMode,
         },
-        room.quizId,
-        room.quizTitle
+        resolvedQuizId,
+        resolvedQuizTitle
       )
       if (!newRoom) {
         setIsRestarting(false)
@@ -389,21 +419,21 @@ function LeaderboardHostPageContent() {
           null,
           'host',
           {
-            id: hostId,
+            id: resolvedHostId,
             roomCode: newRoom.code,
-            quizId: room.quizId,
+            quizId: resolvedQuizId,
           },
           newRoom.code
         )
       } catch { }
       try {
-        localStorage.setItem('hostId', hostId)
+        localStorage.setItem('hostId', resolvedHostId)
         localStorage.setItem('roomCode', newRoom.code)
-        localStorage.setItem('quizId', room.quizId)
+        localStorage.setItem('quizId', resolvedQuizId)
         localStorage.setItem('currentHost', JSON.stringify({
-          hostId,
+          hostId: resolvedHostId,
           roomCode: newRoom.code,
-          quizId: room.quizId,
+          quizId: resolvedQuizId,
           isHost: true,
           timestamp: Date.now()
         }))
@@ -415,41 +445,24 @@ function LeaderboardHostPageContent() {
   }
 
   const openStatistics = async () => {
-    console.log("[Stats] Current sessionId:", sessionId)
     console.log("[Stats] Current roomCode:", roomCode)
 
-    if (sessionId) {
-      window.open(`https://app.gameforsmart.com/stat/${sessionId}`, '_blank')
+    if (!roomCode) {
+      alert(t('leaderboard.noRoomCodeAvailable'))
       return
     }
 
-    if (roomCode) {
-      try {
-        console.log("[Stats] Trying to find session with game_pin:", roomCode)
-        const { data, error } = await supabase
-          .from('game_sessions')
-          .select('id')
-          .eq('game_pin', roomCode)
-          .maybeSingle()
+    // 🔥 Resolve session id asli (Supabase A game_sessions UUID) yang menyimpan
+    // quiz_detail/responses untuk halaman statistik — BUKAN game pin, BUKAN XID Supabase B.
+    const gameSessionId = await resolveGameSessionId(roomCode)
 
-        if (error) {
-          console.error("[Stats] Supabase error:", error)
-        }
-
-        if (data?.id) {
-          console.log("[Stats] Found session ID:", data.id)
-          setSessionId(data.id)
-          window.open(`https://app.gameforsmart.com/stat/${data.id}`, '_blank')
-        } else {
-          console.error("[Stats] No session found for game_pin:", roomCode)
-          alert(t('leaderboard.sessionNotFound', { roomCode }))
-        }
-      } catch (err) {
-        console.error("[Stats] Error:", err)
-        alert(t('leaderboard.failedToFetchSessionInfo'))
-      }
+    if (gameSessionId) {
+      console.log("[Stats] ✅ Found game session ID:", gameSessionId)
+      setSessionId(gameSessionId)
+      window.open(`${STATS_BASE_URL}/${gameSessionId}`, '_blank')
     } else {
-      alert(t('leaderboard.noRoomCodeAvailable'))
+      console.error("[Stats] No session found for room:", roomCode)
+      alert(t('leaderboard.sessionNotFound', { roomCode }))
     }
   }
 
@@ -495,7 +508,7 @@ function LeaderboardHostPageContent() {
               onClick={handleRestart}
               onMouseEnter={() => setShowRestartTooltip(true)}
               onMouseLeave={() => setShowRestartTooltip(false)}
-              disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
+              disabled={isRestarting || !resolvedHostId || !resolvedQuizId}
               className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 sm:h-11 sm:w-11 md:h-12 md:w-12"
               style={{
                 background: '#06b6d4',
@@ -578,7 +591,7 @@ function LeaderboardHostPageContent() {
           {/* Restart */}
           <button
             onClick={handleRestart}
-            disabled={isRestarting || !room || !hostId || !room.quizId || !room.quizTitle}
+            disabled={isRestarting || !resolvedHostId || !resolvedQuizId}
             className="w-10 h-10 flex items-center justify-center active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 transition-all"
             style={{
               background: '#06b6d4',

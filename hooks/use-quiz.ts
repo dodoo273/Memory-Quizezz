@@ -127,7 +127,7 @@ export function useQuizzes(options: { enabled?: boolean } = {}) {
           title: q.title,
           description: q.description,
           category: q.category,
-          questions: q.questions.map(qt => {
+          questions: (q.questions || []).map(qt => {
             const options = qt.options.map(opt => typeof opt === 'string' ? opt : opt.text)
             const correctOpt = qt.options[qt.correct]
             const correctAnswer = typeof correctOpt === 'string' ? correctOpt : (correctOpt as any).text
@@ -158,7 +158,7 @@ export function useQuizzes(options: { enabled?: boolean } = {}) {
           title: q.title,
           description: q.description,
           category: q.category,
-          questions: q.questions.map(qt => {
+          questions: (q.questions || []).map(qt => {
             const options = qt.options.map(opt => typeof opt === 'string' ? opt : opt.text)
             const correctOpt = qt.options[qt.correct]
             const correctAnswer = typeof correctOpt === 'string' ? correctOpt : (correctOpt as any).text
@@ -469,7 +469,7 @@ export function transformQuizData(quiz: any): any {
       title: quiz.title,
       description: quiz.description || '',
       category: category,
-      questions: Array.isArray(quiz.questions) ? quiz.questions.map((q: any) => ({
+      questions: Array.isArray(quiz.questions || []) ? quiz.questions.map((q: any) => ({
         id: q.id,
         question: q.question,
         options: q.options || [],

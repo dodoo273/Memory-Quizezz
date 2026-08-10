@@ -36,7 +36,7 @@ export async function GET(
     if (!sessionData) {
       const { data, error: sessionError } = await supabase
         .from('game_sessions')
-        .select('*')
+        .select('countdown_started_at, status')
         .eq('game_pin', roomCode)
         .single()
 
