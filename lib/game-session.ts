@@ -21,15 +21,27 @@ function setCachedGameSessionId(roomCode: string, sessionId: string): void {
   }
 }
 
+// ✅ Hanya id berbentuk UUID (Supabase A game_sessions) yang valid untuk cache statistik.
+// id sessions (Supabase B) berbentuk XID 20 karakter — jika tersimpan di cache (poisoning
+// dari versi lama), halaman statistik tidak akan menemukannya dan tampil kosong.
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+function isValidStatsSessionId(id: string | null): id is string {
+  return !!id && UUID_REGEX.test(id)
+}
+
 export async function resolveGameSessionId(roomCode: string): Promise<string | null> {
   if (!roomCode) return null
 
+  // Cache hanya dipakai bila menyimpan UUID game_sessions (Supabase A).
+  // Cache lama berisi XID sessions (Supabase B) diabaikan dan di-resolve ulang
+  // agar host yang sudah terlanjur "terpoisoning" otomatis pulih (self-healing).
   const cached = getCachedGameSessionId(roomCode)
-  if (cached) return cached
+  if (isValidStatsSessionId(cached)) return cached
 
   try {
-    // 🚀 PRIMARY: resolve dari Supabase A (game_sessions). 
-    // Halaman statistik gameforsmart.com/stat membaca dari Supabase A karena 
+    // 🚀 PRIMARY: resolve dari Supabase A (game_sessions).
+    // Halaman statistik gameforsmart.com/stat membaca dari Supabase A karena
     // di sinilah seluruh historis data, responses, dan quiz_detail (termasuk judul) disimpan.
     const { data: dataA, error: errorA } = await supabase
       .from('game_sessions')
@@ -44,11 +56,13 @@ export async function resolveGameSessionId(roomCode: string): Promise<string | n
       return dataA.id
     }
 
-    // ⚠️ FALLBACK: Supabase B (sessions) bila Supabase A gagal/tidak ada
+    // ⚠️ FALLBACK: Supabase B (sessions) bila Supabase A gagal/tidak ada.
+    // SENGGAJA TIDAK di-cache — id ini (XID) tidak dikenal halaman statistik,
+    // jadi jangan meracuni cache untuk klik berikutnya.
     if (isPlayersSupabaseConfigured()) {
       const sessionB = await sessionsApi.getSession(roomCode)
       if (sessionB?.id) {
-        setCachedGameSessionId(roomCode, sessionB.id)
+        console.warn(`[GameSession] Falling back to players DB (non-cached) for ${roomCode}: ${sessionB.id}`)
         return sessionB.id
       }
     }

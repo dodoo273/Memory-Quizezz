@@ -541,36 +541,16 @@ function ResultPageContent() {
     const start = Date.now()
 
     const waitUntilStatsReady = async (sessionIdToWait: string) => {
-      const usePlayersDb = isPlayersSupabaseConfigured()
+      // Poll DB yang sesuai dengan format id hasil resolve:
+      // UUID → Supabase A (game_sessions) = sumber data halaman statistik (primary).
+      // XID → Supabase B (sessions) = fallback bila Supabase A tidak punya row.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionIdToWait)
+      const pollGameSessions = isUuid || !isPlayersSupabaseConfigured()
+
       while (Date.now() - start < timeoutMs) {
         try {
-          if (usePlayersDb) {
-            // 🚀 PRIMARY: poll Supabase B (sessions) — id ULID
-            const { data, error } = await supabasePlayers
-              .from('sessions')
-              .select('id,status,started_at,ended_at')
-              .eq('id', sessionIdToWait)
-              .maybeSingle()
-
-            if (error) {
-              console.warn("[ResultPage] Poll stats ready - players db error:", error)
-            } else if (data) {
-              const isFinished = data.status === 'finished'
-              if (!isFinished) {
-                await new Promise((res) => setTimeout(res, pollIntervalMs))
-                continue
-              }
-
-              const participants = await participantsApi.getParticipantsBySessionId(sessionIdToWait)
-              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-                const answers = Array.isArray(p?.answers) ? p.answers : []
-                return acc + answers.length
-              }, 0)
-
-              if (totalAnswersInParticipants > 0) return true
-            }
-          } else {
-            // ⚠️ FALLBACK: poll Supabase A (game_sessions)
+          if (pollGameSessions) {
+            // 🚀 PRIMARY: poll Supabase A (game_sessions) — id UUID
             const { data, error } = await supabase
               .from('game_sessions')
               .select('id,status,responses,participants,ended_at')
@@ -607,6 +587,31 @@ function ResultPageContent() {
               // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
               if (hasEnoughAnswers) return true
             }
+          } else {
+            // ⚠️ FALLBACK: poll Supabase B (sessions) — id XID
+            const { data, error } = await supabasePlayers
+              .from('sessions')
+              .select('id,status,started_at,ended_at')
+              .eq('id', sessionIdToWait)
+              .maybeSingle()
+
+            if (error) {
+              console.warn("[ResultPage] Poll stats ready - players db error:", error)
+            } else if (data) {
+              const isFinished = data.status === 'finished'
+              if (!isFinished) {
+                await new Promise((res) => setTimeout(res, pollIntervalMs))
+                continue
+              }
+
+              const participants = await participantsApi.getParticipantsBySessionId(sessionIdToWait)
+              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
+                const answers = Array.isArray(p?.answers) ? p.answers : []
+                return acc + answers.length
+              }, 0)
+
+              if (totalAnswersInParticipants > 0) return true
+            }
           }
         } catch (e) {
           console.warn("[ResultPage] Poll stats ready exception:", e)
@@ -623,7 +628,8 @@ function ResultPageContent() {
       return
     }
 
-    // 🔥 Selalu resolve session id asli (Supabase B sessions.id), BUKAN game pin
+    // 🔥 Resolve session id asli (Supabase A game_sessions UUID) yang menyimpan
+    // quiz_detail/responses untuk halaman statistik — BUKAN game pin, BUKAN XID Supabase B.
     const gameSessionId = await resolveGameSessionId(roomCode)
 
     if (!gameSessionId) {

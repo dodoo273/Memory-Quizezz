@@ -9,7 +9,6 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
 import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { sessionsApi } from "@/lib/supabase-players"
 import { PageCornerLogos } from "@/components/page-corner-logos"
 import { FullscreenButton } from "@/components/FullscreenButton"
 import { PageTitle } from '@/components/PageTitle'
@@ -209,14 +208,15 @@ function LeaderboardHostPageContent() {
               try {
                 console.log("[Leaderboard] Looking for session with game_pin:", roomCodeFromQuery)
 
-                const sessionB = await sessionsApi.getSession(roomCodeFromQuery)
+                // ✅ Warm-up cache dgn session id yg BENAR (Supabase A game_sessions UUID).
+                // JANGAN simpan XID dari sessions (Supabase B) ke cache `session_<room>`,
+                // karena halaman statistik app.gameforsmart.com/stat HANYA membaca
+                // game_sessions (Supabase A) — XID Supabase B menghasilkan halaman kosong.
+                const resolvedSessionId = await resolveGameSessionId(roomCodeFromQuery)
 
-                console.log("[Leaderboard] Query result:", sessionB)
-
-                if (sessionB?.id) {
-                  setSessionId(sessionB.id)
-                  localStorage.setItem(`session_${roomCodeFromQuery}`, sessionB.id)
-                  console.log("[Leaderboard] Found session ID:", sessionB.id)
+                if (resolvedSessionId) {
+                  setSessionId(resolvedSessionId)
+                  console.log("[Leaderboard] Resolved game session ID:", resolvedSessionId)
                 } else {
                   console.warn("[Leaderboard] No session found for game_pin:", roomCodeFromQuery)
                 }
@@ -452,7 +452,8 @@ function LeaderboardHostPageContent() {
       return
     }
 
-    // 🔥 Selalu resolve session id asli (Supabase B sessions.id), BUKAN game pin
+    // 🔥 Resolve session id asli (Supabase A game_sessions UUID) yang menyimpan
+    // quiz_detail/responses untuk halaman statistik — BUKAN game pin, BUKAN XID Supabase B.
     const gameSessionId = await resolveGameSessionId(roomCode)
 
     if (gameSessionId) {
