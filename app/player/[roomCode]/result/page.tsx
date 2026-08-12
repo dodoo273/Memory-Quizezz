@@ -84,6 +84,7 @@ function ResultPageContent() {
   const [retryCount, setRetryCount] = useState(0)
   const [showHomeTooltip, setShowHomeTooltip] = useState(false)
   const [showStatTooltip, setShowStatTooltip] = useState(false)
+  const [isOpeningStats, setIsOpeningStats] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const params = useParams()
   const router = useRouter()
@@ -533,11 +534,13 @@ function ResultPageContent() {
 
   // ✅ Fungsi untuk membuka statistik player - VERSION FIX
   const openPlayerStatistics = async () => {
+    if (isOpeningStats) return
+    setIsOpeningStats(true)
     console.log("[ResultPage] Opening statistics")
     console.log("[ResultPage] roomCode (PIN):", roomCode)
 
-    const timeoutMs = 12_000
-    const pollIntervalMs = 800
+    const timeoutMs = 2_000 // Kurangi timeout maksimal menjadi 2 detik agar terasa lebih instan
+    const pollIntervalMs = 500
     const start = Date.now()
 
     const waitUntilStatsReady = async (sessionIdToWait: string) => {
@@ -566,26 +569,13 @@ function ResultPageContent() {
                 continue
               }
 
+              // Sinkronisasi final pada backend akan mengisi array `responses`.
+              // Jika responses sudah memiliki elemen, berarti sync selesai.
               const responses = Array.isArray(data.responses) ? data.responses : []
-              const participants = Array.isArray(data.participants) ? data.participants : []
-
-              // lebih ketat: dianggap ready jika ada jawaban yang benar-benar tersimpan
-              // (untuk GameForSmart umumnya memakai responses/answers)
-              const totalAnswersInResponses = responses.reduce((acc: number, r: any) => {
-                const answers = Array.isArray(r?.answers) ? r.answers : []
-                return acc + answers.length
-              }, 0)
-
-              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-                const answers = Array.isArray(p?.answers) ? p.answers : []
-                return acc + answers.length
-              }, 0)
-
-              const hasEnoughAnswers =
-                totalAnswersInResponses > 0 || totalAnswersInParticipants > 0
-
-              // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
-              if (hasEnoughAnswers) return true
+              
+              if (responses.length > 0) {
+                return true
+              }
             }
           } else {
             // ⚠️ FALLBACK: poll Supabase B (sessions) — id XID
@@ -599,18 +589,7 @@ function ResultPageContent() {
               console.warn("[ResultPage] Poll stats ready - players db error:", error)
             } else if (data) {
               const isFinished = data.status === 'finished'
-              if (!isFinished) {
-                await new Promise((res) => setTimeout(res, pollIntervalMs))
-                continue
-              }
-
-              const participants = await participantsApi.getParticipantsBySessionId(sessionIdToWait)
-              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-                const answers = Array.isArray(p?.answers) ? p.answers : []
-                return acc + answers.length
-              }, 0)
-
-              if (totalAnswersInParticipants > 0) return true
+              if (isFinished) return true
             }
           }
         } catch (e) {
@@ -635,12 +614,14 @@ function ResultPageContent() {
     if (!gameSessionId) {
       console.warn("[ResultPage] ❌ No game session found for room:", roomCode)
       alert(t('result.sessionNotFound', { roomCode }))
+      setIsOpeningStats(false)
       return
     }
 
     console.log("[ResultPage] ✅ Resolved game session ID:", gameSessionId)
     await waitUntilStatsReady(gameSessionId)
     window.open(`${STATS_BASE_URL}/${gameSessionId}`, '_blank')
+    setIsOpeningStats(false)
   }
 
   // Auto exit fullscreen when reaching result page (for mobile players)
@@ -979,7 +960,7 @@ function ResultPageContent() {
               }}
               onMouseEnter={() => setShowStatTooltip(true)}
               onMouseLeave={() => setShowStatTooltip(false)}
-              disabled={room?.status !== 'finished'}
+              disabled={room?.status !== 'finished' || isOpeningStats}
               className="flex h-8 w-8 items-center justify-center transition-all hover:scale-110 active:translate-x-0.5 active:translate-y-0.5 sm:h-11 sm:w-11 md:h-12 md:w-12 disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
                 background: '#ec4899',
@@ -989,7 +970,11 @@ function ResultPageContent() {
                 imageRendering: 'pixelated',
               }}
             >
-              <BarChart3 className="h-3.5 w-3.5 text-white sm:h-4 sm:w-4 md:h-5 md:w-5" />
+              {isOpeningStats ? (
+                <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 md:w-5 md:h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <BarChart3 className="h-3.5 w-3.5 text-white sm:h-4 sm:w-4 md:h-5 md:w-5" />
+              )}
             </button>
             {showStatTooltip && (
               <div className="absolute right-full mr-2 sm:mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap">

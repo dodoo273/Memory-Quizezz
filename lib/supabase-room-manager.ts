@@ -454,11 +454,25 @@ class SupabaseRoomManager {
 
       // 1. Process players from Supabase B (Realtime DB) - Primary Source
       if (playersFromB && playersFromB.length > 0) {
+        // Retrieve cached room to preserve volatile properties like phase
+        const cachedRoom = this.lastRoomData.get(roomCode)
+        
         playersFromB.forEach((p: GameParticipant) => {
           // Deduplication MUST use stable player id (NOT nickname)
           const key = p.id
           if (!key) return
-          playerMap.set(key, this._convertParticipantToPlayer(p))
+          
+          const playerObj = this._convertParticipantToPlayer(p)
+          
+          // Preserve phase from cache if available and not present in DB
+          if (cachedRoom && cachedRoom.players) {
+            const cachedPlayer = cachedRoom.players.find(cp => cp.id === key)
+            if (cachedPlayer && cachedPlayer.phase && !playerObj.phase) {
+              playerObj.phase = cachedPlayer.phase
+            }
+          }
+          
+          playerMap.set(key, playerObj)
         })
       }
 
@@ -472,6 +486,15 @@ class SupabaseRoomManager {
             const answerCount = Array.isArray(p.answers) ? p.answers.length : 0
             const questionsAnswered = Math.max(answerCount, p.questions_answered ?? p.current_question ?? 0)
 
+            const cachedRoom = this.lastRoomData.get(roomCode)
+            let preservedPhase = p.phase || undefined
+            if (cachedRoom && cachedRoom.players && !preservedPhase) {
+              const cachedPlayer = cachedRoom.players.find(cp => cp.id === key)
+              if (cachedPlayer && cachedPlayer.phase) {
+                preservedPhase = cachedPlayer.phase
+              }
+            }
+
             playerMap.set(key, {
               id: p.id || '',
               user_id: p.user_id || null,
@@ -483,7 +506,7 @@ class SupabaseRoomManager {
               quizScore: p.score || p.quiz_score || 0,
               questionsAnswered,
               memoryScore: p.memory_score || 0,
-              phase: p.phase || undefined
+              phase: preservedPhase
             })
           }
         })
