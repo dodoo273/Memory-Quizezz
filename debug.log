@@ -1869,3 +1869,8 @@
 [2026-08-11T08:39:09.830Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
 [2026-08-11T08:39:09.849Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=20
 [2026-08-11T08:39:09.971Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-11T09:05:21.014Z] [INFO] [LAPTOP] [ResultPage] State updated: room=false, playerRanking=false, loading=true
+[2026-08-11T09:05:21.041Z] [INFO] [LAPTOP] [ResultPage] Polling backstop aktif (status=null)
+[2026-08-11T09:05:21.304Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false
+[2026-08-11T09:05:21.382Z] [INFO] [LAPTOP] [ResultPage] ✅ Game finished terdeteksi — rank=1, score=20
+[2026-08-11T09:05:21.489Z] [INFO] [LAPTOP] [ResultPage] State updated: room=true, playerRanking=true, loading=false

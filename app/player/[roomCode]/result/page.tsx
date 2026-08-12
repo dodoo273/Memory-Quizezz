@@ -539,8 +539,8 @@ function ResultPageContent() {
     console.log("[ResultPage] Opening statistics")
     console.log("[ResultPage] roomCode (PIN):", roomCode)
 
-    const timeoutMs = 12_000
-    const pollIntervalMs = 800
+    const timeoutMs = 2_000 // Kurangi timeout maksimal menjadi 2 detik agar terasa lebih instan
+    const pollIntervalMs = 500
     const start = Date.now()
 
     const waitUntilStatsReady = async (sessionIdToWait: string) => {
@@ -569,26 +569,13 @@ function ResultPageContent() {
                 continue
               }
 
+              // Sinkronisasi final pada backend akan mengisi array `responses`.
+              // Jika responses sudah memiliki elemen, berarti sync selesai.
               const responses = Array.isArray(data.responses) ? data.responses : []
-              const participants = Array.isArray(data.participants) ? data.participants : []
-
-              // lebih ketat: dianggap ready jika ada jawaban yang benar-benar tersimpan
-              // (untuk GameForSmart umumnya memakai responses/answers)
-              const totalAnswersInResponses = responses.reduce((acc: number, r: any) => {
-                const answers = Array.isArray(r?.answers) ? r.answers : []
-                return acc + answers.length
-              }, 0)
-
-              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-                const answers = Array.isArray(p?.answers) ? p.answers : []
-                return acc + answers.length
-              }, 0)
-
-              const hasEnoughAnswers =
-                totalAnswersInResponses > 0 || totalAnswersInParticipants > 0
-
-              // jika ended_at sudah ada tapi answers belum masuk, lanjut poll
-              if (hasEnoughAnswers) return true
+              
+              if (responses.length > 0) {
+                return true
+              }
             }
           } else {
             // ⚠️ FALLBACK: poll Supabase B (sessions) — id XID
@@ -602,18 +589,7 @@ function ResultPageContent() {
               console.warn("[ResultPage] Poll stats ready - players db error:", error)
             } else if (data) {
               const isFinished = data.status === 'finished'
-              if (!isFinished) {
-                await new Promise((res) => setTimeout(res, pollIntervalMs))
-                continue
-              }
-
-              const participants = await participantsApi.getParticipantsBySessionId(sessionIdToWait)
-              const totalAnswersInParticipants = participants.reduce((acc: number, p: any) => {
-                const answers = Array.isArray(p?.answers) ? p.answers : []
-                return acc + answers.length
-              }, 0)
-
-              if (totalAnswersInParticipants > 0) return true
+              if (isFinished) return true
             }
           }
         } catch (e) {
