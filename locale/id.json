@@ -509,5 +509,13 @@
       "sync_failed": "Sinkronisasi sesi gagal: {{error}}",
       "session_already_finished": "Sesi permainan '{{code}}' sudah selesai."
     }
+  },
+  "notFound": {
+    "badge": "ERROR 404",
+    "title": "Kartu Tidak Ditemukan!",
+    "description": "Ups! Kartu lokasi yang kamu cari sepertinya terbalik atau hilang dari dek permainan.",
+    "backHome": "Kembali ke Beranda",
+    "joinGame": "Gabung Game",
+    "goBack": "Halaman Sebelumnya"
   }
 }
