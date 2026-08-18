@@ -567,6 +567,23 @@ class SupabaseRoomManager {
 
   async joinRoom(roomCode: string, player: Omit<Player, "id" | "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
     try {
+      // 🚀 SERVER-SIDE API CALL FIRST: Reliable join with Service Role privilege
+      try {
+        const apiRes = await fetch(`/api/rooms/${roomCode}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player, userId })
+        })
+        const apiData = await apiRes.json()
+        if (apiRes.ok && apiData.success) {
+          console.log(`[SupabaseRoomManager] 🚀 Server-side join successful for ${player.nickname}`)
+          await this.getRoom(roomCode)
+          return true
+        }
+      } catch (apiErr) {
+        console.warn('[SupabaseRoomManager] Server-side join API call failed, using client fallback:', apiErr)
+      }
+
       if (!isSupabaseConfigured() && !isPlayersSupabaseConfigured()) return false
 
       let sessionStatus: string = ''
@@ -730,6 +747,23 @@ class SupabaseRoomManager {
 
   async rejoinRoom(roomCode: string, player: Omit<Player, "joinedAt" | "isReady" | "isHost">, userId?: string): Promise<boolean> {
     try {
+      // 🚀 SERVER-SIDE API CALL FIRST: Reliable rejoin with Service Role privilege
+      try {
+        const apiRes = await fetch(`/api/rooms/${roomCode}/join`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ player, userId })
+        })
+        const apiData = await apiRes.json()
+        if (apiRes.ok && apiData.success) {
+          console.log(`[SupabaseRoomManager] 🚀 Server-side rejoin successful for ${player.nickname}`)
+          await this.getRoom(roomCode)
+          return true
+        }
+      } catch (apiErr) {
+        console.warn('[SupabaseRoomManager] Server-side rejoin API call failed, using client fallback:', apiErr)
+      }
+
       const { data: sessionData, error: sessionError } = await supabase
         .from('game_sessions')
         .select('participants')
