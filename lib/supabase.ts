@@ -1,61 +1,47 @@
 import { createBrowserClient } from "@supabase/ssr";
 
-const getEnv = (key: string): string => {
-  if (typeof window !== 'undefined') {
-    return (window as any).__ENV?.[key] || process.env[key] || '';
-  }
-  return process.env[key] || '';
-};
-
 function createGFSClient() {
-    const isProd = typeof window !== "undefined" && window.location.hostname.endsWith("gameforsmart.com");
+  const isProd = typeof window !== "undefined" && window.location.hostname.endsWith("gameforsmart.com");
 
-    const url = getEnv('NEXT_PUBLIC_SUPABASE_URL');
-    const anonKey = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY');
-
-    return createBrowserClient(
-        url || 'https://placeholder.supabase.co',
-        anonKey || 'placeholder-key',
-        {
-            cookieOptions: {
-                domain: isProd ? ".gameforsmart.com" : undefined,
-                path: "/",
-                sameSite: "lax",
-                secure: isProd,
-            },
-            auth: {
-                autoRefreshToken: false,
-            }
-        }
-    );
+  return createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookieOptions: {
+        domain: isProd ? ".gameforsmart.com" : undefined,
+        path: "/",
+        sameSite: "lax",
+        secure: isProd,
+      },
+      auth: {
+        autoRefreshToken: false,
+      }
+    }
+  );
 }
 
 export const supabase = createGFSClient();
 
-const supabaseUrl = getEnv('NEXT_PUBLIC_SUPABASE_URL') || 'https://placeholder.supabase.co'
-const supabaseAnonKey = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') || 'placeholder-key'
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
+const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
 
 // Helper function to check if Supabase is properly configured
 export const isSupabaseConfigured = () => {
-  const url = getEnv('NEXT_PUBLIC_SUPABASE_URL')
-  const key = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
-  const hasUrl = !!url
-  const hasKey = !!key
-  const isValidUrl = hasUrl && !url.includes('placeholder')
-  const isValidKey = hasKey && !key.includes('placeholder')
+  const hasUrl = !!process.env.NEXT_PUBLIC_SUPABASE_URL
+  const hasKey = !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  const isValidUrl = hasUrl && !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('placeholder')
+  const isValidKey = hasKey && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('placeholder')
 
   return isValidUrl && isValidKey
 }
 
 // Helper function to get configuration status for debugging
 export const getSupabaseConfigStatus = () => {
-  const url = getEnv('NEXT_PUBLIC_SUPABASE_URL')
-  const key = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
   return {
-    hasUrl: !!url,
-    hasKey: !!key,
-    urlValue: url || 'NOT_SET',
-    keyValue: key ? 'SET' : 'NOT_SET',
+    hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+    hasKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    urlValue: process.env.NEXT_PUBLIC_SUPABASE_URL || 'NOT_SET',
+    keyValue: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'SET' : 'NOT_SET',
     isConfigured: isSupabaseConfigured(),
     isUsingPlaceholder: supabaseUrl.includes('placeholder') || supabaseAnonKey.includes('placeholder')
   }
@@ -140,20 +126,22 @@ export const quizApi = {
 
 
 
-      const response = await fetch('/api/quizzes/proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getQuizzes' })
-      })
-      
-      const { data, error } = await response.json()
+      // Fetch semua quiz, kemudian filter di client side untuk quiz public
+      const { data, error } = await supabase
+        .from('quizzes')
+        .select('*')
+        .order('created_at', { ascending: false })
 
       if (error) {
-        console.error('API error fetching quizzes:', error)
-        throw new Error(`API error: ${error}.`)
+        console.error('Supabase error fetching quizzes:', error)
+        throw new Error(`Database error: ${error.message}. Please check your Supabase project settings and database permissions.`)
       }
 
-      return data as unknown as Quiz[]
+      // Filter hanya quiz yang public
+      const publicQuizzes = (data || []).filter(isQuizPublic)
+
+
+      return publicQuizzes
     } catch (err) {
       console.error('Error in getQuizzes:', err)
       throw err
@@ -161,18 +149,19 @@ export const quizApi = {
   },
 
   // Get quiz by ID
-  // 🔒 SECURITY: Kunci jawaban distrip di server (/api/quizzes/[id]).
-  // Browser host/player hanya menerima metadata + soal tanpa kunci.
   async getQuizById(id: string): Promise<Quiz | null> {
-    const response = await fetch(`/api/quizzes/${id}`, { cache: 'no-store' })
+    const { data, error } = await supabase
+      .from('quizzes')
+      .select('*')
+      .eq('id', id)
+      .single()
 
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({}))
-      console.error('API error fetching quiz:', body.error || response.status)
-      throw new Error(body.error || `Failed to fetch quiz (${response.status})`)
+    if (error) {
+      console.error('Error fetching quiz:', error)
+      throw error
     }
 
-    return (await response.json()) as unknown as Quiz
+    return data
   },
 
   // Create a new quiz
@@ -180,7 +169,7 @@ export const quizApi = {
     const { data, error } = await supabase
       .from('quizzes')
       .insert(quiz)
-      .select('id, title, description, category, is_public, created_at, updated_at, language, questions')
+      .select()
       .single()
 
     if (error) {
@@ -197,7 +186,7 @@ export const quizApi = {
       .from('quizzes')
       .update(updates)
       .eq('id', id)
-      .select('id, title, description, category, is_public, created_at, updated_at, language, questions')
+      .select()
       .single()
 
     if (error) {
@@ -282,59 +271,59 @@ export const quizApi = {
 
   // Search quizzes
   async searchQuizzes(query: string): Promise<Quiz[]> {
-    const response = await fetch('/api/quizzes/proxy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'searchQuizzes', payload: { query } })
-    })
-    
-    const { data, error } = await response.json()
+    const { data, error } = await supabase
+      .from('quizzes')
+      .select('*')
+      .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
+      .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('API error searching quizzes:', error)
-      throw new Error(`API error: ${error}.`)
+      console.error('Error searching quizzes:', error)
+      throw error
     }
 
-    return data as unknown as Quiz[]
+    // Filter hanya quiz yang public
+    const publicQuizzes = (data || []).filter(isQuizPublic)
+
+    return publicQuizzes
   },
 
   // Get quizzes by category
   async getQuizzesByCategory(category: string): Promise<Quiz[]> {
-    const response = await fetch('/api/quizzes/proxy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'getQuizzesByCategory', payload: { category } })
-    })
-    
-    const { data, error } = await response.json()
+    const { data, error } = await supabase
+      .from('quizzes')
+      .select('*')
+      .eq('category', category)
+      .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('API error fetching quizzes by category:', error)
-      throw new Error(`API error: ${error}.`)
+      console.error('Error fetching quizzes by category:', error)
+      throw error
     }
 
-    return data as unknown as Quiz[]
+    // Filter hanya quiz yang public
+    const publicQuizzes = (data || []).filter(isQuizPublic)
+
+    return publicQuizzes
   },
 
   // Get quizzes created by a specific user (including private ones)
   async getQuizzesByCreator(creatorId: string): Promise<Quiz[]> {
-    const response = await fetch('/api/quizzes/proxy', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'getQuizzesByCreator', payload: { creatorId } })
-    })
-    
-    const { data, error } = await response.json()
+    const { data, error } = await supabase
+      .from('quizzes')
+      .select('*')
+      .eq('creator_id', creatorId)
+      .order('created_at', { ascending: false })
 
     if (error) {
-      console.error('API error fetching quizzes by creator:', error)
-      throw new Error(`API error: ${error}.`)
+      console.error('Error fetching quizzes by creator:', error)
+      throw error
     }
 
-    return data as unknown as Quiz[]
+    return data || []
   },
 
-  // Get quizzes with server-side offset-based pagination dicoba 
+  // Get quizzes with server-side offset-based pagination
   async getQuizzesPaginated(options: {
     page: number
     limit: number
@@ -352,23 +341,58 @@ export const quizApi = {
 
       const { page, limit, category, searchQuery, language } = options
 
-      const response = await fetch('/api/quizzes/proxy', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'getQuizzesPaginated', payload: options })
-      })
-      
-      const { data, error } = await response.json()
+      // First, fetch ALL quizzes matching filters to get accurate public count
+      // Then slice for pagination. This ensures accurate pagination for public quizzes.
 
-      if (error) {
-        console.error('API error fetching paginated quizzes:', error)
-        throw new Error(`API error: ${error}.`)
+      // Build query for all data (we'll filter and paginate client-side for accuracy)
+      let dataQuery = supabase
+        .from('quizzes')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      // Apply category filter (server-side)
+      if (category && category !== 'all') {
+        dataQuery = dataQuery.ilike('category', category)
       }
 
+      // Apply search filter (server-side)
+      if (searchQuery && searchQuery.trim() !== '') {
+        const searchTerm = `%${searchQuery.trim()}%`
+        dataQuery = dataQuery.or(`title.ilike.${searchTerm},description.ilike.${searchTerm}`)
+      }
+
+      // Execute query
+      const dataResult = await dataQuery
+
+      if (dataResult.error) {
+        console.error('Error fetching paginated quizzes:', dataResult.error)
+        throw dataResult.error
+      }
+
+      // Filter public quizzes FIRST to get accurate count
+      let allFilteredQuizzes = (dataResult.data || []).filter(isQuizPublic)
+
+      // Apply language filter (client-side for precise matching)
+      if (language && language !== 'all') {
+        const filterLang = language.toLowerCase()
+        allFilteredQuizzes = allFilteredQuizzes.filter(quiz => {
+          const quizLang = (quiz.language || '').toLowerCase()
+          return quizLang === filterLang || quizLang.startsWith(filterLang) || filterLang.startsWith(quizLang)
+        })
+      }
+
+      // Calculate accurate pagination based on filtered quizzes
+      const totalCount = allFilteredQuizzes.length
+      const totalPages = Math.ceil(totalCount / limit)
+
+      // Apply client-side pagination on filtered quizzes
+      const offset = (page - 1) * limit
+      const paginatedQuizzes = allFilteredQuizzes.slice(offset, offset + limit)
+
       return {
-        quizzes: data.quizzes as unknown as Quiz[],
-        totalCount: data.totalCount,
-        totalPages: data.totalPages
+        quizzes: paginatedQuizzes,
+        totalCount,
+        totalPages
       }
     } catch (err) {
       console.error('Error in getQuizzesPaginated:', err)

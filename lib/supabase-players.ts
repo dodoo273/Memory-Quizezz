@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
+import { supabase, isSupabaseConfigured } from './supabase'
 import { getServerNow } from './server-time'
 import { getRandomAvatar } from './avatar-utils'
 
@@ -10,16 +11,9 @@ import { getRandomAvatar } from './avatar-utils'
  * - Enables parallel updates (no JSONB bottleneck)
  */
 
-const getEnv = (key: string): string => {
-  if (typeof window !== 'undefined') {
-    return (window as any).__ENV?.[key] || process.env[key] || '';
-  }
-  return process.env[key] || '';
-};
-
 // Use placeholder values to prevent build errors - actual values from env
-const supabasePlayersUrl = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_URL') || 'https://placeholder.supabase.co'
-const supabasePlayersAnonKey = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY') || 'placeholder-key'
+const supabasePlayersUrl = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL || 'https://placeholder.supabase.co'
+const supabasePlayersAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY || 'placeholder-key'
 
 // Create client for Players database (will only be used if properly configured)
 export const supabasePlayers: SupabaseClient = createClient(supabasePlayersUrl, supabasePlayersAnonKey, {
@@ -32,12 +26,10 @@ export const supabasePlayers: SupabaseClient = createClient(supabasePlayersUrl, 
 
 // Helper function to check if Players Supabase is properly configured
 export const isPlayersSupabaseConfigured = () => {
-    const url = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_URL')
-    const key = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY')
-    const hasUrl = !!url
-    const hasKey = !!key
-    const isValidUrl = hasUrl && !url.includes('placeholder')
-    const isValidKey = hasKey && !key.includes('placeholder')
+    const hasUrl = !!process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL
+    const hasKey = !!process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
+    const isValidUrl = hasUrl && !process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL?.includes('placeholder')
+    const isValidKey = hasKey && !process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY?.includes('placeholder')
     const result = isValidUrl && isValidKey
 
     return result
@@ -160,7 +152,7 @@ export const participantsApi = {
                 }, {
                     onConflict: 'id'
                 })
-                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
+                .select()
                 .single()
 
             if (error) {
@@ -197,7 +189,7 @@ export const participantsApi = {
         try {
             const { data, error } = await supabasePlayers
                 .from('participants')
-                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
+                .select('*')
                 .eq('session_id', sessionId)
                 .order('joined_at', { ascending: true })
 
@@ -220,7 +212,7 @@ export const participantsApi = {
         try {
             const { data, error } = await supabasePlayers
                 .from('participants')
-                .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
+                .select('*')
                 .eq('id', playerId)
                 .single()
 
@@ -283,13 +275,7 @@ export const participantsApi = {
         correct?: number
     ): Promise<boolean> {
         try {
-            // Fetch only the columns needed for the monotonic max merge instead of
-            // the full row (the answers array can be large), cutting payload + latency.
-            const { data: current } = await supabasePlayers
-                .from('participants')
-                .select('score, current_question, correct')
-                .eq('id', playerId)
-                .maybeSingle()
+            const current = await this.getParticipant(gamePin, playerId)
 
             const finalScore = current ? Math.max(current.score, score) : score
             // current_question is the actual DB column that tracks progress
@@ -352,7 +338,7 @@ export const participantsApi = {
     async markFinished(
         gamePin: string,
         playerId: string,
-        finalScore?: number,
+        finalScore: number,
         questionsAnswered?: number,
         correct?: number,
         forcedDurationSeconds?: number
@@ -388,23 +374,15 @@ export const participantsApi = {
                 duration = current.duration
             }
 
-            const updates: any = {
-                finished_at: new Date(nowMs).toISOString(),
-                duration
-            }
-
-            if (questionsAnswered !== undefined) updates.current_question = questionsAnswered
-            if (correct !== undefined) updates.correct = correct
-
-            // 🔒 SECURITY: Hanya update score jika finalScore diberikan.
-            // Skor asli disimpan server-side; client tidak boleh menimpa dengan nilai yang ia tahu.
-            if (finalScore !== undefined) {
-                updates.score = finalScore
-            }
-
             const { error } = await supabasePlayers
                 .from('participants')
-                .update(updates)
+                .update({
+                    score: finalScore,
+                    current_question: questionsAnswered !== undefined ? questionsAnswered : current?.current_question,
+                    correct: correct !== undefined ? correct : current?.correct,
+                    finished_at: new Date(nowMs).toISOString(),
+                    duration
+                })
                 .eq('id', playerId)
 
             if (error) {
@@ -439,7 +417,7 @@ export const participantsApi = {
     ): Promise<boolean> {
         try {
             console.log(`[PlayersDB] 📝 Attempting to add answer for player: ${playerId}`, answer)
-            
+
             let { data: participant, error: fetchError } = await supabasePlayers
                 .from('participants')
                 .select('id, answers, correct, score, current_question, session_id, started_at, duration, finished_at')
@@ -450,15 +428,15 @@ export const participantsApi = {
             if (!participant && !fetchError) {
                 console.warn(`[PlayersDB] ⚠️ Player ${playerId} not found. Attempting auto-registration...`)
                 const session = await sessionsApi.getSession(gamePin)
-                
+
                 if (session) {
                     console.log(`[PlayersDB] 🔍 Found session for ${gamePin} in DB:`, session.id)
-                    
+
                     // 🚀 STEP 1: Search by Nickname + Session (Case-insensitive)
                     // This is much safer than a complex upsert
                     const { data: existingPart } = await supabasePlayers
                         .from('participants')
-                        .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
+                        .select('*')
                         .eq('session_id', session.id)
                         .ilike('nickname', nickname || 'Anonymous Player')
                         .maybeSingle()
@@ -480,9 +458,9 @@ export const participantsApi = {
                                 current_question: current_question || 0,
                                 answers: []
                             })
-                            .select('id, session_id, nickname, avatar, user_id, score, joined_at, answers, correct, current_question, duration, finished_at, started_at')
+                            .select()
                             .maybeSingle()
-                        
+
                         if (insError) {
                             console.error('[PlayersDB] ❌ Auto-healing insert failed:', insError)
                         } else {
@@ -516,19 +494,15 @@ export const participantsApi = {
                 question_id: normalizeStatId(answer.question_id as string | number)
             }
 
-            const newCorrectCount = answer.is_correct ? currentCorrect + 1 : currentCorrect
             const updates: any = {
                 answers: [...currentAnswers, newAnswer],
-                correct: newCorrectCount
+                correct: answer.is_correct ? currentCorrect + 1 : currentCorrect
             }
 
-            if (score !== undefined) {
-                // Gunakan score yang dikirim jika ada
-                updates.score = score
-            }
+            if (score !== undefined) updates.score = score
             if (current_question !== undefined) {
                 updates.current_question = current_question
-                
+
                 // 🕒 AUTO-START: Set started_at on first question if not already set
                 if (current_question === 1 && !participant.started_at) {
                     console.log(`[PlayersDB] 🕒 First question answered. Setting started_at for ${participant.id}`)
@@ -536,30 +510,24 @@ export const participantsApi = {
                     updates.started_at = startTime.toISOString()
                     participant.started_at = updates.started_at // Update local ref for duration calculation if needed
                 }
-                
-                // 🔑 FIX BUG 1 + AUTO-FINISH: Fetch session SEKALI untuk hitung score & auto-finish
+
+                // 🕒 AUTO-FINISH: Detect if this is the final question and mark accordingly
                 const session = await sessionsApi.getSession(gamePin)
                 const fromSessionQuestions = Array.isArray(session?.current_questions)
-                  ? session!.current_questions.length
-                  : 0
+                    ? session.current_questions.length
+                    : 0
                 let totalQuestions = fromSessionQuestions
                 const limitRaw = session?.question_limit
                 if (totalQuestions <= 0 && limitRaw != null && String(limitRaw) !== 'all') {
-                  const parsed = parseInt(String(limitRaw), 10)
-                  if (!Number.isNaN(parsed) && parsed > 0) totalQuestions = parsed
+                    const parsed = parseInt(String(limitRaw), 10)
+                    if (!Number.isNaN(parsed) && parsed > 0) totalQuestions = parsed
                 }
-
-                // Hitung score dari correct FRESH (bukan dari pengirim) jika score tidak dikirim
-                if (score === undefined && totalQuestions > 0) {
-                    updates.score = Math.round((newCorrectCount / totalQuestions) * 100)
-                }
-
                 const answeredAfter = Math.max(
-                  current_question,
-                  (Array.isArray(participant.answers) ? participant.answers.length : 0) + 1
+                    current_question,
+                    (Array.isArray(participant.answers) ? participant.answers.length : 0) + 1
                 )
                 if (answeredAfter > (updates.current_question ?? current_question)) {
-                  updates.current_question = answeredAfter
+                    updates.current_question = answeredAfter
                 }
 
                 if (totalQuestions > 0 && answeredAfter >= totalQuestions && participant.started_at) {
@@ -738,7 +706,7 @@ export interface GameSessionB {
     created_at: string
     started_at: string | null
     ended_at: string | null
-    current_questions?: any[]
+    current_questions: any[]
     countdown_started_at: string | null
     countdown_duration_seconds: number
     host_id: string | null
@@ -788,7 +756,7 @@ export const sessionsApi = {
                     max_players: 1000,
                     difficulty: sessionData.difficulty || 'easy'
                 })
-                .select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, current_questions, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty')
+                .select()
                 .single()
 
             if (error) {
@@ -797,7 +765,7 @@ export const sessionsApi = {
             }
 
             const newSession = data
-            
+
             // 🚀 RE-LINK: Update any existing participants for this PIN to point to the NEW session ID
             // This ensures players who joined the lobby don't "disappear" when the session is recreated
             try {
@@ -805,9 +773,9 @@ export const sessionsApi = {
                     .from('participants')
                     .update({ session_id: newSession.id })
                     .eq('id', 'MATCH_ANY_BUT_NEED_SESSION_LOGIC') // Wait, I don't have game_pin in participants table
-                
+
                 // CRAP! participants table doesn't have game_pin.
-            } catch (e) {}
+            } catch (e) { }
 
             return newSession
         } catch (error) {
@@ -825,21 +793,43 @@ export const sessionsApi = {
             // This ensures we ALWAYS get the most recent session even if there are duplicates
             const { data, error } = await supabasePlayers
                 .from('sessions')
-                .select('id, game_pin, quiz_id, status, question_limit, total_time_minutes, created_at, started_at, ended_at, countdown_started_at, countdown_duration_seconds, host_id, expires_at, max_players, difficulty')
+                .select('*')
                 .eq('game_pin', gamePin)
                 .order('created_at', { ascending: false })
                 .limit(1)
 
-            if (error) {
-                console.error('[SessionsDB] Error getting session:', error)
-                return null
+            if (!error && data && data.length > 0) {
+                return data[0]
             }
 
-            if (!data || data.length === 0) {
-                return null
+            // Fallback: If session is missing in Supabase B, attempt auto-sync from Supabase A
+            if (isSupabaseConfigured()) {
+                const { data: sessionDataA } = await supabase
+                    .from('game_sessions')
+                    .select('id, game_pin, quiz_id, status, host_id, difficulty, question_limit, total_time_minutes, current_questions')
+                    .eq('game_pin', gamePin)
+                    .single()
+
+                if (sessionDataA) {
+                    const synced = await this.createSession({
+                        game_pin: gamePin,
+                        host_id: sessionDataA.host_id || '',
+                        quiz_id: sessionDataA.quiz_id || '',
+                        settings: {
+                            questionCount: parseInt(sessionDataA.question_limit || '10') || 10,
+                            totalTimeLimit: sessionDataA.total_time_minutes || 5
+                        },
+                        questions: sessionDataA.current_questions || [],
+                        difficulty: sessionDataA.difficulty || 'easy'
+                    })
+                    if (synced) {
+                        console.log(`[SessionsDB] 🚀 Auto-synced session ${gamePin} from Supabase A to Supabase B`)
+                        return synced
+                    }
+                }
             }
 
-            return data[0]
+            return null
         } catch (error) {
             console.error('[SessionsDB] Exception getting session:', error)
             return null
@@ -905,7 +895,7 @@ export const sessionsApi = {
                     countdown_started_at: startTime,
                     countdown_duration_seconds: duration,
                     // Keep status as waiting during countdown for backward compatibility
-                    status: 'waiting' 
+                    status: 'waiting'
                 })
                 .eq('game_pin', gamePin)
 
