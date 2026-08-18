@@ -334,7 +334,7 @@ export const quizApi = {
     return data as unknown as Quiz[]
   },
 
-  // Get quizzes with server-side offset-based pagination
+  // Get quizzes with server-side offset-based pagination dicoba 
   async getQuizzesPaginated(options: {
     page: number
     limit: number
