@@ -369,7 +369,7 @@
     "time": "WAKTU",
     "statistics": "STATISTIK",
     "podium": "PODIUM",
-    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}",
+    "sessionNotFound": "Sesi tidak ditemukan untuk kode: {{roomCode}}",
     "failedToFetchSessionInfo": "Gagal mengambil informasi sesi",
     "noRoomCodeAvailable": "Tidak ada kode room tersedia"
   },
@@ -447,7 +447,7 @@
     "secondPlace": "JUARA 2",
     "thirdPlace": "JUARA 3",
     "rankPlace": "JUARA {{rank}}",
-    "sessionNotFound": "Sesi tidak ditemukan untuk PIN game: {{roomCode}}\n\nPastikan Anda telah menyelesaikan game dan sesi tersimpan.",
+    "sessionNotFound": "Sesi tidak ditemukan untuk kode: {{roomCode}}\n\nPastikan game telah selesai dan statistik tersimpan.",
     "noRoomCode": "Tidak ada kode room tersedia",
     "loadingResults": "MEMUAT HASIL...",
     "calculatingScore": "Menghitung skor Anda",
@@ -509,5 +509,13 @@
       "sync_failed": "Sinkronisasi sesi gagal: {{error}}",
       "session_already_finished": "Sesi permainan '{{code}}' sudah selesai."
     }
+  },
+  "notFound": {
+    "badge": "ERROR 404",
+    "title": "Kartu Tidak Ditemukan!",
+    "description": "Ups! Kartu lokasi yang kamu cari sepertinya terbalik atau hilang dari dek permainan.",
+    "backHome": "Kembali ke Beranda",
+    "joinGame": "Gabung Game",
+    "goBack": "Halaman Sebelumnya"
   }
 }

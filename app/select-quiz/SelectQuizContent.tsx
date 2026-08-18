@@ -741,7 +741,7 @@ function QuizDetailDialog({
 
   if (!quiz && !isLoading) return null
 
-  const totalQuestions = quiz?.questions?.length || 0
+  const totalQuestions = quiz?.question_count || quiz?.questions?.length || 0
   const timesPlayed = quiz?.played || quiz?.times_played || 0
   const getLanguageName = (code: string) => {
     if (!code) return t('languages.id') || "Indonesian"
@@ -951,7 +951,7 @@ function QuizCard({ quiz, isFavorite, onToggleFavorite, onQuizClick, getCategory
         <div className="flex items-center justify-between gap-1 mt-1">
           <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 transition-colors bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
             <HelpCircle className="h-2 w-2" />
-            <span>{quiz.questions?.length || 0}</span>
+            <span>{quiz.question_count || quiz.questions?.length || 0}</span>
           </div>
           <div className="flex items-center gap-1 text-[6px] sm:text-[7px] pixel-font text-white/90 bg-white/10 px-1 py-0.5 rounded border border-white/10 backdrop-blur-sm shrink-0 uppercase">
             <Play className="h-2 w-2 fill-current" />

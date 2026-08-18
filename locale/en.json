@@ -376,7 +376,7 @@
     "time": "TIME",
     "statistics": "STATISTICS",
     "podium": "PODIUM",
-    "sessionNotFound": "Session not found for game PIN: {{roomCode}}",
+    "sessionNotFound": "Session not found for code: {{roomCode}}",
     "failedToFetchSessionInfo": "Failed to fetch session information",
     "noRoomCodeAvailable": "No room code available"
   },
@@ -453,7 +453,7 @@
     "secondPlace": "2ND PLACE",
     "thirdPlace": "3RD PLACE",
     "rankPlace": "{{rank}}TH PLACE",
-    "sessionNotFound": "Session not found for game PIN: {{roomCode}}\n\nMake sure you have completed the game and the session is saved.",
+    "sessionNotFound": "Session not found for code: {{roomCode}}\n\nMake sure the game has finished and the stats are saved.",
     "noRoomCode": "No room code available",
     "loadingResults": "LOADING RESULTS...",
     "calculatingScore": "Calculating your score",
@@ -517,5 +517,13 @@
       "sync_failed": "Session sync failed: {{error}}",
       "session_already_finished": "Game session '{{code}}' is already completed."
     }
+  },
+  "notFound": {
+    "badge": "ERROR 404",
+    "title": "Card Not Found!",
+    "description": "Oops! The card location you're looking for seems flipped or missing from the deck.",
+    "backHome": "Back to Home",
+    "joinGame": "Join Game",
+    "goBack": "Previous Page"
   }
 }

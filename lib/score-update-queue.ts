@@ -6,9 +6,9 @@
  * Problem: With 100 players answering simultaneously, each answer triggers an immediate
  * database update. This can hit Supabase's rate limit (~500 requests/10 seconds).
  * 
- * Solution: Queue updates and flush them in batches every few seconds.
- * This reduces requests from 100/second to ~30-50/3 seconds while maintaining
- * near-realtime score updates (max 3 second delay).
+ * Solution: Queue updates and flush them in batches once per second.
+ * This reduces requests from 100/second to ~1-10/second while maintaining
+ * near-realtime score updates (max 1 second delay).
  */
 
 import { roomManager } from './room-manager'
@@ -24,8 +24,8 @@ interface QueuedUpdate {
 class ScoreUpdateQueue {
     private queue: Map<string, QueuedUpdate> = new Map()
     private flushTimeout: NodeJS.Timeout | null = null
-    private readonly FLUSH_INTERVAL = 100 // 100ms - very fast updates
-    private readonly MAX_QUEUE_SIZE = 5 // Force flush with fewer items
+    private readonly FLUSH_INTERVAL = 1000 // 1s - balanced between freshness and request volume
+    private readonly MAX_QUEUE_SIZE = 20 // Force flush when this many distinct updates accumulate
     private isProcessing = false
 
     /**

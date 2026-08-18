@@ -130,7 +130,7 @@ async function ensureProfileWithRetry(
             const { data, error: insertError } = await supabase
                 .from("profiles")
                 .insert(profileData)
-                .select()
+                .select("id, username, email, nickname, fullname, avatar_url, auth_user_id, role, timezone, gmt_offset, country_id, state_id, city_id, language")
                 .single()
 
             if (insertError) throw insertError

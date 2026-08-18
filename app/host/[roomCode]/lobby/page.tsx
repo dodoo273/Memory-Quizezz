@@ -246,13 +246,11 @@ function LobbyPageContent() {
       const friendsFromRequester = friendshipsAsRequester?.map((f: any) => f.friend).filter(Boolean) || []
       const friendsFromAddressee = friendshipsAsAddressee?.map((f: any) => f.friend).filter(Boolean) || []
 
-      const allFriends = [...friendsFromRequester, ...friendsFromAddressee]
-      const uniqueFriends = allFriends.filter((friend, index, self) =>
-        index === self.findIndex((f: any) => f.id === friend.id)
-      )
+      const requesterIds = new Set(friendsFromRequester.map((f: any) => f.id))
+      const mutualFriends = friendsFromAddressee.filter((f: any) => requesterIds.has(f.id))
 
-      setFriendsList(uniqueFriends)
-      console.log('Friends found:', uniqueFriends.length)
+      setFriendsList(mutualFriends)
+      console.log('Friends found:', mutualFriends.length)
 
     } catch (error) {
       console.error('Error fetching friends:', error)
@@ -364,8 +362,9 @@ function LobbyPageContent() {
 
       const { data: groups, error } = await supabase
         .from('groups')
-        .select('*')
+        .select('id, name, members')
         .is('deleted_at', null)
+        .or(`members.cs.[{"id":"${profile.id}"}],members.cs.[{"user_id":"${profile.id}"}]`)
 
       if (error) throw error
 
@@ -518,7 +517,7 @@ function LobbyPageContent() {
       const { data, error } = await supabase
         .from('notifications')
         .insert(notifications)
-        .select()
+        .select('id')
 
       if (error) {
         console.error('[DEBUG] Supabase error:', error)
@@ -1325,7 +1324,7 @@ function LobbyPageContent() {
                         <button
                           onClick={() => {
                             if (quizId) localStorage.setItem("selectedQuizId", quizId)
-                            handleNavigationAttempt(quizId ? "/quiz-settings" : "/select-quiz")
+                            handleNavigationAttempt("/select-quiz")
                           }}
                           className="relative bg-linear-to-br from-red-500 to-red-600 border-2 border-black rounded-lg text-white hover:bg-linear-to-br hover:from-red-400 hover:to-red-500 transform hover:scale-105 transition-all duration-200 font-bold px-0 md:px-5 w-10 h-10 md:w-auto md:h-auto md:py-3 flex items-center justify-center gap-1.5 md:gap-2.5 animate-pulse"
                           style={{ animationDuration: '3s' }}
