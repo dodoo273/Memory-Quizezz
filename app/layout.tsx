@@ -88,6 +88,18 @@ export default function RootLayout({
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.__ENV = {
+                NEXT_PUBLIC_SUPABASE_PLAYERS_URL: ${JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL)},
+                NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY: ${JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY)},
+                NEXT_PUBLIC_SUPABASE_URL: ${JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_URL)},
+                NEXT_PUBLIC_SUPABASE_ANON_KEY: ${JSON.stringify(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)}
+              };
+            `,
+          }}
+        />
       </head>
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
         <AuthProvider>

@@ -10,9 +10,16 @@ import { getRandomAvatar } from './avatar-utils'
  * - Enables parallel updates (no JSONB bottleneck)
  */
 
+const getEnv = (key: string): string => {
+  if (typeof window !== 'undefined') {
+    return (window as any).__ENV?.[key] || process.env[key] || '';
+  }
+  return process.env[key] || '';
+};
+
 // Use placeholder values to prevent build errors - actual values from env
-const supabasePlayersUrl = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL || 'https://placeholder.supabase.co'
-const supabasePlayersAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY || 'placeholder-key'
+const supabasePlayersUrl = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_URL') || 'https://placeholder.supabase.co'
+const supabasePlayersAnonKey = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY') || 'placeholder-key'
 
 // Create client for Players database (will only be used if properly configured)
 export const supabasePlayers: SupabaseClient = createClient(supabasePlayersUrl, supabasePlayersAnonKey, {
@@ -25,10 +32,12 @@ export const supabasePlayers: SupabaseClient = createClient(supabasePlayersUrl, 
 
 // Helper function to check if Players Supabase is properly configured
 export const isPlayersSupabaseConfigured = () => {
-    const hasUrl = !!process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL
-    const hasKey = !!process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
-    const isValidUrl = hasUrl && !process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL?.includes('placeholder')
-    const isValidKey = hasKey && !process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY?.includes('placeholder')
+    const url = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_URL')
+    const key = getEnv('NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY')
+    const hasUrl = !!url
+    const hasKey = !!key
+    const isValidUrl = hasUrl && !url.includes('placeholder')
+    const isValidKey = hasKey && !key.includes('placeholder')
     const result = isValidUrl && isValidKey
 
     return result

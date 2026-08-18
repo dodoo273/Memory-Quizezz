@@ -1,11 +1,21 @@
 import { createBrowserClient } from "@supabase/ssr";
 
+const getEnv = (key: string): string => {
+  if (typeof window !== 'undefined') {
+    return (window as any).__ENV?.[key] || process.env[key] || '';
+  }
+  return process.env[key] || '';
+};
+
 function createGFSClient() {
     const isProd = typeof window !== "undefined" && window.location.hostname.endsWith("gameforsmart.com");
 
+    const url = getEnv('NEXT_PUBLIC_SUPABASE_URL');
+    const anonKey = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY');
+
     return createBrowserClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+        url || 'https://placeholder.supabase.co',
+        anonKey || 'placeholder-key',
         {
             cookieOptions: {
                 domain: isProd ? ".gameforsmart.com" : undefined,
@@ -22,26 +32,30 @@ function createGFSClient() {
 
 export const supabase = createGFSClient();
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co'
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder-key'
+const supabaseUrl = getEnv('NEXT_PUBLIC_SUPABASE_URL') || 'https://placeholder.supabase.co'
+const supabaseAnonKey = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY') || 'placeholder-key'
 
 // Helper function to check if Supabase is properly configured
 export const isSupabaseConfigured = () => {
-  const hasUrl = !!process.env.NEXT_PUBLIC_SUPABASE_URL
-  const hasKey = !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  const isValidUrl = hasUrl && !process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('placeholder')
-  const isValidKey = hasKey && !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.includes('placeholder')
+  const url = getEnv('NEXT_PUBLIC_SUPABASE_URL')
+  const key = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
+  const hasUrl = !!url
+  const hasKey = !!key
+  const isValidUrl = hasUrl && !url.includes('placeholder')
+  const isValidKey = hasKey && !key.includes('placeholder')
 
   return isValidUrl && isValidKey
 }
 
 // Helper function to get configuration status for debugging
 export const getSupabaseConfigStatus = () => {
+  const url = getEnv('NEXT_PUBLIC_SUPABASE_URL')
+  const key = getEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY')
   return {
-    hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
-    hasKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    urlValue: process.env.NEXT_PUBLIC_SUPABASE_URL || 'NOT_SET',
-    keyValue: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? 'SET' : 'NOT_SET',
+    hasUrl: !!url,
+    hasKey: !!key,
+    urlValue: url || 'NOT_SET',
+    keyValue: key ? 'SET' : 'NOT_SET',
     isConfigured: isSupabaseConfigured(),
     isUsingPlaceholder: supabaseUrl.includes('placeholder') || supabaseAnonKey.includes('placeholder')
   }
