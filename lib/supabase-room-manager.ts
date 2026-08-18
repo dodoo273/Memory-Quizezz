@@ -476,8 +476,9 @@ class SupabaseRoomManager {
         })
       }
 
-      // 2. Process players from Supabase A (JSONB fallback) - Only if Supabase B is NOT configured
-      if (!isPlayersSupabaseConfigured()) {
+      // 2. Process players from Supabase A (JSONB fallback)
+      // Fallback when B has no players — covers admin-created rooms where session only exists in A
+      if (playersFromB.length === 0) {
         const participantsA = Array.isArray(sessionDataA?.participants) ? sessionDataA.participants : []
         participantsA.forEach((p: any) => {
           const key = p.id
