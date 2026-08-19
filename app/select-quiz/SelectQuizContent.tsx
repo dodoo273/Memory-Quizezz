@@ -427,6 +427,14 @@ export default function SelectQuizContent({
     }
   }
 
+  const handleTryOutQuiz = () => {
+    if (selectedQuiz) {
+      localStorage.setItem("selectedQuizId", selectedQuiz.id)
+      setDialogOpen(false)
+      router.push("/quiz-settings?mode=tryout")
+    }
+  }
+
   const toggleFavorite = async (quizId: string, e: React.MouseEvent) => {
     e.stopPropagation()
     if (!currentUserProfileId) return
@@ -685,6 +693,7 @@ export default function SelectQuizContent({
         onOpenChange={setDialogOpen}
         quiz={selectedQuiz}
         onStart={handleStartQuiz}
+        onTryOut={handleTryOutQuiz}
         getCategoryColor={getCategoryColor}
         favoriteCount={selectedQuiz ? totalFavorites[selectedQuiz.id] || 0 : 0}
         isLoading={dialogLoading}
@@ -699,6 +708,7 @@ function QuizDetailDialog({
   onOpenChange,
   quiz,
   onStart,
+  onTryOut,
   getCategoryColor,
   favoriteCount = 0,
   isLoading = false
@@ -707,6 +717,7 @@ function QuizDetailDialog({
   onOpenChange: (open: boolean) => void;
   quiz: any;
   onStart: () => void;
+  onTryOut: () => void;
   getCategoryColor: (category: string) => string;
   favoriteCount?: number;
   isLoading?: boolean;
@@ -861,14 +872,22 @@ function QuizDetailDialog({
               </div>
             </div>
 
-            {/* START button */}
-            <div className="pt-2">
+            {/* Action buttons */}
+            <div className="pt-2 flex gap-2">
               <Button
-                onClick={onStart}
-                className={`w-full ${getCategoryColor(quiz?.category || 'general')} hover:brightness-110 border-4 border-black rounded-xl text-white font-extrabold text-sm sm:text-base py-5 sm:py-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-2 transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150`}
+                onClick={onTryOut}
+                className="flex-1 bg-cyan-500 hover:bg-cyan-600 border-4 border-black rounded-xl text-white font-extrabold text-xs sm:text-sm py-5 sm:py-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-1 transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150"
               >
                 <span className={`pixel-font font-black uppercase tracking-wider ${isArabic ? 'relative -top-0.5' : ''}`}>
-                  {t('common.startQuiz')} {isArabic ? '←' : '→'}
+                  {t('common.tryOut')}
+                </span>
+              </Button>
+              <Button
+                onClick={onStart}
+                className={`flex-1 ${getCategoryColor(quiz?.category || 'general')} hover:brightness-110 border-4 border-black rounded-xl text-white font-extrabold text-xs sm:text-sm py-5 sm:py-6 shadow-[4px_4px_0px_rgba(0,0,0,1)] flex items-center justify-center gap-1 transform active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all duration-150`}
+              >
+                <span className={`pixel-font font-black uppercase tracking-wider ${isArabic ? 'relative -top-0.5' : ''}`}>
+                  {t('common.startQuiz')}
                 </span>
               </Button>
             </div>

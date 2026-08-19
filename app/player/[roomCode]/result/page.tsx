@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense } from "react"
 import { createPortal } from "react-dom"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clock, Maximize2, Minimize2 } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
@@ -88,6 +88,8 @@ function ResultPageContent() {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const params = useParams()
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isTryOut = searchParams.get('mode') === 'tryout'
   // 🔑 FIX: roomCode berasal dari path /player/[roomCode]/result, bukan query string
   const roomCode = params.roomCode as string
 
@@ -134,51 +136,87 @@ function ResultPageContent() {
 
         // Find current player
         let player = null
-        const storedSessionId = sessionManager.getSessionIdFromStorage()
-        if (storedSessionId) {
+
+        // Tryout mode: host plays solo, get data from currentHost localStorage
+        if (isTryOut && typeof window !== 'undefined') {
           try {
-            const sessionData = await sessionManager.getSessionData(storedSessionId)
-            console.log("[ResultPage] sessionData:", sessionData)
-            console.log("[ResultPage] sessionData.id (ULID):", sessionData?.id)
-
-            if (sessionData && sessionData.user_type === 'player') {
-              player = sessionData.user_data
-
-              // Healer: jika data session belum punya avatar/nickname (misal join via link/QR),
-              // fallback ke localStorage currentPlayer yang berisi pilihan avatar & display name
-              if (typeof window !== 'undefined') {
-                try {
-                  const raw = localStorage.getItem('currentPlayer')
-                  if (raw) {
-                    const cp = JSON.parse(raw)
-                    if (cp && cp.id && cp.id === player?.id) {
-                      player = {
-                        ...player,
-                        nickname: player?.nickname || cp.nickname,
-                        avatar: player?.avatar || cp.avatar,
-                      }
-                    }
-                  }
-                } catch {
-                  // ignore
+            const rawHost = localStorage.getItem('currentHost')
+            if (rawHost) {
+              const hostInfo = JSON.parse(rawHost)
+              const hostId = hostInfo.hostId
+              // Find host in room players, or create a virtual player entry
+              const hostInRoom = roomData.players.find(p => p.id === hostId || p.isHost)
+              if (hostInRoom) {
+                player = hostInRoom
+              } else {
+                // Use local quiz progress for scoring
+                const localProgress = localStorage.getItem(`quiz-progress-${roomCode}`)
+                const progress = localProgress ? JSON.parse(localProgress) : null
+                player = {
+                  id: hostId,
+                  nickname: 'Host',
+                  avatar: getRandomAvatar(),
+                  quizScore: progress?.quizScore || 0,
+                  isHost: true,
+                  timeSpent: progress?.timeSpent || 0,
+                  questionsAnswered: progress?.questionsAnswered || 0,
                 }
               }
             }
-
-          } catch (error) {
-            console.warn("Error getting session data:", error)
+          } catch {
+            // ignore
           }
         }
 
-        if (!player && typeof window !== 'undefined') {
-          const playerData = localStorage.getItem("currentPlayer")
-          if (playerData) {
-            player = JSON.parse(playerData)
+        if (!player) {
+          const storedSessionId = sessionManager.getSessionIdFromStorage()
+          if (storedSessionId) {
+            try {
+              const sessionData = await sessionManager.getSessionData(storedSessionId)
+              console.log("[ResultPage] sessionData:", sessionData)
+              console.log("[ResultPage] sessionData.id (ULID):", sessionData?.id)
+
+              if (sessionData && sessionData.user_type === 'player') {
+                player = sessionData.user_data
+
+                // Healer: jika data session belum punya avatar/nickname (misal join via link/QR),
+                // fallback ke localStorage currentPlayer yang berisi pilihan avatar & display name
+                if (typeof window !== 'undefined') {
+                  try {
+                    const raw = localStorage.getItem('currentPlayer')
+                    if (raw) {
+                      const cp = JSON.parse(raw)
+                      if (cp && cp.id && cp.id === player?.id) {
+                        player = {
+                          ...player,
+                          nickname: player?.nickname || cp.nickname,
+                          avatar: player?.avatar || cp.avatar,
+                        }
+                      }
+                    }
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
+
+            } catch (error) {
+              console.warn("Error getting session data:", error)
+            }
+          }
+
+          if (!player && typeof window !== 'undefined') {
+            const playerData = localStorage.getItem("currentPlayer")
+            if (playerData) {
+              player = JSON.parse(playerData)
+            }
           }
         }
 
         if (player) {
-          let allPlayers = roomData.players.filter(p => !p.isHost)
+          let allPlayers = isTryOut
+            ? [...roomData.players]
+            : roomData.players.filter(p => !p.isHost)
 
           // Pemain yang selesai duluan bisa sampai ke /result sebelum baris mereka muncul di getRoom — gabung snapshot lokal
           let finishSnap: {
@@ -375,11 +413,20 @@ function ResultPageContent() {
     let activePlayerName = ""
     try {
       if (typeof window !== 'undefined') {
-        const cp = localStorage.getItem('currentPlayer')
-        if (cp) {
-          const parsed = JSON.parse(cp)
-          activePlayerId = parsed.id
-          activePlayerName = parsed.nickname
+        if (isTryOut) {
+          const rawHost = localStorage.getItem('currentHost')
+          if (rawHost) {
+            const hostInfo = JSON.parse(rawHost)
+            activePlayerId = hostInfo.hostId
+            activePlayerName = 'Host'
+          }
+        } else {
+          const cp = localStorage.getItem('currentPlayer')
+          if (cp) {
+            const parsed = JSON.parse(cp)
+            activePlayerId = parsed.id
+            activePlayerName = parsed.nickname
+          }
         }
       }
     } catch (e) { }

@@ -21,6 +21,7 @@ interface CountdownPageProps {
     quizId?: string
     questionCount?: string
     timeLimit?: string
+    mode?: string
   }
 }
 
@@ -130,13 +131,20 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
   // Helper: redirect to game
   const redirectToGame = () => {
-    if (isHost && params.roomCode) {
+    const isTryOut = searchParams.mode === 'tryout'
+    if (isHost && params.roomCode && !isTryOut) {
       const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || ""
       void roomManager.startGame(params.roomCode, savedHostId).catch(() => {
         void roomManager.updateGameStatus(params.roomCode, 'quiz')
       })
       router.replace(`/host/${params.roomCode}/monitor`)
     } else {
+      if (isHost && isTryOut) {
+        const savedHostId = sessionStorage.getItem("currentHostId") || localStorage.getItem("currentHostId") || ""
+        void roomManager.startGame(params.roomCode, savedHostId).catch(() => {
+          void roomManager.updateGameStatus(params.roomCode, 'quiz')
+        })
+      }
       initQuizProgressForSession(params.roomCode)
       router.replace(memoryChallengePath(params.roomCode))
     }
