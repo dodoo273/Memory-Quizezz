@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef, Suspense } from "react"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Settings, AlertTriangle } from "lucide-react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
@@ -20,6 +20,8 @@ import { PageTitle } from '@/components/PageTitle'
 function QuizSettingsPageContent() {
 
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const isTryOut = searchParams.get('mode') === 'tryout'
   const { t } = useTranslation()
   const [selectedQuiz, setSelectedQuiz] = useState<string | null>(null)
   const [hostId, setHostId] = useState<string | null>(null)
@@ -305,9 +307,17 @@ function QuizSettingsPageContent() {
         }),
       )
 
+      if (isTryOut) {
+        localStorage.setItem(`gameMode-${room.code}`, 'tryout')
+      }
+
       setTimeout(() => {
         isNavigating.current = true
-        router.push(`/lobby?roomCode=${room.code}`)
+        if (isTryOut) {
+          router.push(`/player/${room.code}/game/countdown?mode=tryout`)
+        } else {
+          router.push(`/lobby?roomCode=${room.code}`)
+        }
       }, 100)
 
     } catch (error) {
@@ -514,7 +524,7 @@ function QuizSettingsPageContent() {
                       className="relative w-full bg-gradient-to-br from-green-500 to-emerald-500 border-2 border-black rounded-lg text-black hover:bg-gradient-to-br hover:from-green-400 hover:to-emerald-400 transform hover:scale-105 transition-all duration-200 font-bold disabled:hover:scale-100 min-h-[40px] sm:min-h-[44px]"
                     >
                       <span className="pixel-font text-[10px] sm:text-xs">
-                        {t('quizSettings.createRoom')}
+                        {isTryOut ? t('quizSettings.startTryOut') : t('quizSettings.createRoom')}
                       </span>
                     </Button>
                   </div>

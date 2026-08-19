@@ -71,6 +71,7 @@
     },
     "common": {
         "startQuiz": "بدء الاختبار",
+        "tryOut": "TRY OUT",
         "loading": "جاري التحميل...",
         "fullscreen": "شاشة كاملة",
         "exitFullscreen": "خروج من الشاشة الكاملة",
@@ -157,6 +158,7 @@
         "hard": "صعب",
         "back": "رجوع",
         "createRoom": "متابعة",
+        "startTryOut": "ابدأ المحاولة",
         "creating": "جاري الإنشاء...",
         "deleteSessionTitle": "مغادرة الإعدادات؟",
         "deleteSessionDesc": "الإعدادات التي اخترتها لن يتم حفظها",

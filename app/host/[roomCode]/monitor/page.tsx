@@ -99,13 +99,17 @@ function MonitorPageContent() {
     }
 
     // Redirect to Leaderboard AFTER finalization completed
-    console.log(`[Monitor] Redirecting to leaderboard: ${reason}`)
+    const isTryOut = typeof window !== 'undefined' && localStorage.getItem(`gameMode-${roomCode}`) === 'tryout'
+    const redirectPath = isTryOut
+      ? `/player/${roomCode}/result?mode=tryout`
+      : `/host/leaderboard?roomCode=${roomCode}`
+    console.log(`[Monitor] Redirecting to ${isTryOut ? 'result (tryout)' : 'leaderboard'}: ${reason}`)
     try {
-      router.push(`/host/leaderboard?roomCode=${roomCode}`)
+      router.push(redirectPath)
     } catch (error) {
       console.error('[Monitor] Redirect error after finishGame:', error)
       try {
-        router.replace(`/host/leaderboard?roomCode=${roomCode}`)
+        router.replace(redirectPath)
       } catch {
         // ignore
       }

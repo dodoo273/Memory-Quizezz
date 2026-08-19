@@ -72,6 +72,7 @@
   "common": {
     "close": "TUTUP",
     "startQuiz": "MULAI KUIS",
+    "tryOut": "TRY OUT",
     "loading": "MEMUAT...",
     "fullscreen": "LAYAR PENUH",
     "exitFullscreen": "KELUAR LAYAR PENUH",
@@ -157,6 +158,7 @@
     "hard": "SULIT",
     "back": "KEMBALI",
     "createRoom": "LANJUTKAN",
+    "startTryOut": "MULAI TRY OUT",
     "creating": "MEMBUAT...",
     "deleteSessionTitle": "KELUAR DARI PENGATURAN?",
     "deleteSessionDesc": "pengaturan yang anda pilih tidak akan tersimpan",

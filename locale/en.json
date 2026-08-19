@@ -2,7 +2,7 @@
   "home": {
     "title": "MEMORY QUIZ",
     "description": "TEST YOUR MEMORY!",
-    "host": "HOST",
+    "host": "CREATE",
     "join": "JOIN"
   },
   "menu": {
@@ -78,6 +78,7 @@
   "common": {
     "close": "CLOSE",
     "startQuiz": "START QUIZ",
+    "tryOut": "TRY OUT",
     "loading": "LOADING...",
     "fullscreen": "FULLSCREEN",
     "exitFullscreen": "EXIT FULLSCREEN",
@@ -163,6 +164,7 @@
     "hard": "HARD",
     "back": "BACK",
     "createRoom": "CONTINUE",
+    "startTryOut": "START TRY OUT",
     "creating": "CREATING...",
     "deleteSessionTitle": "LEAVE SETTINGS?",
     "deleteSessionDesc": "The settings you selected will not be saved",
