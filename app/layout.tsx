@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 import { AuthGuard } from '../components/auth-guard'
 import { I18nInitializer } from '../components/i18n-initializer'
@@ -22,14 +21,14 @@ export const metadata: Metadata = {
   description: 'TEST YOUR MEMORY!',
   generator: 'v0.app',
   manifest: '/site.webmanifest',
-  metadataBase: new URL('https://memorygame-quiz.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3002'),
   openGraph: {
     title: {
       template: '%s | MemoryQuiz',
       default: 'Memory Quiz',
     },
     description: 'TEST YOUR MEMORY!',
-    url: 'https://memorygame-quiz.vercel.app',
+    url: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3002',
     siteName: 'Memory Quiz',
     images: [
       {
@@ -99,7 +98,6 @@ export default function RootLayout({
                     {children}
                   </PageTransition>
                 </AuthGuard>
-                <Analytics />
               </ServerTimeProvider>
             </RTLProvider>
           </I18nInitializer>

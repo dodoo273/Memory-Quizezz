@@ -14,7 +14,7 @@ Platform kuis multiplayer berbasis web dengan tema retro pixel art. Host bisa me
 | State Sync | Supabase Realtime + BroadcastChannel API |
 | i18n | i18next (EN, ID, AR, ZH) |
 | PWA | next-pwa |
-| Deployment | Vercel |
+| Deployment | Custom Server |
 
 ---
 
@@ -116,7 +116,7 @@ NEXT_PUBLIC_SUPABASE_PLAYERS_URL=https://your-second-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY=your-second-anon-key
 
 # URL site untuk OAuth redirect (production)
-NEXT_PUBLIC_SITE_URL=https://your-app.vercel.app
+NEXT_PUBLIC_SITE_URL=http://localhost:3002
 ```
 
 > Lihat `env.example.txt` untuk panduan lengkap cara mendapatkan nilai-nilai ini.
@@ -199,4 +199,4 @@ Sesi host dan player disimpan di Supabase (`lib/supabase-session-manager.ts`) de
 Quiz diambil dari tabel `quizzes` di Supabase. `lib/quiz-data.ts` hanya berisi tipe data dan array kosong sebagai fallback.
 
 ### Deployment
-Project ini di-deploy di Vercel. Pastikan semua environment variable sudah diset di Vercel Dashboard sebelum deploy.
+Project ini di-deploy di custom server. Pastikan semua environment variable sudah diset di server sebelum deploy.
