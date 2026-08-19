@@ -720,6 +720,7 @@ export const sessionsApi = {
      * Create a new game session 
      */
     async createSession(sessionData: {
+        id?: string
         game_pin: string
         host_id: string
         quiz_id?: string
@@ -742,20 +743,26 @@ export const sessionsApi = {
                 console.warn('[SessionsDB] Cleanup warning (non-critical):', cleanupErr)
             }
 
+            const insertPayload: any = {
+                game_pin: sessionData.game_pin,
+                host_id: sessionData.host_id,
+                quiz_id: sessionData.quiz_id || '',
+                status: 'waiting',
+                question_limit: sessionData.settings?.questionCount || 10,
+                // 🔧 FIX: totalTimeLimit is already in minutes from quiz-settings page
+                total_time_minutes: sessionData.settings?.totalTimeLimit || 5,
+                current_questions: sessionData.questions || [],
+                max_players: 1000,
+                difficulty: sessionData.difficulty || 'easy'
+            }
+
+            if (sessionData.id) {
+                insertPayload.id = sessionData.id
+            }
+
             const { data, error } = await supabasePlayers
                 .from('sessions')
-                .insert({
-                    game_pin: sessionData.game_pin,
-                    host_id: sessionData.host_id,
-                    quiz_id: sessionData.quiz_id || '',
-                    status: 'waiting',
-                    question_limit: sessionData.settings?.questionCount || 10,
-                    // 🔧 FIX: totalTimeLimit is already in minutes from quiz-settings page
-                    total_time_minutes: sessionData.settings?.totalTimeLimit || 5,
-                    current_questions: sessionData.questions || [],
-                    max_players: 1000,
-                    difficulty: sessionData.difficulty || 'easy'
-                })
+                .insert(insertPayload)
                 .select()
                 .single()
 
@@ -812,6 +819,7 @@ export const sessionsApi = {
 
                 if (sessionDataA) {
                     const synced = await this.createSession({
+                        id: sessionDataA.id,
                         game_pin: gamePin,
                         host_id: sessionDataA.host_id || '',
                         quiz_id: sessionDataA.quiz_id || '',

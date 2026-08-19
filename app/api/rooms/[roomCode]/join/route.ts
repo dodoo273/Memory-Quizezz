@@ -82,12 +82,13 @@ export async function POST(
       return NextResponse.json({ success: false, error: 'Room not found' }, { status: 444 })
     }
 
-    // 3. Auto-create session di Supabase B jika belum ada
+    // 3. Auto-create session di Supabase B jika belum ada (gunakan ID yang sama dengan Supabase A)
     if (playersClient && !sessionBId && sessionDataA) {
       try {
-        const { data: newSessionB } = await playersClient
+        const { data: newSessionB, error: insertSessionErr } = await playersClient
           .from('sessions')
           .insert({
+            id: sessionDataA.id, // Gunakan ID yang sama persis
             game_pin: roomCode,
             host_id: sessionDataA.host_id || '',
             quiz_id: sessionDataA.quiz_id || '',
@@ -101,11 +102,15 @@ export async function POST(
           .select('id')
           .single()
 
+        if (insertSessionErr) {
+          console.error('[JoinAPI] Error inserting session B:', insertSessionErr)
+        }
+
         if (newSessionB) {
           sessionBId = newSessionB.id
         }
       } catch (err) {
-        console.warn('[JoinAPI] Error auto-creating session B:', err)
+        console.warn('[JoinAPI] Exception auto-creating session B:', err)
       }
     }
 
@@ -125,6 +130,9 @@ export async function POST(
     }
 
     // 4. Upsert participant ke Supabase B (tabel participants)
+    let playersInsertSuccess = false
+    let playersInsertError = null
+
     if (playersClient && sessionBId) {
       try {
         await playersClient
@@ -133,7 +141,7 @@ export async function POST(
           .eq('session_id', sessionBId)
           .eq('nickname', player.nickname)
 
-        await playersClient
+        const { error: upsertErr } = await playersClient
           .from('participants')
           .upsert({
             id: playerId,
@@ -149,12 +157,23 @@ export async function POST(
             finished_at: null,
             answers: [],
           }, { onConflict: 'id' })
-      } catch (err) {
-        console.warn('[JoinAPI] Error upserting participant to Supabase B:', err)
+
+        if (upsertErr) {
+          playersInsertError = upsertErr.message
+          console.error('[JoinAPI] Supabase B upsert error:', upsertErr)
+        } else {
+          playersInsertSuccess = true
+        }
+      } catch (err: any) {
+        playersInsertError = err.message || String(err)
+        console.error('[JoinAPI] Exception upserting to Supabase B:', err)
       }
     }
 
     // 5. Update Supabase A (JSONB game_sessions.participants via Service Role Client)
+    let mainUpdateSuccess = false
+    let mainUpdateError = null
+
     if (mainClient && sessionDataA) {
       try {
         const latestParticipants = Array.isArray(sessionDataA.participants)
@@ -162,13 +181,35 @@ export async function POST(
           : []
         latestParticipants.push(newPlayer)
 
-        await mainClient
+        const { error: updateError } = await mainClient
           .from('game_sessions')
           .update({ participants: latestParticipants })
           .eq('game_pin', roomCode)
-      } catch (err) {
-        console.warn('[JoinAPI] Error updating Supabase A JSONB:', err)
+
+        if (updateError) {
+          mainUpdateError = updateError.message
+          console.error('[JoinAPI] Supabase A JSONB update error:', updateError)
+        } else {
+          mainUpdateSuccess = true
+        }
+      } catch (err: any) {
+        mainUpdateError = err.message || String(err)
+        console.error('[JoinAPI] Exception updating Supabase A JSONB:', err)
       }
+    }
+
+    // Mengembalikan sukses jika minimal salah satu database berhasil terupdate
+    const isSuccessful = playersInsertSuccess || mainUpdateSuccess
+
+    if (!isSuccessful) {
+      return NextResponse.json({
+        success: false,
+        error: 'Failed to join game session in all databases',
+        details: {
+          playersDbError: playersInsertError || (playersClient ? 'Session B ID missing' : 'Supabase B not configured'),
+          mainDbError: mainUpdateError || (mainClient ? 'Session A missing' : 'Supabase A not configured')
+        }
+      }, { status: 500 })
     }
 
     return NextResponse.json({
