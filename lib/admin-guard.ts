@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
-export const ADMIN_ROLES = [
+const ADMIN_ROLES = [
     "admin",
     "superadmin",
     "super_admin",
@@ -14,7 +14,7 @@ export const ADMIN_ROLES = [
     "billing support",
 ];
 
-export function isAdminRole(role?: string | null): boolean {
+function isAdminRole(role?: string | null): boolean {
     if (!role) return false;
     const normalized = role.toLowerCase().trim();
     return (
