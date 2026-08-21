@@ -1,5 +1,5 @@
 /** Setiap N soal terjawab (benar/salah) → memory game */
-export const QUESTIONS_PER_MEMORY_BLOCK = 3
+const QUESTIONS_PER_MEMORY_BLOCK = 3
 
 export interface QuizMemoryProgress {
   currentQuestion: number

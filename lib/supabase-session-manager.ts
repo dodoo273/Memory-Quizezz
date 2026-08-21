@@ -1,4 +1,4 @@
-export interface UserSession {
+interface UserSession {
   id: string
   session_id: string
   user_type: 'host' | 'player'
@@ -76,12 +76,6 @@ class SupabaseSessionManager {
     // Sesi tidak lagi dipersist di database (tabel `rooms` sudah tidak ada).
     // Mengembalikan null — data sesi tersedia di localStorage / state aplikasi.
     return null
-  }
-
-  // Update session activity
-  async updateSessionActivity(sessionId: string): Promise<void> {
-    // Tidak ada operasi DB — sesi hanya disimpan di localStorage.
-    return
   }
 
   // Get or create session with automatic session ID management

@@ -51,7 +51,7 @@ function generateXID(): string {
 }
 
 // Type definitions for answer (GameForSmart mengharapkan question_id / answer_id seperti bank soal, bisa string UUID)
-export interface QuizAnswer {
+interface QuizAnswer {
     id?: string
     correct: boolean
     answer_id: string | number

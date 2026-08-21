@@ -1,4 +1,4 @@
-export interface ProfileLike {
+interface ProfileLike {
   nickname?: string | null
   fullname?: string | null
   full_name?: string | null

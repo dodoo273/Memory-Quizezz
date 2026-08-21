@@ -55,7 +55,7 @@ export interface QuizCategory {
   color: string
 }
 
-export interface QuestionData {
+interface QuestionData {
   id: string
   question: string
   type: 'multiple_choice' | 'true_false' | 'text'
@@ -65,7 +65,7 @@ export interface QuestionData {
   points: number
 }
 
-export interface QuizMetadata {
+interface QuizMetadata {
   total_points: number
   estimated_time?: string // Make optional
   tags?: string[] // Make optional

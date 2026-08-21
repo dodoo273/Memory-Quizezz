@@ -91,7 +91,3 @@ export function getServerNow(): number {
 export function isServerTimeSynced(): boolean {
   return serverTimeOffset !== null
 }
-
-export function getServerTimeOffset(): number | null {
-  return serverTimeOffset
-}
