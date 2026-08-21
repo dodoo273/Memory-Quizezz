@@ -67,8 +67,6 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
             console.warn("Error stopping scanner:", stopErr)
           }
         }
-      } catch (err) {
-        console.warn("Error during scanner cleanup:", err)
       } finally {
         scannerRef.current = null
         isStoppingRef.current = false
@@ -99,8 +97,7 @@ export function QRScanner({ onScan, onClose }: QRScannerProps) {
         if (cancelled) return
 
         const html5QrCode = new Html5Qrcode(qrCodeRegionId, {
-          verbose: false,
-          formatsToSupport: undefined
+          verbose: false
         })
         scannerRef.current = html5QrCode
 

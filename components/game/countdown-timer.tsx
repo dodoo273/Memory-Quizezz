@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect, useRef, useCallback } from "react"
+import { useEffect, useRef, useCallback } from "react"
 import { Room } from "@/lib/room-manager"
-import { Clock, Wifi, WifiOff } from "lucide-react"
+import { Clock } from "lucide-react"
 import { useServerSynchronizedCountdown } from "@/hooks/use-server-synchronized-countdown"
 import "@/styles/countdown.css"
 

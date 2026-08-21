@@ -1,6 +1,6 @@
 "use client"
 
-import { Languages, Check } from "lucide-react"
+import { Check } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useTranslation } from "react-i18next"
 import Image from "next/image"

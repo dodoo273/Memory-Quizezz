@@ -1,9 +1,8 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
-import { Card } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
-import { Sparkles, X, Star, Zap, AlertTriangle, Shuffle, Eye } from "lucide-react"
+import { Zap, AlertTriangle } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 // Animal images from memogame folder
@@ -27,7 +26,6 @@ interface MemoryCard {
   isFlipped: boolean
   isMatched: boolean
   isHidden: boolean
-  shuffleDelay?: number // For staggered shuffle animation
 }
 
 interface MemoryGameProps {
@@ -111,7 +109,6 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
               ...c,
               isFlipped: false, // Reset flipped state
               isHidden: c.isMatched ? true : c.isHidden, // 🔑 FIX: Hide matched cards on restore
-              shuffleDelay: 0,
             })))
 
             // Check how many are already matched
@@ -152,7 +149,6 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
       isFlipped: false,
       isMatched: false,
       isHidden: false,
-      shuffleDelay: 0,
     }))
     setCards(initialCards)
 
