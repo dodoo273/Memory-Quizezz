@@ -9,7 +9,6 @@ import {
   Laptop, Dumbbell, Film, Briefcase,
   Loader2, Users, RefreshCw, Ghost, Play, HelpCircle, Star, X, Gamepad2
 } from "lucide-react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuizzes, useQuizzesPaginated, preloadCategoryImages } from "@/hooks/use-quiz"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
@@ -23,7 +22,6 @@ import {
 import { useTranslation } from "react-i18next"
 import { supabase, quizApi, Quiz } from "@/lib/supabase"
 import { CachedImage } from "@/components/layout/cached-image"
-import { BackButton } from "@/components/layout/back-button"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import {
   Dialog,
@@ -32,7 +30,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { Separator } from "@/components/ui/separator"
 
 // Categories and background images mapping
 const categories = [

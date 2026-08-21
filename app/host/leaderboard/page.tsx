@@ -3,7 +3,7 @@
 import { useState, useEffect, Suspense } from "react"
 import { createPortal } from "react-dom"
 import { useSearchParams, useRouter } from "next/navigation"
-import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw, BarChart3, Clock, Maximize2, Minimize2 } from "lucide-react"
+import { Home, Star, Crown, Award, Zap, Sparkles, RotateCw, BarChart3, Clock } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next"
 import { PageCornerLogos } from "@/components/layout/page-corner-logos"
 import { FullscreenButton } from "@/components/guards/fullscreen-button"
 import { PageTitle } from '@/components/layout/page-title'
-import { sortPlayersForLeaderboard, getPlayerScoreStatus } from "@/lib/player-quiz-progress"
+import { sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
 import { PlayerName } from '@/components/player/player-name'
 
 interface Player {

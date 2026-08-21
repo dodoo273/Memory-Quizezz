@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import { MemoryGame } from "@/components/game/memory-game"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Target } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
 import { supabaseRoomManager } from "@/lib/supabase-room-manager"

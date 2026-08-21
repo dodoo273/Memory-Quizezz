@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
-import { Sparkles, Maximize } from "lucide-react"
+import { Sparkles } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/game/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"

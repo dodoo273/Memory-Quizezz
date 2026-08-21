@@ -18,7 +18,6 @@ import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layo
 import { useTranslation } from "react-i18next"
 import PlayerName from '@/components/player/player-name'
 import getDisplayName from '@/lib/display-name'
-import { getRandomAvatar } from '@/lib/avatar-utils'
 import { isPlayersSupabaseConfigured } from "@/lib/supabase-players"
 import { getServerNow } from "@/lib/server-time"
 

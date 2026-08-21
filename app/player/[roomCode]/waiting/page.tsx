@@ -2,11 +2,10 @@
 
 import { useState, useEffect, useRef } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog"
-import { Users, Clock } from "lucide-react"
+import { Users } from "lucide-react"
 import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"

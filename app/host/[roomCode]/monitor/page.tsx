@@ -2,7 +2,7 @@
 
 import { useState, useEffect, Suspense, useRef, useCallback } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Users, Trophy, Clock, TrendingUp, TrendingDown, X } from "lucide-react"
+import { Users, Trophy, Clock, X } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
 import { getTimerDisplayText } from "@/lib/timer-utils"
@@ -12,14 +12,13 @@ import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabasePlayers, isPlayersSupabaseConfigured } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
-import { getAnsweredQuestionCount, getTotalQuestions, hasCompletedAllQuizQuestions, isPlayerEliminated, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
+import { getAnsweredQuestionCount, getTotalQuestions, hasCompletedAllQuizQuestions, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
 import { useHostGuard } from "@/lib/host-guard"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import { FullscreenButton } from "@/components/guards/fullscreen-button"
 import { PageTitle } from '@/components/layout/page-title'
 import getDisplayName from '@/lib/display-name'
 import PlayerName from '@/components/player/player-name'
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion"
 

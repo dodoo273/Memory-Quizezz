@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -9,7 +8,7 @@ import {
 } from "@/lib/supabase-players";
 import { supabase } from "@/lib/supabase";
 import { syncServerTime, getServerNow } from "@/lib/server-time";
-import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, LogIn, Flag, MessageSquare, XCircle, AlertTriangle, Info } from "lucide-react";
+import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, LogIn, XCircle, AlertTriangle, Info } from "lucide-react";
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos";
 import {
     Dialog,
