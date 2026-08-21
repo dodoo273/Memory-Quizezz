@@ -1,40 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { participantsApi, isPlayersSupabaseConfigured } from '@/lib/supabase-players'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 
 export const dynamic = 'force-dynamic'
 
-function createServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
+const createServerClient = () =>
+  createSupabaseServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
+  )
 
-  if (!url || !key || url.includes('placeholder') || key.includes('placeholder')) {
-    return null
-  }
-
-  return createClient(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
-}
-
-function createMainServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!url || !key || url.includes('placeholder') || key.includes('placeholder')) {
-    return null
-  }
-
-  return createClient(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
-}
+const createMainServerClient = () =>
+  createSupabaseServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  )
 
 /**
  * POST /api/quiz/submit-answer

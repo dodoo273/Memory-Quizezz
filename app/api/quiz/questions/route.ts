@@ -1,44 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { createSupabaseServerClient } from '@/lib/supabase-server'
 
 export const dynamic = 'force-dynamic'
 
-/**
- * Membuat server-side Supabase client menggunakan env vars yang sama
- * dengan yang dipakai di client, tetapi diakses dari server sehingga
- * response bisa disanitasi sebelum dikirim ke browser.
- */
-function createServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
+// Client server-side: response disanitasi di server sebelum dikirim ke browser.
+const createServerClient = () =>
+  createSupabaseServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PLAYERS_ANON_KEY
+  )
 
-  if (!url || !key || url.includes('placeholder') || key.includes('placeholder')) {
-    return null
-  }
-
-  return createClient(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
-}
-
-function createMainServerClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-
-  if (!url || !key || url.includes('placeholder') || key.includes('placeholder')) {
-    return null
-  }
-
-  return createClient(url, key, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  })
-}
+const createMainServerClient = () =>
+  createSupabaseServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  )
 
 /**
  * GET /api/quiz/questions?roomCode=XXXXXX
