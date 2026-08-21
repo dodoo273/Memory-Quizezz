@@ -47,15 +47,6 @@ export function useDirectionalIcon(
 }
 
 /**
- * Helper untuk conditional spacing classes
- * Mengganti left-* → start-* atau right-* → end-* berdasarkan RTL
- */
-export function useDirectionalSpacing(ltrClass: string, rtlClass?: string) {
-    const { i18n } = useTranslation()
-    return i18n.language === 'ar' ? (rtlClass || ltrClass) : ltrClass
-}
-
-/**
  * Helper untuk mengganti margin classes
  * Contoh: 'mr-1' → 'ms-1' (margin-start)
  */

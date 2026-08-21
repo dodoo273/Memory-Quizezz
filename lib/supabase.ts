@@ -36,7 +36,7 @@ export const isSupabaseConfigured = () => {
 }
 
 // Helper function to get configuration status for debugging
-export const getSupabaseConfigStatus = () => {
+const getSupabaseConfigStatus = () => {
   return {
     hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
     hasKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
@@ -250,61 +250,6 @@ export const quizApi = {
       questions: updatedQuestions,
       metadata: updatedMetadata
     })
-  },
-
-  // Get unique categories from all quizzes
-  async getCategories(): Promise<string[]> {
-    const { data, error } = await supabase
-      .from('quizzes')
-      .select('category')
-      .not('category', 'is', null)
-
-    if (error) {
-      console.error('Error fetching categories:', error)
-      throw error
-    }
-
-    // Get unique categories
-    const uniqueCategories = [...new Set(data?.map(q => q.category) || [])]
-    return uniqueCategories
-  },
-
-  // Search quizzes
-  async searchQuizzes(query: string): Promise<Quiz[]> {
-    const { data, error } = await supabase
-      .from('quizzes')
-      .select('*')
-      .or(`title.ilike.%${query}%,description.ilike.%${query}%`)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error searching quizzes:', error)
-      throw error
-    }
-
-    // Filter hanya quiz yang public
-    const publicQuizzes = (data || []).filter(isQuizPublic)
-
-    return publicQuizzes
-  },
-
-  // Get quizzes by category
-  async getQuizzesByCategory(category: string): Promise<Quiz[]> {
-    const { data, error } = await supabase
-      .from('quizzes')
-      .select('*')
-      .eq('category', category)
-      .order('created_at', { ascending: false })
-
-    if (error) {
-      console.error('Error fetching quizzes by category:', error)
-      throw error
-    }
-
-    // Filter hanya quiz yang public
-    const publicQuizzes = (data || []).filter(isQuizPublic)
-
-    return publicQuizzes
   },
 
   // Get quizzes created by a specific user (including private ones)
