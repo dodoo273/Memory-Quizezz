@@ -7,13 +7,13 @@ import { Trophy, Users, Home, Star, Crown, Medal, Award, Zap, Sparkles, RotateCw
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
-import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { PageCornerLogos } from "@/components/page-corner-logos"
-import { FullscreenButton } from "@/components/FullscreenButton"
-import { PageTitle } from '@/components/PageTitle'
+import { PageCornerLogos } from "@/components/layout/page-corner-logos"
+import { FullscreenButton } from "@/components/guards/fullscreen-button"
+import { PageTitle } from '@/components/layout/page-title'
 import { sortPlayersForLeaderboard, getPlayerScoreStatus } from "@/lib/player-quiz-progress"
-import { PlayerName } from '@/components/player-name'
+import { PlayerName } from '@/components/player/player-name'
 
 interface Player {
   id: string

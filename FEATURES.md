@@ -12,7 +12,7 @@ Total: **35+ Fitur**
 | 2 | **Room System** | Host buat room dengan kode 6 digit | `app/host/[roomCode]/lobby/page.tsx` |
 | 3 | **Quiz Game** | Kuis multiple choice dengan timer | `app/quiz/[roomCode]/page.tsx` |
 | 4 | **Memory Card Game** | Mini game memory card setiap 3 jawaban benar | `app/game/[roomCode]/memory-challenge/page.tsx` |
-| 5 | **Countdown Timer** | Countdown 10 detik sebelum game dimulai | `components/countdown-timer.tsx` |
+| 5 | **Countdown Timer** | Countdown 10 detik sebelum game dimulai | `components/game/countdown-timer.tsx` |
 | 6 | **Synchronized Timer** | Timer game sinkron di semua device | `hooks/use-synchronized-timer.ts` |
 | 7 | **Score System** | Sistem poin untuk setiap jawaban benar | `lib/score-update-queue.ts` |
 | 8 | **Leaderboard** | Ranking pemain berdasarkan skor | `app/host/leaderboard/page.tsx` |
@@ -26,10 +26,10 @@ Total: **35+ Fitur**
 | # | Fitur | Deskripsi | File Utama |
 |---|---|---|---|
 | 11 | **Join via Room Code** | Player join dengan kode 6 digit | `app/join/page.tsx` |
-| 12 | **Join via QR Code** | Player scan QR untuk join | `components/qr-scanner.tsx` |
+| 12 | **Join via QR Code** | Player scan QR untuk join | `components/join/qr-scanner.tsx` |
 | 13 | **Join via Link** | Player klik link langsung join | `app/join/page.tsx` |
 | 14 | **Nickname System** | Player bisa set nickname custom | `app/join/page.tsx` |
-| 15 | **Avatar Selection** | 16 avatar lokal + Google avatar | `components/avatar-selector.tsx` |
+| 15 | **Avatar Selection** | 16 avatar lokal + Google avatar | `components/join/avatar-selector.tsx` |
 | 16 | **Kick Player** | Host bisa kick player dari lobby | `app/host/[roomCode]/lobby/page.tsx` |
 | 17 | **Player Reconnect** | Player bisa rejoin jika koneksi putus | `lib/supabase-session-manager.ts` |
 | 18 | **Waiting Room** | Player tunggu di waiting room sebelum game | `app/waiting-room/[roomCode]/page.tsx` |
@@ -56,7 +56,7 @@ Total: **35+ Fitur**
 |---|---|---|---|
 | 26 | **Google OAuth Login** | Login dengan akun Google | `app/login/page.tsx` |
 | 27 | **Session Management** | Sesi tersimpan di Supabase + localStorage | `lib/supabase-session-manager.ts` |
-| 28 | **Auth Guard** | Proteksi halaman yang butuh login | `components/auth-guard.tsx` |
+| 28 | **Auth Guard** | Proteksi halaman yang butuh login | `components/guards/auth-guard.tsx` |
 | 29 | **Auto Logout** | Logout otomatis dengan konfirmasi | `hooks/use-auth.ts` |
 
 ---
@@ -66,7 +66,7 @@ Total: **35+ Fitur**
 | # | Fitur | Deskripsi | File Utama |
 |---|---|---|---|
 | 30 | **Multi-language** | Support 4 bahasa: EN, ID, AR, ZH | `lib/i18n.ts` |
-| 31 | **Language Selector** | Dropdown pilih bahasa | `components/language-selector.tsx` |
+| 31 | **Language Selector** | Dropdown pilih bahasa | `components/home/language-selector.tsx` |
 
 ---
 
@@ -109,7 +109,7 @@ Total: **35+ Fitur**
 
 | # | Fitur | Deskripsi | File Utama |
 |---|---|---|---|
-| 46 | **Background Music** | Musik background lofi | `components/global-audio-player.tsx` |
+| 46 | **Background Music** | Musik background lofi | *(komponen dihapus — tidak aktif)* |
 | 47 | **Image Support** | Soal & jawaban bisa pakai gambar | `app/quiz/[roomCode]/page.tsx` |
 
 ---
@@ -120,7 +120,7 @@ Total: **35+ Fitur**
 |---|---|---|---|
 | 48 | **Kick Detection** | Deteksi player di-kick (cross-device) | `app/waiting-room/[roomCode]/page.tsx` |
 | 49 | **Host Left Detection** | Deteksi host keluar (cross-device) | `app/waiting-room/[roomCode]/page.tsx` |
-| 50 | **Connection Lost Banner** | Banner saat koneksi internet putus | `components/reconnection-banner.tsx` |
+| 50 | **Connection Lost Banner** | Banner saat koneksi internet putus | *(komponen dihapus — tidak aktif)* |
 | 51 | **Leave Confirmation** | Konfirmasi sebelum keluar room | Multiple files |
 | 52 | **Room Not Found Handling** | Handle room yang sudah dihapus | Multiple files |
 

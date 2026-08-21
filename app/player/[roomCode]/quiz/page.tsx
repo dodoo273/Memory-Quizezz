@@ -21,11 +21,11 @@ import { scoreUpdateQueue } from "@/lib/score-update-queue"
 import { participantsApi, isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
 import { useTranslation } from "react-i18next"
-import { CountdownTimer } from "@/components/countdown-timer"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { CountdownTimer } from "@/components/game/countdown-timer"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import Image from "next/image"
-import { PageTitle } from '@/components/PageTitle'
-import { FullscreenGuard } from "@/components/fullscreen-guard"
+import { PageTitle } from '@/components/layout/page-title'
+import { FullscreenGuard } from "@/components/guards/fullscreen-guard"
 import { getServerNow } from "@/lib/server-time"
 import {
   getQuizProgress,

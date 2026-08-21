@@ -5,7 +5,7 @@ This document explains the RTL implementation for Arabic language support in you
 
 ## Files Created
 
-### 1. **components/rtl-provider.tsx** ✅
+### 1. **components/providers/rtl-provider.tsx** ✅
 **Purpose**: Client-side provider that detects language and sets document direction and lang attributes.
 
 **Key Features**:
@@ -53,7 +53,7 @@ const ArrowLeftIcon = useDirectionalIcon('arrow', 'left')
 - Wrapped application content with `RTLProvider` inside `I18nInitializer`
 - This ensures RTL detection happens after i18n is initialized
 
-### 2. **components/back-button.tsx**
+### 2. **components/layout/back-button.tsx**
 - Imported `useDirectionalIcon` and `useDirectionalMargin`
 - Changed from static `ArrowLeft` to dynamic `ArrowIcon`
 - Updated margin classes: `mr-1 sm:mr-1.5` → conditional spacing using `useDirectionalMargin`

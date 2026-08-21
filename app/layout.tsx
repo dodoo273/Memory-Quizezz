@@ -2,12 +2,12 @@ import type { Metadata } from 'next'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
-import { AuthGuard } from '../components/auth-guard'
-import { I18nInitializer } from '../components/i18n-initializer'
-import { RTLProvider } from '../components/rtl-provider'
-import { PageTransition } from '../components/page-transition'
+import { AuthGuard } from '@/components/guards/auth-guard'
+import { I18nInitializer } from '@/components/providers/i18n-initializer'
+import { RTLProvider } from '@/components/providers/rtl-provider'
+import { PageTransition } from '@/components/layout/page-transition'
 import { AuthProvider } from '@/contexts/AuthContext'
-import { ServerTimeProvider } from '@/components/server-time-provider'
+import { ServerTimeProvider } from '@/components/providers/server-time-provider'
 
 export const viewport = {
   themeColor: '#1a1a2e',

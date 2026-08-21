@@ -11,15 +11,15 @@ import { useDirectionalIcon } from "@/hooks/use-directional-icon"
 import { useRoom } from "@/hooks/use-room"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
-import { CountdownTimer } from "@/components/countdown-timer"
-import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
-import { VirtualizedPlayerList } from "@/components/virtualized-player-grid"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { CountdownTimer } from "@/components/game/countdown-timer"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
+import { VirtualizedPlayerList } from "@/components/player/virtualized-player-grid"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import { useTranslation } from "react-i18next"
-import { PageTitle } from '@/components/PageTitle'
+import { PageTitle } from '@/components/layout/page-title'
 import { initQuizProgressForSession } from '@/lib/quiz-memory-flow'
-import PlayerName from '@/components/player-name'
-import { FullscreenPrompt } from "@/components/fullscreen-prompt"
+import PlayerName from '@/components/player/player-name'
+import { FullscreenPrompt } from "@/components/guards/fullscreen-prompt"
 
 export default function WaitingRoomPage() {
   const { t, i18n } = useTranslation()

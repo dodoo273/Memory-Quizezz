@@ -4,8 +4,8 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useTranslation } from "react-i18next"
 import { Home, ArrowLeft, SearchX, HelpCircle } from "lucide-react"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
-import { GameForSmartLogo } from "@/components/gameforsmart-logo"
+import { MemoryQuizLogo } from "@/components/branding/memoryquiz-logo"
+import { GameForSmartLogo } from "@/components/branding/gameforsmart-logo"
 import { Button } from "@/components/ui/button"
 
 export default function NotFound() {

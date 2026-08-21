@@ -7,14 +7,14 @@ import { Trophy, Users, Home, Star, Medal, BarChart3, RotateCw, CheckCircle, Clo
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { resolveGameSessionId, STATS_BASE_URL } from "@/lib/game-session"
-import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabase } from "@/lib/supabase"
 import { isPlayersSupabaseConfigured, supabasePlayers, participantsApi } from "@/lib/supabase-players"
-import { PageCornerLogos } from "@/components/page-corner-logos"
-import { FullscreenButton } from "@/components/FullscreenButton"
-import { PageTitle } from '@/components/PageTitle'
-import { PlayerName } from '@/components/player-name'
+import { PageCornerLogos } from "@/components/layout/page-corner-logos"
+import { FullscreenButton } from "@/components/guards/fullscreen-button"
+import { PageTitle } from '@/components/layout/page-title'
+import { PlayerName } from '@/components/player/player-name'
 import { getRandomAvatar } from '@/lib/avatar-utils'
 import {
   getTotalQuestions,

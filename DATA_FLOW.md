@@ -295,7 +295,7 @@ useEffect(() => {
 
 ### 4. Countdown Component
 
-**File: `components/countdown-timer.tsx`**
+**File: `components/game/countdown-timer.tsx`**
 ```typescript
 // Line 50-150
 const CountdownTimer = ({ room, onCountdownComplete }) => {

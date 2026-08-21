@@ -13,24 +13,24 @@ import { roomManager, type Room } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { useToast } from "@/hooks/use-toast"
 import { useRoom } from "@/hooks/use-room"
-import { CountdownTimer } from "@/components/countdown-timer"
-import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
+import { CountdownTimer } from "@/components/game/countdown-timer"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 import { useTranslation } from "react-i18next"
-import { BackButton } from "@/components/back-button"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { BackButton } from "@/components/layout/back-button"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import { supabase } from "@/lib/supabase"
 import getDisplayName from '@/lib/display-name'
 import { UsersIcon, Crown, Shield, User, Send, CheckCircle, Lock } from "lucide-react"
-import { FullscreenButton } from "@/components/FullscreenButton"
-import { ToastNotification } from "@/components/toast-notification"
+import { FullscreenButton } from "@/components/guards/fullscreen-button"
+import { ToastNotification } from "@/components/feedback/toast-notification"
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { PageTitle } from '@/components/PageTitle'
-import { PlayerName } from '@/components/player-name'
+import { PageTitle } from '@/components/layout/page-title'
+import { PlayerName } from '@/components/player/player-name'
 import { useHostGuard } from "@/lib/host-guard"
 function LobbyPageContent() {
   const params = useParams()

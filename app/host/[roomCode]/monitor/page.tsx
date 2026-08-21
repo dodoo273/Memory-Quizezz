@@ -8,17 +8,17 @@ import { roomManager } from "@/lib/room-manager"
 import { getTimerDisplayText } from "@/lib/timer-utils"
 import { useSynchronizedTimer } from "@/hooks/use-synchronized-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
-import { RobustGoogleAvatar } from "@/components/robust-google-avatar"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 import { useTranslation } from "react-i18next"
 import { supabasePlayers, isPlayersSupabaseConfigured } from "@/lib/supabase-players"
 import { supabase } from "@/lib/supabase"
 import { getAnsweredQuestionCount, getTotalQuestions, hasCompletedAllQuizQuestions, isPlayerEliminated, sortPlayersForLeaderboard } from "@/lib/player-quiz-progress"
 import { useHostGuard } from "@/lib/host-guard"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
-import { FullscreenButton } from "@/components/FullscreenButton"
-import { PageTitle } from '@/components/PageTitle'
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
+import { FullscreenButton } from "@/components/guards/fullscreen-button"
+import { PageTitle } from '@/components/layout/page-title'
 import getDisplayName from '@/lib/display-name'
-import PlayerName from '@/components/player-name'
+import PlayerName from '@/components/player/player-name'
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog"
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion"

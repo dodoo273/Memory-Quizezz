@@ -130,7 +130,7 @@ Dokumentasi ini menjelaskan **komponen UI utama** ada di file mana dan baris ber
 
 ## 🔧 Komponen Reusable
 
-### Avatar Selector (`components/avatar-selector.tsx`)
+### Avatar Selector (`components/join/avatar-selector.tsx`)
 
 | Komponen | Lokasi | Deskripsi |
 |---|---|---|
@@ -138,7 +138,7 @@ Dokumentasi ini menjelaskan **komponen UI utama** ada di file mana dan baris ber
 | Google Avatar Card | Line 90-110 | Card khusus untuk avatar Google (jika login) |
 | Local Avatar Card | Line 115-140 | Card avatar lokal (ava1.webp - ava16.webp) |
 
-### QR Scanner (`components/qr-scanner.tsx`)
+### QR Scanner (`components/join/qr-scanner.tsx`)
 
 | Komponen | Lokasi | Deskripsi |
 |---|---|---|
@@ -146,7 +146,7 @@ Dokumentasi ini menjelaskan **komponen UI utama** ada di file mana dan baris ber
 | Close Button | Line 100-110 | Tombol X tutup scanner |
 | Scan Result Handler | Line 160-180 | Logic handle hasil scan |
 
-### Countdown Timer (`components/countdown-timer.tsx`)
+### Countdown Timer (`components/game/countdown-timer.tsx`)
 
 | Komponen | Lokasi | Deskripsi |
 |---|---|---|
@@ -154,7 +154,7 @@ Dokumentasi ini menjelaskan **komponen UI utama** ada di file mana dan baris ber
 | Background Animation | Line 120-140 | Animasi pixel background |
 | Sound Effect | Line 190-210 | Trigger sound saat countdown |
 
-### User Profile (`components/user-profile.tsx`)
+### User Profile (`components/home/user-profile.tsx`)
 
 | Komponen | Lokasi | Deskripsi |
 |---|---|---|

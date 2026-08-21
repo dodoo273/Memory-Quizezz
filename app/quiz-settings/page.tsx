@@ -12,8 +12,8 @@ import { sessionManager } from "@/lib/supabase-session-manager"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Clock, HelpCircle, Zap } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
-import { PageTitle } from '@/components/PageTitle'
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
+import { PageTitle } from '@/components/layout/page-title'
 
 // halo gais
 

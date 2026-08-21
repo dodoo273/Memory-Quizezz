@@ -5,13 +5,13 @@ import { useRouter } from "next/navigation"
 import { Card, CardContent } from "@/components/ui/card"
 import { Sparkles, Maximize } from "lucide-react"
 import { useRoom } from "@/hooks/use-room"
-import { CountdownTimer } from "@/components/countdown-timer"
+import { CountdownTimer } from "@/components/game/countdown-timer"
 import { sessionManager } from "@/lib/supabase-session-manager"
 import { initQuizProgressForSession, memoryChallengePath } from "@/lib/quiz-memory-flow"
 import { roomManager } from "@/lib/room-manager"
 import { useTranslation } from "react-i18next"
 
-import { FullscreenPrompt } from "@/components/fullscreen-prompt"
+import { FullscreenPrompt } from "@/components/guards/fullscreen-prompt"
 
 interface CountdownPageProps {
   params: {

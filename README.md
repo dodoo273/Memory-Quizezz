@@ -59,13 +59,17 @@ app/                    # Halaman Next.js (App Router)
   result/               # Hasil akhir untuk player
   api/                  # API Routes (webhook, heartbeat, dll)
 
-components/             # Komponen reusable
+components/             # Komponen reusable (dikelompokkan per fungsi)
   ui/                   # Komponen shadcn/ui (button, card, dll)
-  countdown-timer.tsx   # Timer countdown sinkron
-  memory-game.tsx       # Mini game memory card
-  avatar-selector.tsx   # Pilih avatar
-  qr-scanner.tsx        # Scan QR code
-  auth-guard.tsx        # Proteksi halaman yang butuh login
+  layout/               # Kerangka halaman (page-title, back-button, page-corner-logos, dll)
+  providers/            # Wrapper global (rtl-provider, i18n-initializer, server-time-provider)
+  guards/               # Proteksi & fullscreen (auth-guard, fullscreen-*)
+  game/                 # Gameplay inti (memory-game, countdown-timer)
+  player/               # Tampilan data player (player-name, robust-google-avatar, dll)
+  join/                 # Alur masuk room (avatar-selector, qr-scanner)
+  branding/             # Logo (gameforsmart-logo, memoryquiz-logo)
+  feedback/             # Notifikasi (toast-notification, game-notification)
+  home/                 # Khusus halaman utama (language-selector, user-profile, dll)
 
 hooks/                  # Custom React hooks
   use-room.ts           # Subscribe real-time data room

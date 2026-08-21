@@ -7,16 +7,16 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Play, Camera } from "lucide-react"
 import Image from "next/image"
-import { AvatarSelector } from "@/components/avatar-selector"
+import { AvatarSelector } from "@/components/join/avatar-selector"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
 import { roomManager } from "@/lib/room-manager"
 import { sessionManager } from "@/lib/supabase-session-manager"
-import { QRScanner } from "@/components/qr-scanner"
+import { QRScanner } from "@/components/join/qr-scanner"
 import { useToast } from "@/hooks/use-toast"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import { useTranslation } from "react-i18next"
-import PlayerName from '@/components/player-name'
+import PlayerName from '@/components/player/player-name'
 import getDisplayName from '@/lib/display-name'
 import { getRandomAvatar } from '@/lib/avatar-utils'
 import { isPlayersSupabaseConfigured } from "@/lib/supabase-players"

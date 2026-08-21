@@ -22,9 +22,9 @@ import {
 } from "@/components/ui/tooltip"
 import { useTranslation } from "react-i18next"
 import { supabase, quizApi, Quiz } from "@/lib/supabase"
-import { CachedImage } from "@/components/cached-image"
-import { BackButton } from "@/components/back-button"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { CachedImage } from "@/components/layout/cached-image"
+import { BackButton } from "@/components/layout/back-button"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import {
   Dialog,
   DialogContent,

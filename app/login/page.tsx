@@ -10,8 +10,8 @@ import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import { useAuth } from "@/contexts/AuthContext"
 import Image from "next/image"
-import { PageCornerLogos } from "@/components/page-corner-logos"
-import { MemoryQuizLogo } from "@/components/memoryquiz-logo"
+import { PageCornerLogos } from "@/components/layout/page-corner-logos"
+import { MemoryQuizLogo } from "@/components/branding/memoryquiz-logo"
 import { useTranslation } from "react-i18next"
 
 export default function LoginPage() {

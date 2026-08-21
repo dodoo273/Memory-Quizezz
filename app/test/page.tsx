@@ -10,7 +10,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { syncServerTime, getServerNow } from "@/lib/server-time";
 import { Play, Trash2, StopCircle, Bot, Users, CheckCircle2, AlertCircle, LogIn, Flag, MessageSquare, XCircle, AlertTriangle, Info } from "lucide-react";
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos";
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos";
 import {
     Dialog,
     DialogContent,
@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
 import { useAdminGuard } from "@/lib/admin-guard";
-import { BotInstance, abortGlobalQueue } from "@/components/test/BotInstance";
+import { BotInstance, abortGlobalQueue } from "@/app/test/bot-instance";
 import { useTranslation } from "react-i18next";
 
 // Avatar styles using DiceBear API (same as test-100-players.html)

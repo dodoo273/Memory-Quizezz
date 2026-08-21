@@ -3,7 +3,7 @@
 import React from "react"
 import { Button } from "@/components/ui/button"
 import Image from "next/image"
-import { RobustGoogleAvatar } from "./robust-google-avatar"
+import { RobustGoogleAvatar } from "@/components/player/robust-google-avatar"
 
 const allAvatars = [
   "/ava1.webp", "/ava2.webp", "/ava3.webp", "/ava4.webp",

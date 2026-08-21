@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
-import { MemoryGame } from "@/components/memory-game"
+import { MemoryGame } from "@/components/game/memory-game"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Target } from "lucide-react"
 import { roomManager } from "@/lib/room-manager"
@@ -16,11 +16,11 @@ import {
   type QuizMemoryProgress
 } from "@/lib/quiz-memory-flow"
 import { useTranslation } from "react-i18next"
-import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/page-corner-logos"
+import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
 import { supabase } from "@/lib/supabase"
 import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
 import { getServerNow, syncServerTime } from "@/lib/server-time"
-import { FullscreenGuard } from "@/components/fullscreen-guard"
+import { FullscreenGuard } from "@/components/guards/fullscreen-guard"
 
 interface MemoryChallengePageProps {
   params: {
