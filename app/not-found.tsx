@@ -2,15 +2,12 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useTranslation } from "react-i18next"
 import { Home, ArrowLeft, SearchX, HelpCircle } from "lucide-react"
-import { MemoryQuizLogo } from "@/components/branding/memoryquiz-logo"
-import { GameForSmartLogo } from "@/components/branding/gameforsmart-logo"
+import { MemoryQuizLogo, GameForSmartLogo } from "@/components/branding/logos"
 import { Button } from "@/components/ui/button"
 
 export default function NotFound() {
   const router = useRouter()
-  const { t } = useTranslation()
 
   return (
     <div className="min-h-screen bg-[#1a1a2e] text-white flex flex-col items-center justify-between p-4 sm:p-6 overflow-hidden relative select-none">
@@ -71,20 +68,17 @@ export default function NotFound() {
 
         {/* Badge */}
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold uppercase tracking-widest mb-3">
-          <span>{t("notFound.badge", "ERROR 404")}</span>
+          <span>ERROR 404</span>
         </div>
 
         {/* Title */}
         <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
-          {t("notFound.title", "Kartu Tidak Ditemukan!")}
+          Kartu Tidak Ditemukan!
         </h1>
 
         {/* Description */}
         <p className="text-sm sm:text-base text-slate-300 max-w-md mb-8 leading-relaxed">
-          {t(
-            "notFound.description",
-            "Ups! Kartu lokasi yang kamu cari sepertinya terbalik atau hilang dari dek permainan."
-          )}
+          Ups! Kartu lokasi yang kamu cari sepertinya terbalik atau hilang dari dek permainan.
         </p>
 
         {/* Actions */}
@@ -96,7 +90,7 @@ export default function NotFound() {
           >
             <Link href="/">
               <Home className="w-5 h-5 text-amber-400" />
-              <span>{t("notFound.backHome", "Kembali ke Beranda")}</span>
+              <span>Kembali ke Beranda</span>
             </Link>
           </Button>
 
@@ -106,7 +100,7 @@ export default function NotFound() {
             className="w-full sm:w-auto h-12 px-5 text-slate-400 hover:text-white hover:bg-white/5 font-medium rounded-xl transition-colors flex items-center justify-center gap-2"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>{t("notFound.goBack", "Halaman Sebelumnya")}</span>
+            <span>Halaman Sebelumnya</span>
           </Button>
         </div>
       </main>
@@ -118,3 +112,4 @@ export default function NotFound() {
     </div>
   )
 }
+

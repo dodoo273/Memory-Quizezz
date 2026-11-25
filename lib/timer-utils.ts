@@ -1,4 +1,16 @@
-import { getServerNow, isServerTimeSynced } from './server-time'
+export async function syncServerTime(): Promise<void> {}
+
+export function getServerNow(): number {
+  return Date.now()
+}
+
+export function getServerTimeOffset(): number {
+  return 0
+}
+
+export function isServerTimeSynced(): boolean {
+  return true
+}
 
 /**
  * Utility functions for synchronized timer calculations

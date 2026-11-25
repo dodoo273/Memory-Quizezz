@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef } from "react"
 import { cn } from "@/lib/utils"
 import { Zap, AlertTriangle } from "lucide-react"
-import { useTranslation } from "react-i18next"
 
 // Animal images from memogame folder
 
@@ -47,8 +46,6 @@ function formatTimeElapsed(ms: number) {
 
 
 export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMode = "easy", timeElapsedMs = 0 }: MemoryGameProps) {
-  const { t } = useTranslation()
-
   const hasTimerData = timeElapsedMs < Number.MAX_SAFE_INTEGER
   const isTimeWarning = hasTimerData && timeElapsedMs <= 30000 && timeElapsedMs > 0
   const isTimeUp = hasTimerData && timeElapsedMs <= 0
@@ -441,8 +438,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none combo-text">
           <div className="text-4xl font-black text-yellow-400 drop-shadow-[0_4px_0_rgba(0,0,0,1)] flex items-center gap-2">
             <Zap className="w-8 h-8 fill-yellow-400" />
-            {t("lobby.combo")} x{showCombo.value}
-
+            KOMBO x{showCombo.value}
           </div>
         </div>
       )}
@@ -453,12 +449,12 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
             <div className="flex items-center justify-center gap-2 text-red-200">
               <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
               <span className="text-sm font-black uppercase tracking-[0.18em] sm:text-base">
-                {isTimeUp ? t("monitor.timeUp") : t("monitor.timeAlmostUp")}
+                {isTimeUp ? "WAKTU HABIS!" : "WAKTU HAMPIR HABIS!"}
               </span>
               <AlertTriangle className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
             </div>
             <p className="mt-1 text-xs text-red-100/90 sm:text-sm">
-              {isTimeUp ? t("monitor.gameWillEnd") : t("monitor.gameWillEndWhenTimeUp")}
+              {isTimeUp ? "Game akan berakhir secara otomatis..." : "Game akan berakhir secara otomatis ketika waktu habis!"}
             </p>
           </div>
         </div>
@@ -469,7 +465,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 pointer-events-none">
           <div className="text-sm sm:text-base font-semibold text-red-300 flex items-center gap-3 bg-red-950/90 px-4 sm:px-6 py-2.5 sm:py-3 rounded-full border border-red-500/40 shadow-lg shadow-red-500/20 backdrop-blur-sm whitespace-nowrap">
             <span className="w-2 h-2 bg-red-500 rounded-full animate-ping shrink-0"></span>
-            <span className="whitespace-nowrap">{t("lobby.penaltyNextMiss")}</span>
+            <span className="whitespace-nowrap">1x salah = diacak</span>
           </div>
         </div>
       )}
@@ -483,8 +479,7 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
             </span>
-            {t("lobby.shuffling")}
-
+            mengacak
           </div>
         </div>
       )}
@@ -496,21 +491,20 @@ export function MemoryGame({ onCorrectMatch, disabled = false, roomCode, gameMod
           <div className="flex justify-center items-center gap-2 flex-wrap">
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30 flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse" />
-              {t("lobby.time")}:{" "}{formatTimeElapsed(timeElapsedMs)}
-
+              WAKTU: {formatTimeElapsed(timeElapsedMs)}
             </div>
 
             <div className="text-xs text-blue-200 bg-blue-900/40 px-3 py-1 rounded-full border border-blue-500/30">
-              {t("lobby.matches")}: {cards.filter(c => c.isMatched).length / 2}/{cards.length / 2}
+              PASANGAN: {cards.filter(c => c.isMatched).length / 2}/{cards.length / 2}
             </div>
 
 
             {combo > 1 && (
               <div className="text-xs text-yellow-400 bg-yellow-900/40 px-3 py-1 rounded-full border border-yellow-500/30 font-bold animate-pulse">
-                {t("lobby.streak")}: {combo}
-
+                BERUNTUN: {combo}
               </div>
             )}
+
             {/* 🌀 Wrong Counter - Simple dots */}
             {consecutiveWrongs > 0 && !isShuffling && (
               <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-slate-800/60 border border-slate-600/30">

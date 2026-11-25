@@ -2,7 +2,6 @@
 
 import { RobustGoogleAvatar } from '@/components/player/robust-google-avatar'
 import PlayerName from '@/components/player/player-name'
-import { useTranslation } from 'react-i18next'
 
 export interface VirtualizedPlayer {
     id: string
@@ -18,7 +17,6 @@ function PlayerRow({ player, isCurrentPlayer, compact }: {
     isCurrentPlayer: boolean
     compact?: boolean
 }) {
-    const { t } = useTranslation()
     return (
         <div
             className={`
@@ -48,10 +46,10 @@ function PlayerRow({ player, isCurrentPlayer, compact }: {
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                             {isCurrentPlayer && (
-                                <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.you')})</span>
+                                <span className="text-blue-600 text-[10px] sm:text-xs shrink-0">(ANDA)</span>
                             )}
                             {player.isHost && (
-                                <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">({t('waitingRoom.host')})</span>
+                                <span className="text-orange-600 text-[10px] sm:text-xs shrink-0">(HOST)</span>
                             )}
                         </div>
                     </div>
@@ -105,3 +103,4 @@ export function VirtualizedPlayerList({
         </div>
     )
 }
+

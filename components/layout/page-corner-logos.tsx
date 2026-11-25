@@ -1,7 +1,6 @@
 "use client"
 
-import { GameForSmartLogo } from "@/components/branding/gameforsmart-logo"
-import { MemoryQuizLogo } from "@/components/branding/memoryquiz-logo"
+import { GameForSmartLogo, MemoryQuizLogo } from "@/components/branding/logos"
 import { cn } from "@/lib/utils"
 
 type PageCornerLogosProps = {

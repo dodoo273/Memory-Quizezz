@@ -7,7 +7,7 @@ import { useServerSynchronizedCountdown } from "@/hooks/use-server-synchronized-
 import "@/styles/countdown.css"
 
 interface CountdownTimerProps {
-  room: Room
+  room: Pick<Room, "code" | "status" | "countdownStartTime" | "countdownDuration">
   playerId?: string
   isHost?: boolean
   onCountdownComplete: () => void
