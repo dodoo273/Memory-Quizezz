@@ -152,6 +152,8 @@ function QuizSettingsPageContent() {
 
         try { clearSessionStorageKeys(room.code) } catch {}
         initQuizProgressForSession(room.code)
+        const countdownStartTime = new Date().toISOString()
+        localStorage.setItem(`countdown-${room.code}`, JSON.stringify({ startTime: countdownStartTime, duration: 10 }))
         await roomManager.startCountdown(room.code, hostId, 10)
         router.push(`/player/${room.code}/game/countdown?mode=tryout`)
         return
