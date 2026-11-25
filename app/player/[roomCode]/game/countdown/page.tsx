@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { useRoom } from "@/hooks/use-room"
 import { CountdownTimer } from "@/components/game/countdown-timer"
@@ -18,6 +18,7 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
 
   const [playerId, setPlayerId] = useState<string | null>(null)
   const [isHost, setIsHost] = useState(false)
+  const hasRedirectedRef = useRef(false)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -33,19 +34,22 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
   }, [room, playerId])
 
   useEffect(() => {
-    if (!loading && (!room || !room.gameStarted)) router.push("/")
+    if (!loading && (!room || (!room.gameStarted && room.status !== "countdown"))) router.push("/")
   }, [room, loading, router])
 
-  const redirectToGame = () => {
+  const redirectToGame = useCallback(async () => {
+    if (hasRedirectedRef.current) return
+    hasRedirectedRef.current = true
     const isTryOut = searchParams.mode === 'tryout'
     if (isHost && !isTryOut) {
       void roomManager.updateGameStatus(params.roomCode, 'quiz').catch(() => {})
       router.replace(`/host/${params.roomCode}/monitor`)
     } else {
-      initQuizProgressForSession(params.roomCode)
+      if (isTryOut) await roomManager.startGame(params.roomCode, "").catch(() => {})
+      initQuizProgressForSession(params.roomCode, room?.startedAt ? `${params.roomCode}:${room.startedAt}` : undefined)
       router.replace(memoryChallengePath(params.roomCode))
     }
-  }
+  }, [isHost, params.roomCode, room?.startedAt, router, searchParams.mode])
 
   if (loading) {
     return (
@@ -64,8 +68,10 @@ export default function CountdownPage({ params, searchParams }: CountdownPagePro
         code: params.roomCode,
         status: "countdown" as const,
         countdownStartTime: new Date().toISOString(),
-        countdownDuration: 3
+        countdownDuration: 10
       }}
+      playerId={playerId || undefined}
+      isHost={isHost}
       onCountdownComplete={redirectToGame}
     />
   )

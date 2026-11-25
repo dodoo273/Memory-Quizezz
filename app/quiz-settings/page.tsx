@@ -12,6 +12,25 @@ import { GameBackground } from "@/components/layout/game-background"
 import { SettingsCard } from "./components/settings-card"
 import { SettingsLoadingCard } from "./components/quiz-settings-controls"
 
+const clearSessionStorageKeys = (code: string) => {
+  ["quiz-progress", "memory-cards-state", "memory-return", "memory-progress", "quiz-last-result"]
+    .forEach((prefix) => localStorage.removeItem(`${prefix}-${code}`))
+}
+
+function QuizSettingsLoading() {
+  return (
+    <GameBackground>
+      <PageCornerLogos />
+      <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
+        <div className="max-w-2xl mx-auto">
+          <PageTitle title="MEMUAT..." />
+          <SettingsLoadingCard />
+        </div>
+      </div>
+    </GameBackground>
+  )
+}
+
 function QuizSettingsPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -42,9 +61,7 @@ function QuizSettingsPageContent() {
   }, [availableQuestionCount, questionCount, questionOptions])
 
   useEffect(() => {
-    if (gameMode === "easy") setTimeLimit("5")
-    else if (gameMode === "medium") setTimeLimit("10")
-    else setTimeLimit("15")
+    setTimeLimit(gameMode === "easy" ? "5" : gameMode === "medium" ? "10" : "15")
   }, [gameMode])
 
   useEffect(() => {
@@ -53,7 +70,6 @@ function QuizSettingsPageContent() {
       router.push("/select-quiz")
       return
     }
-
     setSelectedQuiz(quizId)
 
     const fetchQuizData = async () => {
@@ -65,11 +81,8 @@ function QuizSettingsPageContent() {
           setQuiz(quizData)
           const questionsLen = Array.isArray(quizData.questions) ? quizData.questions.length : 0
           setAvailableQuestionCount(questionsLen)
-          if (questionsLen === 0) {
-            setCreateError("Kuis ini belum memiliki soal. Silakan pilih kuis lain.")
-          } else {
-            setQuestionCount(String(Math.min(5, questionsLen)))
-          }
+          if (questionsLen === 0) setCreateError("Kuis ini belum memiliki soal. Silakan pilih kuis lain.")
+          else setQuestionCount(String(Math.min(5, questionsLen)))
         } else {
           setCreateError("Data kuis tidak ditemukan. Silakan pilih kuis lain.")
         }
@@ -80,7 +93,6 @@ function QuizSettingsPageContent() {
         setIsLoadingQuiz(false)
       }
     }
-
     fetchQuizData()
   }, [router])
 
@@ -98,11 +110,10 @@ function QuizSettingsPageContent() {
       const hostId = "host-" + Math.random().toString(36).substring(2, 9)
       const quizTitle = quiz?.title || `Quiz ${selectedQuiz}`
       const parsedCount = Number.parseInt(questionCount, 10) || Math.min(5, availableQuestionCount)
+      const parsedLimit = parseInt(timeLimit, 10) || 5
 
       const room = await roomManager.createRoom(hostId, {
-        questionCount: parsedCount,
-        totalTimeLimit: parseInt(timeLimit, 10) || 5,
-        gameMode: gameMode,
+        questionCount: parsedCount, totalTimeLimit: parsedLimit, gameMode,
       }, selectedQuiz, quizTitle)
 
       if (!room) {
@@ -111,30 +122,17 @@ function QuizSettingsPageContent() {
         return
       }
 
-      localStorage.setItem("currentHost", JSON.stringify({
-        hostId,
-        roomCode: room.code,
-        quizId: selectedQuiz,
-      }))
-
+      localStorage.setItem("currentHost", JSON.stringify({ hostId, roomCode: room.code, quizId: selectedQuiz }))
       localStorage.setItem(`game-${room.code}`, JSON.stringify({
         quizId: selectedQuiz,
-        settings: {
-          questionCount: parsedCount,
-          totalTimeLimit: parseInt(timeLimit, 10) || 5,
-          gameMode: gameMode,
-        },
+        settings: { questionCount: parsedCount, totalTimeLimit: parsedLimit, gameMode },
       }))
 
       if (isTryOut) {
         const avatar = getRandomAvatar()
         localStorage.setItem(`gameMode-${room.code}`, "tryout")
 
-        const joined = await roomManager.joinRoom(room.code, {
-          nickname: "Latihan",
-          avatar,
-        })
-
+        const joined = await roomManager.joinRoom(room.code, { nickname: "Latihan", avatar })
         if (!joined) {
           setCreateError("Sesi latihan dibuat, tetapi gagal bergabung sebagai pemain.")
           setIsCreatingRoom(false)
@@ -143,10 +141,8 @@ function QuizSettingsPageContent() {
 
         const refreshed = await roomManager.getRoom(room.code)
         const joinedPlayer = refreshed?.players?.[0]
-        const playerId = joinedPlayer?.id || hostId
-
         localStorage.setItem("currentPlayer", JSON.stringify({
-          id: playerId,
+          id: joinedPlayer?.id || hostId,
           nickname: joinedPlayer?.nickname || "Latihan",
           avatar: joinedPlayer?.avatar || avatar,
           roomCode: room.code,
@@ -154,17 +150,10 @@ function QuizSettingsPageContent() {
           joinedAt: new Date().toISOString(),
         }))
 
-        await roomManager.startGame(room.code, hostId)
-        try {
-          localStorage.removeItem(`quiz-progress-${room.code}`)
-          localStorage.removeItem(`memory-cards-state-${room.code}`)
-          localStorage.removeItem(`memory-return-${room.code}`)
-          localStorage.removeItem(`memory-progress-${room.code}`)
-          localStorage.removeItem(`quiz-last-result-${room.code}`)
-        } catch {}
+        try { clearSessionStorageKeys(room.code) } catch {}
         initQuizProgressForSession(room.code)
-
-        router.push(`/player/${room.code}/game/memory-challenge`)
+        await roomManager.startCountdown(room.code, hostId, 10)
+        router.push(`/player/${room.code}/game/countdown?mode=tryout`)
         return
       }
 
@@ -176,19 +165,7 @@ function QuizSettingsPageContent() {
     }
   }
 
-  if (isLoadingQuiz) {
-    return (
-      <GameBackground>
-        <PageCornerLogos />
-        <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
-          <div className="max-w-2xl mx-auto">
-            <PageTitle title="MEMUAT..." />
-            <SettingsLoadingCard />
-          </div>
-        </div>
-      </GameBackground>
-    )
-  }
+  if (isLoadingQuiz) return <QuizSettingsLoading />
 
   return (
     <GameBackground>
@@ -197,21 +174,14 @@ function QuizSettingsPageContent() {
         <div className="max-w-2xl mx-auto">
           <PageTitle title="PENGATURAN KUIS" />
           <SettingsCard
-            isLoadingQuiz={isLoadingQuiz}
-            quizTitle={quiz?.title}
-            timeLimit={timeLimit}
-            questionCount={questionCount}
-            questionOptions={questionOptions}
-            gameMode={gameMode}
-            isTryOut={isTryOut}
-            isCreatingRoom={isCreatingRoom}
+            isLoadingQuiz={isLoadingQuiz} quizTitle={quiz?.title}
+            timeLimit={timeLimit} questionCount={questionCount}
+            questionOptions={questionOptions} gameMode={gameMode}
+            isTryOut={isTryOut} isCreatingRoom={isCreatingRoom}
             hasNoQuestions={!isLoadingQuiz && availableQuestionCount <= 0}
             errorMessage={createError}
-            onTimeLimitChange={setTimeLimit}
-            onQuestionCountChange={setQuestionCount}
-            onGameModeChange={setGameMode}
-            onBack={handleBackClick}
-            onCreateRoom={handleSettingsComplete}
+            onTimeLimitChange={setTimeLimit} onQuestionCountChange={setQuestionCount}
+            onGameModeChange={setGameMode} onBack={handleBackClick} onCreateRoom={handleSettingsComplete}
           />
         </div>
       </div>
@@ -221,17 +191,7 @@ function QuizSettingsPageContent() {
 
 export default function QuizSettingsPage() {
   return (
-    <Suspense fallback={
-      <GameBackground>
-        <PageCornerLogos />
-        <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
-          <div className="max-w-2xl mx-auto">
-            <PageTitle title="MEMUAT..." />
-            <SettingsLoadingCard />
-          </div>
-        </div>
-      </GameBackground>
-    }>
+    <Suspense fallback={<QuizSettingsLoading />}>
       <QuizSettingsPageContent />
     </Suspense>
   )

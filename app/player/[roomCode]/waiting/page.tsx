@@ -20,8 +20,11 @@ export default function WaitingRoomPage() {
   const { room } = useRoom(roomCode)
   const [gameStarting, setGameStarting] = useState(false)
   const [forceCountdown, setForceCountdown] = useState(false)
+  const hasProceededRef = useRef(false)
 
   const proceedToGame = () => {
+    if (hasProceededRef.current) return
+    hasProceededRef.current = true
     if (typeof window !== 'undefined') {
       try {
         localStorage.removeItem(`quiz-progress-${roomCode}`)
@@ -89,6 +92,7 @@ export default function WaitingRoomPage() {
           countdownStartTime: (room as any)?.countdownStartTime || new Date().toISOString(),
           countdownDuration: (room as any)?.countdownDuration || 10
         }}
+        playerId={playerInfo?.playerId}
         onCountdownComplete={proceedToGame}
       />
     )
