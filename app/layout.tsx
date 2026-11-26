@@ -3,6 +3,8 @@ import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import './globals.css'
 import { PageTransition } from '@/components/layout/page-transition'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { AuthGuard } from '@/components/auth/auth-guard'
 
 export const viewport = {
   themeColor: '#1a1a2e',
@@ -25,9 +27,13 @@ export default function RootLayout({
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
       </head>
       <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-        <PageTransition>
-          {children}
-        </PageTransition>
+        <AuthProvider>
+          <AuthGuard>
+            <PageTransition>
+              {children}
+            </PageTransition>
+          </AuthGuard>
+        </AuthProvider>
       </body>
     </html>
   )

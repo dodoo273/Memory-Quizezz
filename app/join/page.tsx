@@ -2,6 +2,8 @@
 
 import { useState, useEffect, Suspense, useCallback } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
+import { useAuth } from "@/contexts/AuthContext"
+import getDisplayName from "@/lib/display-name"
 import { roomManager } from "@/lib/room-manager"
 import { QRScanner } from "@/components/join/qr-scanner"
 import { PageCornerLogos, pageCornerLogoContentPadding } from "@/components/layout/page-corner-logos"
@@ -15,10 +17,12 @@ function generatePlayerId(): string {
 function JoinPageContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
+  const { user, profile } = useAuth()
   const roomCodeParam = searchParams.get("room") || ""
 
   const [roomCode, setRoomCode] = useState(roomCodeParam.toUpperCase())
   const [selectedAvatar, setSelectedAvatar] = useState("/memogame/cat.webp")
+  const [hasPickedAvatar, setHasPickedAvatar] = useState(false)
   const [displayName, setDisplayName] = useState("Player")
   const [isJoining, setIsJoining] = useState(false)
   const [roomError, setRoomError] = useState("")
@@ -28,23 +32,27 @@ function JoinPageContent() {
 
   useEffect(() => {
     let id = generatePlayerId()
-    let name = "Pemain " + Math.floor(100 + Math.random() * 900)
-    let avatar = "/memogame/cat.webp"
+    let name = getDisplayName(
+      profile ?? (user ? { email: user.email, username: user.email?.split("@")[0] } : undefined)
+    )
+    let avatar = profile?.avatar_url || "/memogame/cat.webp"
 
     try {
       const stored = localStorage.getItem("currentPlayer")
       if (stored) {
         const p = JSON.parse(stored)
         if (p.id) id = p.id
-        if (p.nickname) name = p.nickname
-        if (p.avatar) avatar = p.avatar
+        if (!user && p.nickname) name = p.nickname
+        if (!profile?.avatar_url && p.avatar) avatar = p.avatar
       }
     } catch {}
 
     setPlayerId(id)
     setDisplayName(name)
-    setSelectedAvatar(avatar)
-  }, [])
+    if (!hasPickedAvatar) {
+      setSelectedAvatar(avatar)
+    }
+  }, [user, profile, hasPickedAvatar])
 
   const handleJoinRoom = useCallback(async (codeToJoin?: string, avatarToUse?: string) => {
     const activeCode = (codeToJoin || roomCode).trim().toUpperCase()
@@ -58,18 +66,20 @@ function JoinPageContent() {
     setRoomCodeError("")
 
     try {
-      const activeAvatar = avatarToUse || selectedAvatar || "/memogame/cat.webp"
+      const activeAvatar = avatarToUse || selectedAvatar || profile?.avatar_url || "/memogame/cat.webp"
       const activePlayerId = playerId || generatePlayerId()
+      const activeUserId = profile?.id || user?.id
 
-      const success = await roomManager.joinRoom(activeCode, {
-        id: activePlayerId,
-        nickname: displayName,
-        avatar: activeAvatar,
-      } as any)
+      const success = await roomManager.joinRoom(
+        activeCode,
+        { id: activePlayerId, nickname: displayName, avatar: activeAvatar } as any,
+        activeUserId
+      )
 
       if (success) {
         const playerData = {
           id: activePlayerId,
+          user_id: activeUserId,
           nickname: displayName,
           avatar: activeAvatar,
           roomCode: activeCode,
@@ -86,7 +96,7 @@ function JoinPageContent() {
       setRoomError("Gagal bergabung ke ruangan")
       setIsJoining(false)
     }
-  }, [roomCode, selectedAvatar, displayName, playerId, router])
+  }, [roomCode, selectedAvatar, displayName, playerId, profile, user, router])
 
   const handleQRScan = (data: string) => {
     const match = data.match(/\b\d{6}\b/)
@@ -107,6 +117,7 @@ function JoinPageContent() {
             roomCodeError={roomCodeError}
             roomError={roomError}
             selectedAvatar={selectedAvatar}
+            profileAvatarUrl={profile?.avatar_url}
             displayName={displayName}
             isJoining={isJoining}
             onRoomCodeChange={setRoomCode}
@@ -119,7 +130,7 @@ function JoinPageContent() {
               }
             }}
             onScan={() => setShowScanner(true)}
-            onAvatarSelect={(avatar) => setSelectedAvatar(avatar)}
+            onAvatarSelect={(avatar) => { setHasPickedAvatar(true); setSelectedAvatar(avatar) }}
             onJoin={() => handleJoinRoom()}
           />
         </div>

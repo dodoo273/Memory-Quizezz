@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { useAuth } from "@/contexts/AuthContext"
 import { roomManager } from "@/lib/room-manager"
 import { quizApi } from "@/lib/supabase"
 import { getRandomAvatar } from "@/lib/avatar-utils"
@@ -17,23 +18,19 @@ const clearSessionStorageKeys = (code: string) => {
     .forEach((prefix) => localStorage.removeItem(`${prefix}-${code}`))
 }
 
-function QuizSettingsLoading() {
-  return (
-    <GameBackground>
-      <PageCornerLogos />
-      <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
-        <div className="max-w-2xl mx-auto">
-          <PageTitle title="MEMUAT..." />
-          <SettingsLoadingCard />
-        </div>
-      </div>
-    </GameBackground>
-  )
-}
+const QuizSettingsLoading = () => (
+  <GameBackground>
+    <PageCornerLogos />
+    <div className={`relative z-10 container mx-auto px-4 py-8 ${pageCornerLogoContentPadding}`}>
+      <div className="max-w-2xl mx-auto"><PageTitle title="MEMUAT..." /><SettingsLoadingCard /></div>
+    </div>
+  </GameBackground>
+)
 
 function QuizSettingsPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const { profile } = useAuth()
   const isTryOut = searchParams.get('mode') === 'tryout'
   const [selectedQuiz, setSelectedQuiz] = useState<string | null>(null)
   const [timeLimit, setTimeLimit] = useState("5")
@@ -107,7 +104,7 @@ function QuizSettingsPageContent() {
     setCreateError(null)
 
     try {
-      const hostId = "host-" + Math.random().toString(36).substring(2, 9)
+      const hostId = profile?.id || ("host-" + Math.random().toString(36).substring(2, 9))
       const quizTitle = quiz?.title || `Quiz ${selectedQuiz}`
       const parsedCount = Number.parseInt(questionCount, 10) || Math.min(5, availableQuestionCount)
       const parsedLimit = parseInt(timeLimit, 10) || 5
@@ -150,7 +147,7 @@ function QuizSettingsPageContent() {
           joinedAt: new Date().toISOString(),
         }))
 
-        try { clearSessionStorageKeys(room.code) } catch {}
+        try { clearSessionStorageKeys(room.code) } catch { }
         initQuizProgressForSession(room.code)
         const countdownStartTime = new Date().toISOString()
         localStorage.setItem(`countdown-${room.code}`, JSON.stringify({ startTime: countdownStartTime, duration: 10 }))
