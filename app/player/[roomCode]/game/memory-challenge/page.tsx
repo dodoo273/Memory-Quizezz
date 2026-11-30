@@ -210,15 +210,17 @@ export default function MemoryChallengePage({ params }: MemoryChallengePageProps
 
               const raw = typeof window !== "undefined" ? localStorage.getItem("currentPlayer") : null
               const cp = raw ? JSON.parse(raw) : null
+              const qpRaw = typeof window !== "undefined" ? localStorage.getItem(`quiz-progress-${params.roomCode}`) : null
+              const qp = qpRaw ? JSON.parse(qpRaw) : null
               if (typeof window !== "undefined") {
                 localStorage.setItem(`quiz-last-result-${params.roomCode}`, JSON.stringify({
                   at: Date.now(),
                   id: playerId,
                   nickname: cp?.nickname || "",
                   avatar: cp?.avatar || "",
-                  quizScore: 0,
+                  quizScore: qp?.quizScore || 0,
                   questionsAnswered: questionsAnswered,
-                  correctAnswers: 0,
+                  correctAnswers: qp?.correctAnswers || 0,
                   timeSpent: actualDurationSeconds || 0,
                   joinedAt: cp?.joinedAt || null,
                 }))

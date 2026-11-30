@@ -126,10 +126,12 @@ function QuizSettingsPageContent() {
       }))
 
       if (isTryOut) {
-        const avatar = getRandomAvatar()
+        const displayName = profile?.nickname || profile?.fullname || profile?.username || "Pemain"
+        const userAvatar = profile?.avatar_url || getRandomAvatar()
+        const userId = profile?.id || undefined
         localStorage.setItem(`gameMode-${room.code}`, "tryout")
 
-        const joined = await roomManager.joinRoom(room.code, { nickname: "Latihan", avatar })
+        const joined = await roomManager.joinRoom(room.code, { nickname: displayName, avatar: userAvatar }, userId)
         if (!joined) {
           setCreateError("Sesi latihan dibuat, tetapi gagal bergabung sebagai pemain.")
           setIsCreatingRoom(false)
@@ -140,8 +142,9 @@ function QuizSettingsPageContent() {
         const joinedPlayer = refreshed?.players?.[0]
         localStorage.setItem("currentPlayer", JSON.stringify({
           id: joinedPlayer?.id || hostId,
-          nickname: joinedPlayer?.nickname || "Latihan",
-          avatar: joinedPlayer?.avatar || avatar,
+          nickname: joinedPlayer?.nickname || displayName,
+          avatar: joinedPlayer?.avatar || userAvatar,
+          userId,
           roomCode: room.code,
           isHost: false,
           joinedAt: new Date().toISOString(),

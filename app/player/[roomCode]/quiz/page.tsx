@@ -621,11 +621,13 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
     }
 
     const newQuestionsSinceLastMemory = (prevProgress.questionsSinceLastMemory || 0) + 1
+    const newCorrect = (prevProgress.correctAnswers || 0) + (isCorrect ? 1 : 0)
+    const newScore = questions.length > 0 ? Math.round((newCorrect / questions.length) * 100) : 0
 
     const progressData: QuizMemoryProgress = {
       currentQuestion: currentQuestion + 1,
-      correctAnswers: 0,
-      quizScore: 0,
+      correctAnswers: newCorrect,
+      quizScore: newScore,
       questionsAnswered: newQuestionsAnswered,
       memoryGamesCompleted: prevProgress.memoryGamesCompleted || 0,
       questionsSinceLastMemory: newQuestionsSinceLastMemory,
@@ -756,7 +758,8 @@ export default function QuizPage({ params, searchParams }: QuizPageProps) {
           )
           await roomManager.maybeFinishGameIfLastPlayer(params.roomCode, playerId)
           try {
-            saveQuizLastResult(params.roomCode, playerId, latestQuestionsAnswered, timeElapsedSeconds)
+            const cur = getQuizProgress(params.roomCode)
+            saveQuizLastResult(params.roomCode, playerId, latestQuestionsAnswered, timeElapsedSeconds, cur?.quizScore || 0, cur?.correctAnswers || 0)
           } catch {
             // ignore
           }

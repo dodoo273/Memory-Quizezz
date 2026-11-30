@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { useRouter } from "next/navigation"
+import { useAuth } from "@/contexts/AuthContext"
 import { roomManager } from "@/lib/room-manager"
 import { supabase } from "@/lib/supabase"
 import { isPlayersSupabaseConfigured, supabasePlayers } from "@/lib/supabase-players"
@@ -18,6 +19,7 @@ import {
 
 export function useResultData(roomCode: string, isTryOut: boolean) {
   const router = useRouter()
+  const { profile, loading: authLoading } = useAuth()
   const [room, setRoom] = useState<Room | null>(null)
   const [loading, setLoading] = useState(true)
   const [playerRanking, setPlayerRanking] = useState<PlayerRanking | null>(null)
@@ -41,7 +43,7 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
       if (roomData) {
         setRoom(roomData)
 
-        const player = await resolvePlayerForResult(roomData, roomCode, isTryOut)
+        const player = await resolvePlayerForResult(roomData, roomCode, isTryOut, profile)
 
         if (player) {
           const allPlayers = isTryOut
@@ -91,7 +93,7 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
         setLoading(false)
       }
     }
-  }, [roomCode, isTryOut])
+  }, [roomCode, isTryOut, profile])
 
   useEffect(() => {
     if (!roomCode) {
@@ -99,6 +101,7 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
       router.push("/")
       return
     }
+    if (authLoading) return
 
     let unsubscribe: (() => void) | null = null
 
@@ -109,28 +112,24 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
         const unsub = await roomManager.subscribe(roomCode, (updatedRoom) => {
           if (updatedRoom) {
             setRoom(updatedRoom)
-
-            let player = null
-            if (typeof window !== 'undefined') {
-              const playerData = localStorage.getItem("currentPlayer")
-              if (playerData) {
-                player = JSON.parse(playerData)
-              }
+            const allPlayers = isTryOut ? [...updatedRoom.players] : updatedRoom.players.filter(p => !p.isHost)
+            let player: Player | null = profile?.id
+              ? allPlayers.find(p => p.user_id === profile.id || p.profile_id === profile.id || p.id === profile.id) || null
+              : null
+            if (!player && typeof window !== 'undefined') {
+              try {
+                const raw = localStorage.getItem("currentPlayer")
+                if (raw) player = JSON.parse(raw)
+              } catch {}
             }
-
             if (player) {
-              const allPlayers = updatedRoom.players.filter(p => !p.isHost)
-
               const sortedPlayers = sortPlayersForLeaderboard(allPlayers, updatedRoom)
-
               const playerIndex = sortedPlayers.findIndex(p =>
-                p.id === player.id ||
-                (p.nickname && player.nickname && p.nickname.trim().toLowerCase() === player.nickname.trim().toLowerCase())
+                p.id === player!.id ||
+                (p.nickname && player!.nickname && p.nickname.trim().toLowerCase() === player!.nickname.trim().toLowerCase())
               )
-
               if (playerIndex !== -1) {
                 const playerObj = sortedPlayers[playerIndex]
-
                 setPlayerRanking({
                   rank: playerIndex + 1,
                   totalScore: playerObj.quizScore ?? 0,
@@ -153,7 +152,7 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
         unsubscribe()
       }
     }
-  }, [roomCode, fetchRoom, retryCount, router])
+  }, [roomCode, fetchRoom, retryCount, router, authLoading, isTryOut, profile])
 
   useEffect(() => {
     if (!roomCode) return
@@ -177,20 +176,14 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
     let activePlayerName = ""
     try {
       if (typeof window !== 'undefined') {
-        if (isTryOut) {
-          const rawHost = localStorage.getItem('currentHost')
-          if (rawHost) {
-            const hostInfo = JSON.parse(rawHost)
-            activePlayerId = hostInfo.hostId
-            activePlayerName = 'Host'
-          }
-        } else {
-          const cp = localStorage.getItem('currentPlayer')
-          if (cp) {
-            const parsed = JSON.parse(cp)
-            activePlayerId = parsed.id
-            activePlayerName = parsed.nickname
-          }
+        const cp = localStorage.getItem('currentPlayer')
+        if (cp) {
+          const parsed = JSON.parse(cp)
+          activePlayerId = parsed.id
+          activePlayerName = parsed.nickname
+        } else if (profile?.id) {
+          activePlayerId = profile.id
+          activePlayerName = profile.nickname || profile.username || "Player"
         }
       }
     } catch (e) { }
@@ -226,19 +219,19 @@ export function useResultData(roomCode: string, isTryOut: boolean) {
     }
 
     sendPhaseUpdate()
-  }, [roomCode, isTryOut])
+  }, [roomCode, isTryOut, profile])
 
   const openStatistics = useCallback(async () => {
     if (isOpeningStats) return
     setIsOpeningStats(true)
     try {
-      await openPlayerStatistics(roomCode)
+      await openPlayerStatistics(roomCode, profile?.id)
     } catch (e) {
       console.warn("[ResultPage] Failed to open statistics:", e)
     } finally {
       setIsOpeningStats(false)
     }
-  }, [isOpeningStats, roomCode])
+  }, [isOpeningStats, roomCode, profile])
 
   const retry = useCallback(() => {
     setLoading(true)

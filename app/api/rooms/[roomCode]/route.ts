@@ -14,7 +14,7 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { action, status, duration, customTime, participants, responses } = body || {}
+    const { action, status, duration, customTime, participants, responses, startedAt } = body || {}
 
     const playersClient = createPlayersServerClient()
     const mainClient = createMainServerClient()
@@ -81,6 +81,9 @@ export async function PATCH(
       if (action === 'sync_results') {
         if (Array.isArray(participants)) updatesA.participants = participants
         if (Array.isArray(responses)) updatesA.responses = responses
+        updatesA.status = 'finished'
+        updatesA.ended_at = nowIso
+        if (startedAt) updatesA.started_at = startedAt
       } else if (action === 'start_countdown' || status === 'countdown') {
         updatesA.countdown_started_at = nowIso
         updatesA.started_at = null

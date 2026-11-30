@@ -7,6 +7,7 @@ import { getRandomAvatar } from './avatar-utils'
 export interface Player {
   id: string
   user_id?: string
+  profile_id?: string
   nickname: string
   avatar: string
   joinedAt: string
@@ -213,12 +214,14 @@ class SupabaseRoomManager {
           quizId: room.quizId || '',
           players: (room.players || []).map(p => ({
             id: p.id,
+            user_id: p.user_id,
             nickname: p.nickname,
             avatar: p.avatar,
             joinedAt: p.joinedAt,
             isReady: p.isReady,
             isHost: p.isHost,
             quizScore: p.quizScore || 0,
+            correctAnswers: p.correctAnswers ?? 0,
             questionsAnswered: p.questionsAnswered || 0,
             memoryScore: p.memoryScore || 0,
             phase: p.phase,
@@ -353,6 +356,7 @@ class SupabaseRoomManager {
               isReady: true,
               isHost: false,
               quizScore: p.score || p.quiz_score || 0,
+              correctAnswers: p.correct ?? p.correct_answers ?? 0,
               questionsAnswered,
               memoryScore: p.memory_score || 0,
               phase: preservedPhase,
@@ -693,16 +697,16 @@ class SupabaseRoomManager {
         }
 
         if (isPlayersSupabaseConfigured() && typeof window !== 'undefined') {
-          (async () => {
-            try {
-              const playersFromB = await participantsApi.getParticipants(roomCode)
-              const session = await sessionsApi.getSession(roomCode)
-              const gameStartTime = session?.started_at ? new Date(session.started_at).getTime() : 0
+          try {
+            const playersFromB = await participantsApi.getParticipants(roomCode)
+            const session = await sessionsApi.getSession(roomCode)
+            const gameStartTime = session?.started_at ? new Date(session.started_at).getTime() : 0
+            const sessionQuestionLimit = session?.question_limit || (Array.isArray(session?.current_questions) ? session.current_questions.length : 0)
 
-              if (playersFromB.length > 0) {
-                const participantsForJsonb = playersFromB.map(p => {
-                  const totalQ = p.current_question || 0
-                  const correctCount = p.correct || 0
+            if (playersFromB.length > 0) {
+              const participantsForJsonb = playersFromB.map(p => {
+                const totalQ = sessionQuestionLimit || p.current_question || 0
+                const correctCount = p.correct || 0
                   const calculatedDuration = (() => {
                     if (p.duration && p.duration > 0) return p.duration
                     const startMs = p.started_at
@@ -760,10 +764,8 @@ class SupabaseRoomManager {
                     score: p.score || 0,
                     answers: normalizedAnswers,
                     correct: p.correct || 0,
-                    total_question: p.current_question || 0,
-                    accuracy: p.current_question > 0
-                      ? ((p.correct || 0) / p.current_question * 100).toFixed(2)
-                      : "0.00",
+                    total_question: participantsForJsonb[index].total_question,
+                    accuracy: participantsForJsonb[index].accuracy,
                     completion: calculatedDuration > 0 || (p.current_question || 0) > 0,
                     duration: calculatedDuration,
                   }
@@ -776,13 +778,13 @@ class SupabaseRoomManager {
                     action: 'sync_results',
                     participants: participantsForJsonb,
                     responses: responsesForJsonb,
+                    startedAt: session?.started_at || undefined,
                   }),
                 })
               }
             } catch (syncError) {
               console.warn('[SupabaseRoomManager] Results sync warning:', syncError)
             }
-          })()
         }
       }
 

@@ -30,48 +30,42 @@ export interface RankingResolution {
 export async function resolvePlayerForResult(
   roomData: Room,
   roomCode: string,
-  isTryOut: boolean
+  isTryOut: boolean,
+  profile?: { id: string; nickname?: string | null; fullname?: string | null; username?: string | null; avatar_url?: string | null } | null
 ): Promise<Player | null> {
-  let player: Player | null = null
+  if (typeof window === 'undefined') return null
 
-  if (isTryOut && typeof window !== 'undefined') {
-    try {
-      const rawHost = localStorage.getItem('currentHost')
-      if (rawHost) {
-        const hostInfo = JSON.parse(rawHost)
-        const hostId = hostInfo.hostId
-        const hostInRoom = roomData.players.find(p => p.id === hostId || p.isHost)
-        if (hostInRoom) {
-          player = hostInRoom
-        } else {
-          const localProgress = localStorage.getItem(`quiz-progress-${roomCode}`)
-          const progress = localProgress ? JSON.parse(localProgress) : null
-          player = {
-            id: hostId,
-            nickname: 'Host',
-            avatar: getRandomAvatar(),
-            quizScore: progress?.quizScore || 0,
-            isHost: true,
-            timeSpent: progress?.timeSpent || 0,
-            questionsAnswered: progress?.questionsAnswered || 0,
-          }
+  if (profile?.id) {
+    const matched = roomData.players.find(
+      p => p.user_id === profile.id || p.profile_id === profile.id || p.id === profile.id
+    )
+    if (matched) return { ...matched, user_id: profile.id }
+  }
+
+  try {
+    const raw = localStorage.getItem("currentPlayer")
+    if (raw) {
+      const cp = JSON.parse(raw)
+      const matched = roomData.players.find(
+        p => p.id === cp.id || (p.nickname && cp.nickname && p.nickname.trim().toLowerCase() === cp.nickname.trim().toLowerCase())
+      )
+      if (matched) return { ...matched, user_id: matched.user_id || cp.userId || profile?.id }
+      if (profile?.id) {
+        return {
+          ...cp,
+          nickname: profile.nickname || profile.fullname || profile.username || cp.nickname,
+          avatar: profile.avatar_url || cp.avatar,
+          user_id: profile.id,
         }
       }
-    } catch {
-      // ignore
+      return cp
     }
-  }
+  } catch {}
 
-  if (!player && typeof window !== 'undefined') {
-    const playerData = localStorage.getItem("currentPlayer")
-    if (playerData) {
-      try {
-        player = JSON.parse(playerData)
-      } catch {}
-    }
+  if (isTryOut && roomData.players.length > 0) {
+    return roomData.players[0]
   }
-
-  return player
+  return null
 }
 
 export function readLocalResultData(roomCode: string): {
@@ -153,7 +147,7 @@ export function buildResultRanking(
 
   if (playerIndex !== -1) {
     const playerObj = sortedPlayers[playerIndex]
-    const quizScore = localProgress?.quizScore ?? (playerObj.quizScore || 0)
+    const quizScore = playerObj.quizScore || localProgress?.quizScore || 0
     const timeSpent = localProgress?.timeSpent != null
       ? localProgress.timeSpent
       : playerObj.timeSpent

@@ -10,7 +10,9 @@ export function saveQuizLastResult(
   roomCode: string,
   playerId: string | null,
   questionsAnswered: number,
-  timeSpent: number
+  timeSpent: number,
+  score = 0,
+  correctAnswers = 0
 ): void {
   if (typeof window === "undefined") return
   const cp = readCurrentPlayer()
@@ -21,9 +23,9 @@ export function saveQuizLastResult(
       id: playerId,
       nickname: cp?.nickname || "",
       avatar: cp?.avatar || "",
-      quizScore: 0,
+      quizScore: score,
       questionsAnswered,
-      correctAnswers: 0,
+      correctAnswers,
       timeSpent,
       joinedAt: cp?.joinedAt || null,
     })

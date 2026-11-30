@@ -1,9 +1,27 @@
 import { createClient } from "@supabase/supabase-js"
+import { createBrowserClient } from "@supabase/ssr"
+import { getSharedCookieDomain, isSecureAuthHost } from "@/lib/auth-redirect"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || ""
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ""
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey)
+function createGFSClient() {
+  if (typeof window === "undefined") {
+    return createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+  }
+  const domain = getSharedCookieDomain(window.location.hostname)
+  const secure = isSecureAuthHost(window.location.hostname)
+  return createBrowserClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: { domain, path: "/", sameSite: "lax", secure },
+    cookieEncoding: "raw",
+    cookies: { encode: "tokens-only" },
+    auth: { autoRefreshToken: true },
+  })
+}
+
+export const supabase = createGFSClient()
 
 export const isSupabaseConfigured = () => Boolean(supabaseUrl && supabaseAnonKey)
 
@@ -29,6 +47,8 @@ export interface Quiz {
   title: string
   description?: string
   category: "General" | "Science" | "Mathematics" | "History" | "Geography" | "Language" | "Technology" | "Sports" | "Entertainment" | "Business"
+  language?: string
+  is_public?: boolean
   questions: QuestionData[]
   metadata?: any
   played?: number
@@ -36,11 +56,18 @@ export interface Quiz {
   updated_at: string
 }
 
+const publicQuizzesQuery = (withCount = false) =>
+  supabase
+    .from("quizzes")
+    .select("*", withCount ? { count: "exact" } : undefined)
+    .eq("is_public", true)
+    .eq("is_hidden", false)
+    .eq("status", "active")
+    .is("deleted_at", null)
+
 export const quizApi = {
   async getQuizzes(): Promise<Quiz[]> {
-    const { data, error } = await supabase
-      .from("quizzes")
-      .select("*")
+    const { data, error } = await publicQuizzesQuery()
       .order("created_at", { ascending: false })
     if (error) throw error
     return data || []
@@ -63,10 +90,13 @@ export const quizApi = {
     searchQuery?: string
     language?: string
   }): Promise<{ quizzes: Quiz[]; totalCount: number; totalPages: number }> {
-    let query = supabase.from("quizzes").select("*", { count: "exact" })
+    let query = publicQuizzesQuery(true)
 
     if (options.category && options.category !== "all") {
       query = query.ilike("category", options.category)
+    }
+    if (options.language && options.language !== "all") {
+      query = query.ilike("language", options.language.trim())
     }
     if (options.searchQuery && options.searchQuery.trim()) {
       const q = `%${options.searchQuery.trim()}%`

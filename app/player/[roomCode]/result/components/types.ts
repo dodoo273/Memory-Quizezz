@@ -11,6 +11,8 @@ export interface Player {
   answers?: unknown[]
   joinedAt?: string
   isReady?: boolean
+  user_id?: string
+  profile_id?: string
 }
 
 export interface Room {
